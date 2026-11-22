@@ -1,6 +1,7 @@
 import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Shell } from './Shell';
+import { ErrorBoundary } from './ErrorBoundary';
 import { CountdownView } from '@/features/countdown/CountdownView';
 import { MissionsView } from '@/features/missions/MissionsView';
 import { FocusView } from '@/features/focus/FocusView';
@@ -14,13 +15,62 @@ export const App: React.FC = () => {
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<Shell />}>
-          <Route index element={<CountdownView />} />
-          <Route path="missions" element={<MissionsView />} />
-          <Route path="focus" element={<FocusView />} />
-          <Route path="practice" element={<PracticeView />} />
-          <Route path="tracker" element={<TrackerView />} />
-          <Route path="skills" element={<SkillsView />} />
-          <Route path="settings" element={<SettingsView />} />
+          <Route
+            index
+            element={
+              <ErrorBoundary>
+                <CountdownView />
+              </ErrorBoundary>
+            }
+          />
+          <Route
+            path="missions"
+            element={
+              <ErrorBoundary>
+                <MissionsView />
+              </ErrorBoundary>
+            }
+          />
+          <Route
+            path="focus"
+            element={
+              <ErrorBoundary>
+                <FocusView />
+              </ErrorBoundary>
+            }
+          />
+          <Route
+            path="practice"
+            element={
+              <ErrorBoundary>
+                <PracticeView />
+              </ErrorBoundary>
+            }
+          />
+          <Route
+            path="tracker"
+            element={
+              <ErrorBoundary>
+                <TrackerView />
+              </ErrorBoundary>
+            }
+          />
+          <Route
+            path="skills"
+            element={
+              <ErrorBoundary>
+                <SkillsView />
+              </ErrorBoundary>
+            }
+          />
+          <Route
+            path="settings"
+            element={
+              <ErrorBoundary>
+                <SettingsView />
+              </ErrorBoundary>
+            }
+          />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>

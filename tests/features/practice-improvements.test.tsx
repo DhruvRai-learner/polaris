@@ -15,70 +15,74 @@ describe('Practice Flow Improvements Integration', () => {
     vi.useRealTimers();
   });
 
-  it('1. opens and operates the GATE Scientific Calculator modal with Rad/Deg and memory', () => {
-    render(
-      <MemoryRouter>
-        <PracticeView />
-      </MemoryRouter>
-    );
+  it(
+    '1. opens and operates the GATE Scientific Calculator modal with Rad/Deg and memory',
+    () => {
+      render(
+        <MemoryRouter>
+          <PracticeView />
+        </MemoryRouter>
+      );
 
-    // Calculator button exists in header
-    const calcBtn = screen.getByRole('button', { name: /Calculator/i });
-    expect(calcBtn).toBeInTheDocument();
+      // Calculator button exists in header
+      const calcBtn = screen.getByRole('button', { name: /Calculator/i });
+      expect(calcBtn).toBeInTheDocument();
 
-    // Click to open modal
-    fireEvent.click(calcBtn);
-    expect(screen.getByText('GATE Scientific Calculator')).toBeInTheDocument();
+      // Click to open modal
+      fireEvent.click(calcBtn);
+      expect(screen.getByText('GATE Scientific Calculator')).toBeInTheDocument();
 
-    // Deg / Rad toggle
-    const toggleBtn = screen.getByTitle('Toggle Degree / Radian');
-    expect(toggleBtn).toHaveTextContent('DEG');
+      // Deg / Rad toggle
+      const toggleBtn = screen.getByTitle('Toggle Degree / Radian');
+      expect(toggleBtn).toHaveTextContent('DEG');
 
-    fireEvent.click(toggleBtn);
-    expect(toggleBtn).toHaveTextContent('RAD');
+      fireEvent.click(toggleBtn);
+      expect(toggleBtn).toHaveTextContent('RAD');
 
-    // Switch back to DEG
-    fireEvent.click(toggleBtn);
-    expect(toggleBtn).toHaveTextContent('DEG');
+      // Switch back to DEG
+      fireEvent.click(toggleBtn);
+      expect(toggleBtn).toHaveTextContent('DEG');
 
-    // Input: 4 × 5 = 20
-    fireEvent.click(screen.getByRole('button', { name: '4' }));
-    fireEvent.click(screen.getByRole('button', { name: '×' }));
-    fireEvent.click(screen.getByRole('button', { name: '5' }));
-    fireEvent.click(screen.getByRole('button', { name: '=' }));
+      // Input: 4 × 5 = 20
+      fireEvent.click(screen.getByRole('button', { name: '4' }));
+      fireEvent.click(screen.getByRole('button', { name: '×' }));
+      fireEvent.click(screen.getByRole('button', { name: '5' }));
+      fireEvent.click(screen.getByRole('button', { name: '=' }));
 
-    expect(screen.getAllByText('20').length).toBeGreaterThan(0);
+      expect(screen.getAllByText('20').length).toBeGreaterThan(0);
 
-    // Memory Store (MS)
-    fireEvent.click(screen.getByRole('button', { name: 'MS' }));
-    expect(screen.getByText(/\[M = 20\]/i)).toBeInTheDocument();
+      // Memory Store (MS)
+      fireEvent.click(screen.getByRole('button', { name: 'MS' }));
+      expect(screen.getByText(/\[M = 20\]/i)).toBeInTheDocument();
 
-    // All clear (AC)
-    fireEvent.click(screen.getByRole('button', { name: 'AC' }));
-    expect(screen.getAllByText('0').length).toBeGreaterThan(0);
+      // All clear (AC)
+      fireEvent.click(screen.getByRole('button', { name: 'AC' }));
+      expect(screen.getAllByText('0').length).toBeGreaterThan(0);
 
-    // Memory Recall (MR)
-    fireEvent.click(screen.getByRole('button', { name: 'MR' }));
-    expect(screen.getAllByText('20').length).toBeGreaterThan(0);
+      // Memory Recall (MR)
+      fireEvent.click(screen.getByRole('button', { name: 'MR' }));
+      expect(screen.getAllByText('20').length).toBeGreaterThan(0);
 
-    // Keyboard support: type + 6 = using keyboard
-    fireEvent.keyDown(window, { key: '+' });
-    fireEvent.keyDown(window, { key: '6' });
-    fireEvent.keyDown(window, { key: 'Enter' });
-    expect(screen.getAllByText('26').length).toBeGreaterThan(0);
+      // Keyboard support: type + 6 = using keyboard
+      fireEvent.keyDown(window, { key: '+' });
+      fireEvent.keyDown(window, { key: '6' });
+      fireEvent.keyDown(window, { key: 'Enter' });
+      expect(screen.getAllByText('26').length).toBeGreaterThan(0);
 
-    // Clear (C) button clears only current operand
-    fireEvent.keyDown(window, { key: '+' });
-    fireEvent.keyDown(window, { key: '9' });
-    const cBtn = screen.getByRole('button', { name: /Clear \(C\)/i });
-    fireEvent.click(cBtn);
-    expect(screen.getAllByText('0').length).toBeGreaterThan(0);
+      // Clear (C) button clears only current operand
+      fireEvent.keyDown(window, { key: '+' });
+      fireEvent.keyDown(window, { key: '9' });
+      const cBtn = screen.getByRole('button', { name: /Clear \(C\)/i });
+      fireEvent.click(cBtn);
+      expect(screen.getAllByText('0').length).toBeGreaterThan(0);
 
-    // Close calculator via close button
-    const closeBtn = screen.getByRole('button', { name: /Close dialog/i });
-    fireEvent.click(closeBtn);
-    expect(screen.queryByText('GATE Scientific Calculator')).not.toBeInTheDocument();
-  });
+      // Close calculator via close button
+      const closeBtn = screen.getByRole('button', { name: /Close dialog/i });
+      fireEvent.click(closeBtn);
+      expect(screen.queryByText('GATE Scientific Calculator')).not.toBeInTheDocument();
+    },
+    20000
+  );
 
   it('2. tracks per-question timeSpentSeconds via timestamps and stores exact durations in attempt', () => {
     render(

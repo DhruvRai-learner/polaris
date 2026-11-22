@@ -6,10 +6,11 @@ import { Button } from '@/ui/Button';
 import { Badge } from '@/ui/Badge';
 import { Dialog } from '@/ui/Dialog';
 import { Tabs } from '@/ui/Tabs';
+import { StudyPlanPanel } from './StudyPlanPanel';
 import type { FormulaStatus, MockLogEntry, TopicProgress, TopicProgressStatus } from '@/domain/types';
 
 export const TrackerView: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<'syllabus' | 'mocks'>('syllabus');
+  const [activeTab, setActiveTab] = useState<'syllabus' | 'mocks' | 'plan'>('syllabus');
   const [progressMap, setProgressMap] = useState<Record<string, TopicProgress>>({});
   const [mocks, setMocks] = useState<MockLogEntry[]>([]);
   const [tierFilter, setTierFilter] = useState<string>('All');
@@ -147,6 +148,7 @@ export const TrackerView: React.FC = () => {
           tabs={[
             { id: 'syllabus', label: 'Syllabus Grid', badge: `${rowTopicsMastered}/39` },
             { id: 'mocks', label: 'Mock Test Log', badge: mocks.length },
+            { id: 'plan', label: '30-Day Plan' },
           ]}
           activeTab={activeTab}
           onChange={(tab) => setActiveTab(tab as any)}
@@ -212,7 +214,7 @@ export const TrackerView: React.FC = () => {
         <strong>Note on Source Totals Discrepancy:</strong> The source workbook printed 302 / 632 lectures on its cover tracking sheets, whereas the 39 topic row totals sum to 69 done / 338 total lectures. Polaris displays both transparently and computes pacing strictly from verified topic rows.
       </div>
 
-      {activeTab === 'syllabus' ? (
+      {activeTab === 'syllabus' && (
         <div>
           {/* Filters Bar */}
           <div
@@ -417,7 +419,9 @@ export const TrackerView: React.FC = () => {
             </table>
           </div>
         </div>
-      ) : (
+      )}
+
+      {activeTab === 'mocks' && (
         /* Mock Test Log Tab */
         <div>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-4)' }}>
@@ -464,6 +468,13 @@ export const TrackerView: React.FC = () => {
             </table>
           </div>
         </div>
+      )}
+
+      {activeTab === 'plan' && (
+        <StudyPlanPanel
+          defaultExamDate={effectiveTargetDate}
+          topicNames={topics.map((t) => t.name)}
+        />
       )}
 
       {/* Log Mock Test Modal */}

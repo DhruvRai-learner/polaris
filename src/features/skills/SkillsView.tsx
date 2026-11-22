@@ -3,6 +3,7 @@ import { contentLoader } from '@/data/content/loader';
 import { storageAdapter } from '@/data/storage/storage-adapter';
 import { computeSkills } from '@/domain/skills';
 import { StarMarker } from '@/ui/StarMarker';
+import { StateBlock } from '@/ui/StateBlock';
 import type { SkillLevels } from '@/domain/types';
 
 export const SkillsView: React.FC = () => {
@@ -164,9 +165,11 @@ export const SkillsView: React.FC = () => {
         </h2>
 
         {recentEvents.length === 0 ? (
-          <p style={{ color: 'var(--muted)', fontSize: 'var(--font-small-size)', margin: 0 }}>
-            No study events logged yet. Complete a mission run or answer verified questions to earn skill points.
-          </p>
+          <StateBlock
+            kind="empty"
+            title="No study events logged yet"
+            body="Complete a mission run or answer verified questions to earn skill points."
+          />
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
             {recentEvents.map((ev) => (

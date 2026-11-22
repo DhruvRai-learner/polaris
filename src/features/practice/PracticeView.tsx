@@ -9,6 +9,7 @@ import { GateCalculator } from './GateCalculator';
 import { KaTeXView } from '@/ui/KaTeXView';
 import { Button } from '@/ui/Button';
 import { Badge } from '@/ui/Badge';
+import { StateBlock } from '@/ui/StateBlock';
 import type { AttemptMode, AttemptScore, Question, QuestionOption } from '@/domain/types';
 
 // Safe internal navigator component to allow client-side navigation without crashing when rendered outside Router
@@ -696,57 +697,39 @@ export const PracticeView: React.FC = () => {
 
       {/* Empty State for Mistakes Queue */}
       {displayedQuestions.length === 0 && filterMode === 'mistakes' && (
-        <div
-          style={{
-            backgroundColor: 'var(--surface)',
-            border: '1px solid var(--line)',
-            borderRadius: 'var(--radius-lg)',
-            padding: 'var(--space-8) var(--space-6)',
-            textAlign: 'center',
-            marginBottom: 'var(--space-6)',
-          }}
-        >
-          <h2 style={{ fontSize: 'var(--font-h2-size)', color: 'var(--green)', marginBottom: 'var(--space-2)' }}>
-            No Missed Questions in Queue
-          </h2>
-          <p style={{ color: 'var(--muted)', fontSize: 'var(--font-body-size)', maxWidth: '500px', margin: '0 auto var(--space-4)' }}>
-            Great job! When you answer verified questions incorrectly in practice or exam mode, they are automatically queued here so you can re-attempt them for Resilience skill points.
-          </p>
-          <Button variant="primary" onClick={() => setFilterMode('all')}>
-            Switch to All Questions
-          </Button>
-        </div>
+        <StateBlock
+          kind="empty"
+          title="No Missed Questions in Queue"
+          body="Great job! When you answer verified questions incorrectly in practice or exam mode, they are automatically queued here so you can re-attempt them for Resilience skill points."
+          action={
+            <Button variant="primary" onClick={() => setFilterMode('all')}>
+              Switch to All Questions
+            </Button>
+          }
+          className="practice-empty-state"
+        />
       )}
 
       {/* Empty State for Topic Practice with 0 Questions */}
       {displayedQuestions.length === 0 && filterMode === 'all' && (
-        <div
-          style={{
-            backgroundColor: 'var(--surface)',
-            border: '1px solid var(--line)',
-            borderRadius: 'var(--radius-lg)',
-            padding: 'var(--space-8) var(--space-6)',
-            textAlign: 'center',
-            marginBottom: 'var(--space-6)',
-          }}
-        >
-          <h2 style={{ fontSize: 'var(--font-h2-size)', color: 'var(--green)', marginBottom: 'var(--space-2)' }}>
-            No Questions Loaded for this Topic
-          </h2>
-          <p style={{ color: 'var(--muted)', fontSize: 'var(--font-body-size)', maxWidth: '500px', margin: '0 auto var(--space-4)' }}>
-            Currently verified papers do not include imported questions for this specific topic yet. Select another topic or practice full papers.
-          </p>
-          <div style={{ display: 'flex', gap: 'var(--space-3)', justifyContent: 'center' }}>
-            <Button variant="primary" onClick={() => setScope('paper')}>
-              Switch to Full Papers
-            </Button>
-            {selectedTopicId && (
-              <Button variant="secondary" onClick={() => handleGoToMission(selectedTopicId)}>
-                Start mission for this topic
+        <StateBlock
+          kind="empty"
+          title="No Questions Loaded for this Topic"
+          body="Currently verified papers do not include imported questions for this specific topic yet. Select another topic or practice full papers."
+          action={
+            <div style={{ display: 'flex', gap: 'var(--space-3)' }}>
+              <Button variant="primary" onClick={() => setScope('paper')}>
+                Switch to Full Papers
               </Button>
-            )}
-          </div>
-        </div>
+              {selectedTopicId && (
+                <Button variant="secondary" onClick={() => handleGoToMission(selectedTopicId)}>
+                  Start mission for this topic
+                </Button>
+              )}
+            </div>
+          }
+          className="practice-empty-state"
+        />
       )}
 
       {/* Result Card when submitted */}

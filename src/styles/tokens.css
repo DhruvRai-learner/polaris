@@ -1,3 +1,21 @@
+@font-face {
+  font-family: 'Lora';
+  src: url('/fonts/lora-variable.ttf') format('truetype'),
+       url('/fonts/lora-latin.woff2') format('woff2');
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'DM Sans';
+  src: url('/fonts/dm-sans-variable.ttf') format('truetype'),
+       url('/fonts/dmsans-latin.woff2') format('woff2');
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   /* Colors - Light Theme (default) */
   --paper: #f3f1e9;
@@ -38,6 +56,9 @@
   --radius-md: 8px;
   --radius-lg: 14px;
   --radius-pill: 9999px;
+  --radius-control: 4px;
+  --radius-card: 8px;
+  --radius-modal: 14px;
 
   /* Elevation */
   --shadow-lift: 0 4px 20px rgba(0, 0, 0, 0.08);
@@ -61,6 +82,30 @@
   --font-small-line: 20px;
   --font-label-size: 13px;
   --font-label-line: 18px;
+
+  /* Semantic Typography Aliases */
+  --text-display: var(--font-display-size);
+  --lh-display: var(--font-display-line);
+  --text-h1: var(--font-h1-size);
+  --lh-h1: var(--font-h1-line);
+  --text-h2: var(--font-h2-size);
+  --lh-h2: var(--font-h2-line);
+  --text-h3: var(--font-h3-size);
+  --lh-h3: var(--font-h3-line);
+  --text-body: var(--font-body-size);
+  --lh-body: var(--font-body-line);
+  --text-small: var(--font-small-size);
+  --lh-small: var(--font-small-line);
+  --text-label: var(--font-label-size);
+  --lh-label: var(--font-label-line);
+
+  /* Layout & Motion */
+  --duration-ui: 180ms;
+  --ease-ui: ease-out;
+  --content-max: 1120px;
+  --measure-max: 70ch;
+  --rail-width: 220px;
+  --touch-min: 44px;
 
   /* Focus ring */
   --focus-ring-color: var(--green);
