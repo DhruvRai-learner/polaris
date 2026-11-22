@@ -1,0 +1,47 @@
+{
+  "id": "analog-feedback-amplifiers-stability",
+  "topicId": "analog-feedback-amplifiers-stability",
+  "reviewStatus": "draft",
+  "why": "Mastering Feedback Amplifiers & Stability Analysis is a key requirement for the GATE ECE examination.",
+  "scope": {
+    "in": [
+      "Core theoretical concepts of Feedback Amplifiers & Stability Analysis",
+      "Standard GATE ECE problem archetypes",
+      "Formula application and edge conditions"
+    ],
+    "out": [
+      "Exotic derivations outside the official syllabus"
+    ]
+  },
+  "startHere": "Review key definitions and core relationships for Feedback Amplifiers & Stability Analysis.",
+  "studySteps": [
+    {
+      "title": "Core Concepts Review",
+      "body": "Study foundational theory and formulas for Feedback Amplifiers & Stability Analysis.",
+      "estimateMinutes": 25
+    },
+    {
+      "title": "Archetype Problem Solving",
+      "body": "Work through standard solved examples for Feedback Amplifiers & Stability Analysis.",
+      "estimateMinutes": 30
+    },
+    {
+      "title": "Formula Consolidation",
+      "body": "Summarize key equations into your topic formula sheet.",
+      "estimateMinutes": 15
+    }
+  ],
+  "practice": {
+    "topicId": "analog-feedback-amplifiers-stability",
+    "questionCount": 5,
+    "secondsPerQuestion": 180
+  },
+  "outcome": "Recognize and solve standard questions on Feedback Amplifiers & Stability Analysis within par time.",
+  "test": {
+    "questionCount": 3,
+    "secondsPerQuestion": 180,
+    "passPercent": 66
+  },
+  "source": "Polaris GATE ECE Curriculum Team",
+  "parMinutes": 95
+}

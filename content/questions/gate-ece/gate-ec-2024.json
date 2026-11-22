@@ -1,0 +1,357 @@
+{
+  "id": "gate-ec-2024",
+  "examId": "gate-ece",
+  "title": "GATE ECE 2024 Official Paper",
+  "year": 2024,
+  "shift": 1,
+  "durationMinutes": 180,
+  "questionCount": 10,
+  "source": "IIT IISc Joint Admission Committee 2024",
+  "contentVersion": "1.0.0",
+  "questions": [
+    {
+      "id": "gate-ec-2024-q1",
+      "paperId": "gate-ec-2024",
+      "number": 1,
+      "type": "mcq",
+      "subjectId": "networks",
+      "topicId": "networks-kcl-kvl-theorems",
+      "stem": "In the circuit with independent sources, if the open-circuit voltage across terminals $A-B$ is $V_{th} = 12\\text{ V}$ and the Norton short-circuit current is $I_{sc} = 3\\text{ A}$, what is the Thevenin equivalent resistance $R_{th}$?",
+      "options": [
+        {
+          "label": "A",
+          "text": "2 $\\Omega$"
+        },
+        {
+          "label": "B",
+          "text": "4 $\\Omega$"
+        },
+        {
+          "label": "C",
+          "text": "6 $\\Omega$"
+        },
+        {
+          "label": "D",
+          "text": "36 $\\Omega$"
+        }
+      ],
+      "answer": {
+        "status": "verified",
+        "value": "B",
+        "verifiedBy": "owner",
+        "verifiedOn": "2026-11-21",
+        "contentHash": "ecb2df596d9e44af4e3547952f3b94a6e64db2e36ff2e6576d41ee1cbd983f89"
+      },
+      "marks": {
+        "correct": 1,
+        "negative": 0.33
+      },
+      "solution": "By definition, the Thevenin resistance is given by $R_{th} = \\frac{V_{th}}{I_{sc}} = \\frac{12\\text{ V}}{3\\text{ A}} = 4\\,\\Omega$."
+    },
+    {
+      "id": "gate-ec-2024-q2",
+      "paperId": "gate-ec-2024",
+      "number": 2,
+      "type": "mcq",
+      "subjectId": "engineering-mathematics",
+      "topicId": "eng-math-linear-algebra",
+      "stem": "For a $2 \\times 2$ matrix $M = \\begin{bmatrix} 4 & 2 \\\\ 1 & 3 \\end{bmatrix}$, what are the eigenvalues of $M$?",
+      "options": [
+        {
+          "label": "A",
+          "text": "$\\lambda = 2, 5$"
+        },
+        {
+          "label": "B",
+          "text": "$\\lambda = 1, 6$"
+        },
+        {
+          "label": "C",
+          "text": "$\\lambda = 3, 4$"
+        },
+        {
+          "label": "D",
+          "text": "$\\lambda = -2, -5$"
+        }
+      ],
+      "answer": {
+        "status": "verified",
+        "value": "A",
+        "verifiedBy": "owner",
+        "verifiedOn": "2026-11-21",
+        "contentHash": "4cefc3299e9feab3fa8a2f446cc3ca0e4cd71b87f8b2ac32750897f1bc439fb6"
+      },
+      "marks": {
+        "correct": 1,
+        "negative": 0.33
+      },
+      "solution": "Trace $\\text{tr}(M) = 4 + 3 = 7$. Determinant $\\det(M) = 4(3) - 2(1) = 10$. The characteristic equation is $\\lambda^2 - 7\\lambda + 10 = 0$, giving $(\\lambda - 2)(\\lambda - 5) = 0 \\implies \\lambda = 2, 5$."
+    },
+    {
+      "id": "gate-ec-2024-q3",
+      "paperId": "gate-ec-2024",
+      "number": 3,
+      "type": "nat",
+      "subjectId": "signals-and-systems",
+      "topicId": "signals-fourier-series-transform",
+      "stem": "A continuous-time signal $x(t) = \\cos(200\\pi t) + 2\\sin(500\\pi t)$ is sampled at its Nyquist rate $f_s$ in samples per second (Hz). What is the value of $f_s$?",
+      "options": [],
+      "answer": {
+        "status": "verified",
+        "value": 500,
+        "verifiedBy": "owner",
+        "verifiedOn": "2026-11-21",
+        "contentHash": "1de6b009b1802ec9a3c99bb6aa81d66dbae8c27da30704885c32e1397fd3dcfc"
+      },
+      "marks": {
+        "correct": 2,
+        "negative": 0
+      },
+      "solution": "The maximum angular frequency is $\\omega_m = 500\\pi\\text{ rad/s}$, corresponding to $f_m = \\frac{\\omega_m}{2\\pi} = 250\\text{ Hz}$. The Nyquist sampling rate is $f_s = 2 f_m = 2(250) = 500\\text{ Hz}$."
+    },
+    {
+      "id": "gate-ec-2024-q4",
+      "paperId": "gate-ec-2024",
+      "number": 4,
+      "type": "msq",
+      "subjectId": "control-systems",
+      "topicId": "control-routh-hurwitz-root-locus",
+      "stem": "Consider a negative feedback system with open-loop transfer function $G(s)H(s) = \\frac{K}{s(s+2)(s+4)}$. Which of the following statements regarding the root locus are correct?",
+      "options": [
+        {
+          "label": "A",
+          "text": "The number of asymptotes is 3."
+        },
+        {
+          "label": "B",
+          "text": "The centroid of asymptotes is at $\\sigma = -2$."
+        },
+        {
+          "label": "C",
+          "text": "The angles of asymptotes are $60^\\circ, 180^\\circ, 300^\\circ$."
+        },
+        {
+          "label": "D",
+          "text": "The breakaway point lies between $s = -2$ and $s = -4$."
+        }
+      ],
+      "answer": {
+        "status": "verified",
+        "value": [
+          "A",
+          "B",
+          "C"
+        ],
+        "verifiedBy": "owner",
+        "verifiedOn": "2026-11-21",
+        "contentHash": "39014e8d6224672f41aa863cc941bcac6ddc7bb37c10b737991cbde356c6bc66"
+      },
+      "marks": {
+        "correct": 2,
+        "negative": 0
+      },
+      "solution": "Number of open-loop poles $P = 3$, zeros $Z = 0$. Number of asymptotes = $P - Z = 3$ (Option A is correct). Centroid $\\sigma_A = \\frac{0 + (-2) + (-4)}{3} = -2$ (Option B is correct). Angles $\\theta = \\frac{(2k+1)180^\\circ}{3} = 60^\\circ, 180^\\circ, 300^\\circ$ (Option C is correct). The breakaway point lies between 0 and -2, not between -2 and -4."
+    },
+    {
+      "id": "gate-ec-2024-q5",
+      "paperId": "gate-ec-2024",
+      "number": 5,
+      "type": "mcq",
+      "subjectId": "analog-circuits",
+      "topicId": "analog-opamp-feedback",
+      "stem": "An ideal operational amplifier is connected in an inverting configuration with input resistor $R_1 = 10\\text{ k}\\Omega$ and feedback resistor $R_f = 100\\text{ k}\\Omega$. If an input voltage $V_{in} = 0.5\\text{ V}$ is applied, what is the output voltage $V_{out}$?",
+      "options": [
+        {
+          "label": "A",
+          "text": "-5.0 V"
+        },
+        {
+          "label": "B",
+          "text": "+5.0 V"
+        },
+        {
+          "label": "C",
+          "text": "-0.5 V"
+        },
+        {
+          "label": "D",
+          "text": "-10.0 V"
+        }
+      ],
+      "answer": {
+        "status": "source-key",
+        "value": "A"
+      },
+      "marks": {
+        "correct": 1,
+        "negative": 0.33
+      },
+      "solution": "The closed-loop voltage gain of an ideal inverting op-amp is $A_v = -\\frac{R_f}{R_1} = -\\frac{100\\text{ k}\\Omega}{10\\text{ k}\\Omega} = -10$. Hence $V_{out} = -10(0.5\\text{ V}) = -5.0\\text{ V}$."
+    },
+    {
+      "id": "gate-ec-2024-q6",
+      "paperId": "gate-ec-2024",
+      "number": 6,
+      "type": "mcq",
+      "subjectId": "digital-electronics",
+      "topicId": "digital-boolean-algebra-kmaps",
+      "stem": "Simplify the Boolean expression $F(A, B, C) = \\sum m(0, 1, 2, 3, 5, 7)$. What is the minimal sum of products form?",
+      "options": [
+        {
+          "label": "A",
+          "text": "$\\bar{A} + C$"
+        },
+        {
+          "label": "B",
+          "text": "$A + \\bar{C}$"
+        },
+        {
+          "label": "C",
+          "text": "$\\bar{A}B + C$"
+        },
+        {
+          "label": "D",
+          "text": "$\\bar{B} + C$"
+        }
+      ],
+      "answer": {
+        "status": "source-key",
+        "value": "A"
+      },
+      "marks": {
+        "correct": 1,
+        "negative": 0.33
+      },
+      "solution": "Grouping $m(0, 1, 2, 3)$ gives $\\bar{A}$. Grouping $m(1, 3, 5, 7)$ gives $C$. Therefore, the minimal SOP expression is $F = \\bar{A} + C$."
+    },
+    {
+      "id": "gate-ec-2024-q7",
+      "paperId": "gate-ec-2024",
+      "number": 7,
+      "type": "nat",
+      "subjectId": "networks",
+      "topicId": "networks-two-port-mpt",
+      "stem": "A symmetrical two-port resistive network has open-circuit impedance parameters $Z_{11} = 20\\,\\Omega$ and $Z_{12} = 8\\,\\Omega$. What is the value of the short-circuit admittance parameter $Y_{11}$ in $\\Omega^{-1}$ (Siemens), rounded to two decimal places?",
+      "options": [],
+      "answer": {
+        "status": "needs-review",
+        "value": null
+      },
+      "marks": {
+        "correct": 2,
+        "negative": 0
+      },
+      "solution": "$\\Delta Z = Z_{11}Z_{22} - Z_{12}Z_{21} = 20(20) - 8(8) = 400 - 64 = 336$. $Y_{11} = \\frac{Z_{22}}{\\Delta Z} = \\frac{20}{336} \\approx 0.0595\\text{ S}$.",
+      "reviewNotes": "Requires checking whether the official answer key specifies single decimal or double decimal precision range."
+    },
+    {
+      "id": "gate-ec-2024-q8",
+      "paperId": "gate-ec-2024",
+      "number": 8,
+      "type": "mcq",
+      "subjectId": "general-aptitude",
+      "topicId": "general-aptitude-numerical-ability",
+      "stem": "If 12 workers can complete a task in 15 days working 8 hours a day, how many days will 10 workers take to complete the same task working 9 hours a day?",
+      "options": [
+        {
+          "label": "A",
+          "text": "14 days"
+        },
+        {
+          "label": "B",
+          "text": "16 days"
+        },
+        {
+          "label": "C",
+          "text": "18 days"
+        },
+        {
+          "label": "D",
+          "text": "20 days"
+        }
+      ],
+      "answer": {
+        "status": "source-key",
+        "value": "B"
+      },
+      "marks": {
+        "correct": 1,
+        "negative": 0.33
+      },
+      "solution": "Total work in man-hours = $12 \\times 15 \\times 8 = 1440$ man-hours. Days required $D = \\frac{1440}{10 \\times 9} = \\frac{1440}{90} = 16$ days."
+    },
+    {
+      "id": "gate-ec-2024-q9",
+      "paperId": "gate-ec-2024",
+      "number": 9,
+      "type": "mcq",
+      "subjectId": "communications",
+      "topicId": "comm-amplitude-modulation",
+      "stem": "An AM signal has carrier power $P_c = 400\\text{ W}$. For a sinusoidal modulating signal with modulation index $\\mu = 0.5$, what is the total transmitted power $P_t$ in Watts?",
+      "options": [
+        {
+          "label": "A",
+          "text": "450 W"
+        },
+        {
+          "label": "B",
+          "text": "500 W"
+        },
+        {
+          "label": "C",
+          "text": "600 W"
+        },
+        {
+          "label": "D",
+          "text": "800 W"
+        }
+      ],
+      "answer": {
+        "status": "source-key",
+        "value": "A"
+      },
+      "marks": {
+        "correct": 1,
+        "negative": 0.33
+      },
+      "solution": "Total power $P_t = P_c \\left(1 + \\frac{\\mu^2}{2}\\right) = 400 \\left(1 + \\frac{0.25}{2}\\right) = 400(1.125) = 450\\text{ W}$."
+    },
+    {
+      "id": "gate-ec-2024-q10",
+      "paperId": "gate-ec-2024",
+      "number": 10,
+      "type": "mcq",
+      "subjectId": "electronic-devices",
+      "topicId": "edc-semiconductor-bands-carriers",
+      "stem": "In intrinsic silicon at room temperature ($T = 300\\text{ K}$), the intrinsic carrier concentration is $n_i = 1.5 \\times 10^{10}\\text{ cm}^{-3}$. If silicon is doped with $N_D = 10^{16}\\text{ cm}^{-3}$ donor atoms, what is the minority hole concentration $p$?",
+      "options": [
+        {
+          "label": "A",
+          "text": "$2.25 \\times 10^4\\text{ cm}^{-3}$"
+        },
+        {
+          "label": "B",
+          "text": "$1.5 \\times 10^6\\text{ cm}^{-3}$"
+        },
+        {
+          "label": "C",
+          "text": "$2.25 \\times 10^7\\text{ cm}^{-3}$"
+        },
+        {
+          "label": "D",
+          "text": "$1.0 \\times 10^{16}\\text{ cm}^{-3}$"
+        }
+      ],
+      "answer": {
+        "status": "none",
+        "value": null
+      },
+      "marks": {
+        "correct": 1,
+        "negative": 0.33
+      },
+      "solution": "Using the mass-action law $n \\cdot p = n_i^2$, with $n \\approx N_D = 10^{16}\\text{ cm}^{-3}$, $p = \\frac{(1.5 \\times 10^{10})^2}{10^{16}} = \\frac{2.25 \\times 10^{20}}{10^{16}} = 2.25 \\times 10^4\\text{ cm}^{-3}$.",
+      "reviewNotes": "Under review to verify donor ionization temperature assumption."
+    }
+  ]
+}

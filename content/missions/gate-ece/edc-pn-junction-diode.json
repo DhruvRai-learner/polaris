@@ -1,0 +1,47 @@
+{
+  "id": "edc-pn-junction-diode",
+  "topicId": "edc-pn-junction-diode",
+  "reviewStatus": "draft",
+  "why": "Mastering PN Junction Diode Physics & Depletion Width is a key requirement for the GATE ECE examination.",
+  "scope": {
+    "in": [
+      "Core theoretical concepts of PN Junction Diode Physics & Depletion Width",
+      "Standard GATE ECE problem archetypes",
+      "Formula application and edge conditions"
+    ],
+    "out": [
+      "Exotic derivations outside the official syllabus"
+    ]
+  },
+  "startHere": "Review key definitions and core relationships for PN Junction Diode Physics & Depletion Width.",
+  "studySteps": [
+    {
+      "title": "Core Concepts Review",
+      "body": "Study foundational theory and formulas for PN Junction Diode Physics & Depletion Width.",
+      "estimateMinutes": 25
+    },
+    {
+      "title": "Archetype Problem Solving",
+      "body": "Work through standard solved examples for PN Junction Diode Physics & Depletion Width.",
+      "estimateMinutes": 30
+    },
+    {
+      "title": "Formula Consolidation",
+      "body": "Summarize key equations into your topic formula sheet.",
+      "estimateMinutes": 15
+    }
+  ],
+  "practice": {
+    "topicId": "edc-pn-junction-diode",
+    "questionCount": 5,
+    "secondsPerQuestion": 180
+  },
+  "outcome": "Recognize and solve standard questions on PN Junction Diode Physics & Depletion Width within par time.",
+  "test": {
+    "questionCount": 3,
+    "secondsPerQuestion": 180,
+    "passPercent": 66
+  },
+  "source": "Polaris GATE ECE Curriculum Team",
+  "parMinutes": 95
+}

@@ -1,0 +1,740 @@
+{
+  "topicProgress": {
+    "general-aptitude-numerical-ability": {
+      "topicId": "general-aptitude-numerical-ability",
+      "lecturesDone": 5,
+      "revisions": {
+        "r1": false,
+        "r2": false,
+        "r3": false
+      },
+      "formulaStatus": "In Progress",
+      "confidence": 3,
+      "status": "in-progress",
+      "notes": "Core 15M quantitative speed drills",
+      "externalPyqAttempted": 0,
+      "externalPyqCorrect": 0,
+      "updatedAt": "2026-11-22T00:00:00.000Z"
+    },
+    "general-aptitude-verbal-reasoning": {
+      "topicId": "general-aptitude-verbal-reasoning",
+      "lecturesDone": 0,
+      "revisions": {
+        "r1": false,
+        "r2": false,
+        "r3": false
+      },
+      "formulaStatus": "Pending",
+      "confidence": 1,
+      "status": "not-started",
+      "notes": "",
+      "externalPyqAttempted": 0,
+      "externalPyqCorrect": 0,
+      "updatedAt": "2026-11-22T00:00:00.000Z"
+    },
+    "eng-math-linear-algebra": {
+      "topicId": "eng-math-linear-algebra",
+      "lecturesDone": 10,
+      "revisions": {
+        "r1": true,
+        "r2": true,
+        "r3": false
+      },
+      "formulaStatus": "Updated",
+      "confidence": 5,
+      "status": "mastered",
+      "notes": "Geometric multiplicity for repeated eigenvalue",
+      "externalPyqAttempted": 30,
+      "externalPyqCorrect": 27,
+      "updatedAt": "2026-11-22T00:00:00.000Z"
+    },
+    "eng-math-calculus": {
+      "topicId": "eng-math-calculus",
+      "lecturesDone": 10,
+      "revisions": {
+        "r1": true,
+        "r2": false,
+        "r3": false
+      },
+      "formulaStatus": "Updated",
+      "confidence": 5,
+      "status": "mastered",
+      "notes": "Divergence theorem surface orientation check",
+      "externalPyqAttempted": 25,
+      "externalPyqCorrect": 23,
+      "updatedAt": "2026-11-22T00:00:00.000Z"
+    },
+    "eng-math-probability-statistics": {
+      "topicId": "eng-math-probability-statistics",
+      "lecturesDone": 0,
+      "revisions": {
+        "r1": false,
+        "r2": false,
+        "r3": false
+      },
+      "formulaStatus": "Pending",
+      "confidence": 1,
+      "status": "not-started",
+      "notes": "",
+      "externalPyqAttempted": 0,
+      "externalPyqCorrect": 0,
+      "updatedAt": "2026-11-22T00:00:00.000Z"
+    },
+    "eng-math-diff-equations-complex": {
+      "topicId": "eng-math-diff-equations-complex",
+      "lecturesDone": 0,
+      "revisions": {
+        "r1": false,
+        "r2": false,
+        "r3": false
+      },
+      "formulaStatus": "Pending",
+      "confidence": 1,
+      "status": "not-started",
+      "notes": "",
+      "externalPyqAttempted": 0,
+      "externalPyqCorrect": 0,
+      "updatedAt": "2026-11-22T00:00:00.000Z"
+    },
+    "networks-kcl-kvl-theorems": {
+      "topicId": "networks-kcl-kvl-theorems",
+      "lecturesDone": 8,
+      "revisions": {
+        "r1": true,
+        "r2": true,
+        "r3": false
+      },
+      "formulaStatus": "Updated",
+      "confidence": 5,
+      "status": "mastered",
+      "notes": "Minor arithmetic sign error in dependent source circuit",
+      "externalPyqAttempted": 25,
+      "externalPyqCorrect": 22,
+      "updatedAt": "2026-11-22T00:00:00.000Z"
+    },
+    "networks-two-port-mpt": {
+      "topicId": "networks-two-port-mpt",
+      "lecturesDone": 8,
+      "revisions": {
+        "r1": true,
+        "r2": false,
+        "r3": false
+      },
+      "formulaStatus": "Updated",
+      "confidence": 5,
+      "status": "mastered",
+      "notes": "Z to Y parameter conversion formula confusion",
+      "externalPyqAttempted": 20,
+      "externalPyqCorrect": 17,
+      "updatedAt": "2026-11-22T00:00:00.000Z"
+    },
+    "networks-transient-response": {
+      "topicId": "networks-transient-response",
+      "lecturesDone": 0,
+      "revisions": {
+        "r1": false,
+        "r2": false,
+        "r3": false
+      },
+      "formulaStatus": "Pending",
+      "confidence": 1,
+      "status": "not-started",
+      "notes": "",
+      "externalPyqAttempted": 0,
+      "externalPyqCorrect": 0,
+      "updatedAt": "2026-11-22T00:00:00.000Z"
+    },
+    "networks-ac-analysis-resonance": {
+      "topicId": "networks-ac-analysis-resonance",
+      "lecturesDone": 0,
+      "revisions": {
+        "r1": false,
+        "r2": false,
+        "r3": false
+      },
+      "formulaStatus": "Pending",
+      "confidence": 1,
+      "status": "not-started",
+      "notes": "",
+      "externalPyqAttempted": 0,
+      "externalPyqCorrect": 0,
+      "updatedAt": "2026-11-22T00:00:00.000Z"
+    },
+    "signals-continuous-lti-convolution": {
+      "topicId": "signals-continuous-lti-convolution",
+      "lecturesDone": 9,
+      "revisions": {
+        "r1": true,
+        "r2": false,
+        "r3": false
+      },
+      "formulaStatus": "Updated",
+      "confidence": 5,
+      "status": "mastered",
+      "notes": "Integral limit mistake during piecewise overlap",
+      "externalPyqAttempted": 22,
+      "externalPyqCorrect": 19,
+      "updatedAt": "2026-11-22T00:00:00.000Z"
+    },
+    "signals-fourier-series-transform": {
+      "topicId": "signals-fourier-series-transform",
+      "lecturesDone": 9,
+      "revisions": {
+        "r1": true,
+        "r2": false,
+        "r3": false
+      },
+      "formulaStatus": "In Progress",
+      "confidence": 5,
+      "status": "mastered",
+      "notes": "Duality property time-frequency scaling sign",
+      "externalPyqAttempted": 25,
+      "externalPyqCorrect": 21,
+      "updatedAt": "2026-11-22T00:00:00.000Z"
+    },
+    "signals-laplace-roc": {
+      "topicId": "signals-laplace-roc",
+      "lecturesDone": 0,
+      "revisions": {
+        "r1": false,
+        "r2": false,
+        "r3": false
+      },
+      "formulaStatus": "Pending",
+      "confidence": 1,
+      "status": "not-started",
+      "notes": "",
+      "externalPyqAttempted": 0,
+      "externalPyqCorrect": 0,
+      "updatedAt": "2026-11-22T00:00:00.000Z"
+    },
+    "signals-z-transform-discrete": {
+      "topicId": "signals-z-transform-discrete",
+      "lecturesDone": 0,
+      "revisions": {
+        "r1": false,
+        "r2": false,
+        "r3": false
+      },
+      "formulaStatus": "Pending",
+      "confidence": 1,
+      "status": "not-started",
+      "notes": "",
+      "externalPyqAttempted": 0,
+      "externalPyqCorrect": 0,
+      "updatedAt": "2026-11-22T00:00:00.000Z"
+    },
+    "control-routh-hurwitz-root-locus": {
+      "topicId": "control-routh-hurwitz-root-locus",
+      "lecturesDone": 10,
+      "revisions": {
+        "r1": true,
+        "r2": true,
+        "r3": false
+      },
+      "formulaStatus": "Updated",
+      "confidence": 5,
+      "status": "mastered",
+      "notes": "Angle of departure for complex conjugate poles",
+      "externalPyqAttempted": 28,
+      "externalPyqCorrect": 25,
+      "updatedAt": "2026-11-22T00:00:00.000Z"
+    },
+    "control-bode-plots-margins": {
+      "topicId": "control-bode-plots-margins",
+      "lecturesDone": 0,
+      "revisions": {
+        "r1": false,
+        "r2": false,
+        "r3": false
+      },
+      "formulaStatus": "Pending",
+      "confidence": 1,
+      "status": "not-started",
+      "notes": "Bode magnitude slope transition points",
+      "externalPyqAttempted": 0,
+      "externalPyqCorrect": 0,
+      "updatedAt": "2026-11-22T00:00:00.000Z"
+    },
+    "control-state-space": {
+      "topicId": "control-state-space",
+      "lecturesDone": 0,
+      "revisions": {
+        "r1": false,
+        "r2": false,
+        "r3": false
+      },
+      "formulaStatus": "Pending",
+      "confidence": 1,
+      "status": "not-started",
+      "notes": "",
+      "externalPyqAttempted": 0,
+      "externalPyqCorrect": 0,
+      "updatedAt": "2026-11-22T00:00:00.000Z"
+    },
+    "control-compensators-nyquist": {
+      "topicId": "control-compensators-nyquist",
+      "lecturesDone": 0,
+      "revisions": {
+        "r1": false,
+        "r2": false,
+        "r3": false
+      },
+      "formulaStatus": "Pending",
+      "confidence": 1,
+      "status": "not-started",
+      "notes": "",
+      "externalPyqAttempted": 0,
+      "externalPyqCorrect": 0,
+      "updatedAt": "2026-11-22T00:00:00.000Z"
+    },
+    "analog-opamp-feedback": {
+      "topicId": "analog-opamp-feedback",
+      "lecturesDone": 0,
+      "revisions": {
+        "r1": false,
+        "r2": false,
+        "r3": false
+      },
+      "formulaStatus": "Pending",
+      "confidence": 1,
+      "status": "not-started",
+      "notes": "",
+      "externalPyqAttempted": 0,
+      "externalPyqCorrect": 0,
+      "updatedAt": "2026-11-22T00:00:00.000Z"
+    },
+    "analog-bjt-mosfet-small-signal": {
+      "topicId": "analog-bjt-mosfet-small-signal",
+      "lecturesDone": 0,
+      "revisions": {
+        "r1": false,
+        "r2": false,
+        "r3": false
+      },
+      "formulaStatus": "Pending",
+      "confidence": 1,
+      "status": "not-started",
+      "notes": "",
+      "externalPyqAttempted": 0,
+      "externalPyqCorrect": 0,
+      "updatedAt": "2026-11-22T00:00:00.000Z"
+    },
+    "analog-feedback-amplifiers-stability": {
+      "topicId": "analog-feedback-amplifiers-stability",
+      "lecturesDone": 0,
+      "revisions": {
+        "r1": false,
+        "r2": false,
+        "r3": false
+      },
+      "formulaStatus": "Pending",
+      "confidence": 1,
+      "status": "not-started",
+      "notes": "",
+      "externalPyqAttempted": 0,
+      "externalPyqCorrect": 0,
+      "updatedAt": "2026-11-22T00:00:00.000Z"
+    },
+    "analog-active-filters-oscillators": {
+      "topicId": "analog-active-filters-oscillators",
+      "lecturesDone": 0,
+      "revisions": {
+        "r1": false,
+        "r2": false,
+        "r3": false
+      },
+      "formulaStatus": "Pending",
+      "confidence": 1,
+      "status": "not-started",
+      "notes": "",
+      "externalPyqAttempted": 0,
+      "externalPyqCorrect": 0,
+      "updatedAt": "2026-11-22T00:00:00.000Z"
+    },
+    "comm-random-variables-noise": {
+      "topicId": "comm-random-variables-noise",
+      "lecturesDone": 0,
+      "revisions": {
+        "r1": false,
+        "r2": false,
+        "r3": false
+      },
+      "formulaStatus": "Pending",
+      "confidence": 1,
+      "status": "not-started",
+      "notes": "",
+      "externalPyqAttempted": 0,
+      "externalPyqCorrect": 0,
+      "updatedAt": "2026-11-22T00:00:00.000Z"
+    },
+    "comm-amplitude-modulation": {
+      "topicId": "comm-amplitude-modulation",
+      "lecturesDone": 0,
+      "revisions": {
+        "r1": false,
+        "r2": false,
+        "r3": false
+      },
+      "formulaStatus": "Pending",
+      "confidence": 1,
+      "status": "not-started",
+      "notes": "",
+      "externalPyqAttempted": 0,
+      "externalPyqCorrect": 0,
+      "updatedAt": "2026-11-22T00:00:00.000Z"
+    },
+    "comm-digital-modulation-ber": {
+      "topicId": "comm-digital-modulation-ber",
+      "lecturesDone": 0,
+      "revisions": {
+        "r1": false,
+        "r2": false,
+        "r3": false
+      },
+      "formulaStatus": "Pending",
+      "confidence": 1,
+      "status": "not-started",
+      "notes": "",
+      "externalPyqAttempted": 0,
+      "externalPyqCorrect": 0,
+      "updatedAt": "2026-11-22T00:00:00.000Z"
+    },
+    "comm-information-theory-coding": {
+      "topicId": "comm-information-theory-coding",
+      "lecturesDone": 0,
+      "revisions": {
+        "r1": false,
+        "r2": false,
+        "r3": false
+      },
+      "formulaStatus": "Pending",
+      "confidence": 1,
+      "status": "not-started",
+      "notes": "",
+      "externalPyqAttempted": 0,
+      "externalPyqCorrect": 0,
+      "updatedAt": "2026-11-22T00:00:00.000Z"
+    },
+    "edc-semiconductor-bands-carriers": {
+      "topicId": "edc-semiconductor-bands-carriers",
+      "lecturesDone": 0,
+      "revisions": {
+        "r1": false,
+        "r2": false,
+        "r3": false
+      },
+      "formulaStatus": "Pending",
+      "confidence": 1,
+      "status": "not-started",
+      "notes": "",
+      "externalPyqAttempted": 0,
+      "externalPyqCorrect": 0,
+      "updatedAt": "2026-11-22T00:00:00.000Z"
+    },
+    "edc-pn-junction-diode": {
+      "topicId": "edc-pn-junction-diode",
+      "lecturesDone": 0,
+      "revisions": {
+        "r1": false,
+        "r2": false,
+        "r3": false
+      },
+      "formulaStatus": "Pending",
+      "confidence": 1,
+      "status": "not-started",
+      "notes": "",
+      "externalPyqAttempted": 0,
+      "externalPyqCorrect": 0,
+      "updatedAt": "2026-11-22T00:00:00.000Z"
+    },
+    "edc-mosfet-characteristics-capacitances": {
+      "topicId": "edc-mosfet-characteristics-capacitances",
+      "lecturesDone": 0,
+      "revisions": {
+        "r1": false,
+        "r2": false,
+        "r3": false
+      },
+      "formulaStatus": "Pending",
+      "confidence": 1,
+      "status": "not-started",
+      "notes": "",
+      "externalPyqAttempted": 0,
+      "externalPyqCorrect": 0,
+      "updatedAt": "2026-11-22T00:00:00.000Z"
+    },
+    "edc-bjt-physics-high-frequency": {
+      "topicId": "edc-bjt-physics-high-frequency",
+      "lecturesDone": 0,
+      "revisions": {
+        "r1": false,
+        "r2": false,
+        "r3": false
+      },
+      "formulaStatus": "Pending",
+      "confidence": 1,
+      "status": "not-started",
+      "notes": "",
+      "externalPyqAttempted": 0,
+      "externalPyqCorrect": 0,
+      "updatedAt": "2026-11-22T00:00:00.000Z"
+    },
+    "digital-boolean-algebra-kmaps": {
+      "topicId": "digital-boolean-algebra-kmaps",
+      "lecturesDone": 0,
+      "revisions": {
+        "r1": false,
+        "r2": false,
+        "r3": false
+      },
+      "formulaStatus": "Pending",
+      "confidence": 1,
+      "status": "not-started",
+      "notes": "",
+      "externalPyqAttempted": 0,
+      "externalPyqCorrect": 0,
+      "updatedAt": "2026-11-22T00:00:00.000Z"
+    },
+    "digital-combinational-circuits": {
+      "topicId": "digital-combinational-circuits",
+      "lecturesDone": 0,
+      "revisions": {
+        "r1": false,
+        "r2": false,
+        "r3": false
+      },
+      "formulaStatus": "Pending",
+      "confidence": 1,
+      "status": "not-started",
+      "notes": "",
+      "externalPyqAttempted": 0,
+      "externalPyqCorrect": 0,
+      "updatedAt": "2026-11-22T00:00:00.000Z"
+    },
+    "digital-sequential-logic-fsm": {
+      "topicId": "digital-sequential-logic-fsm",
+      "lecturesDone": 0,
+      "revisions": {
+        "r1": false,
+        "r2": false,
+        "r3": false
+      },
+      "formulaStatus": "Pending",
+      "confidence": 1,
+      "status": "not-started",
+      "notes": "",
+      "externalPyqAttempted": 0,
+      "externalPyqCorrect": 0,
+      "updatedAt": "2026-11-22T00:00:00.000Z"
+    },
+    "digital-data-converters": {
+      "topicId": "digital-data-converters",
+      "lecturesDone": 0,
+      "revisions": {
+        "r1": false,
+        "r2": false,
+        "r3": false
+      },
+      "formulaStatus": "Pending",
+      "confidence": 1,
+      "status": "not-started",
+      "notes": "",
+      "externalPyqAttempted": 0,
+      "externalPyqCorrect": 0,
+      "updatedAt": "2026-11-22T00:00:00.000Z"
+    },
+    "emft-maxwell-plane-waves": {
+      "topicId": "emft-maxwell-plane-waves",
+      "lecturesDone": 0,
+      "revisions": {
+        "r1": false,
+        "r2": false,
+        "r3": false
+      },
+      "formulaStatus": "Pending",
+      "confidence": 1,
+      "status": "not-started",
+      "notes": "",
+      "externalPyqAttempted": 0,
+      "externalPyqCorrect": 0,
+      "updatedAt": "2026-11-22T00:00:00.000Z"
+    },
+    "emft-transmission-lines-vswr": {
+      "topicId": "emft-transmission-lines-vswr",
+      "lecturesDone": 0,
+      "revisions": {
+        "r1": false,
+        "r2": false,
+        "r3": false
+      },
+      "formulaStatus": "Pending",
+      "confidence": 1,
+      "status": "not-started",
+      "notes": "",
+      "externalPyqAttempted": 0,
+      "externalPyqCorrect": 0,
+      "updatedAt": "2026-11-22T00:00:00.000Z"
+    },
+    "emft-waveguides-antennas": {
+      "topicId": "emft-waveguides-antennas",
+      "lecturesDone": 0,
+      "revisions": {
+        "r1": false,
+        "r2": false,
+        "r3": false
+      },
+      "formulaStatus": "Pending",
+      "confidence": 1,
+      "status": "not-started",
+      "notes": "",
+      "externalPyqAttempted": 0,
+      "externalPyqCorrect": 0,
+      "updatedAt": "2026-11-22T00:00:00.000Z"
+    },
+    "coa-machine-instructions-alu": {
+      "topicId": "coa-machine-instructions-alu",
+      "lecturesDone": 0,
+      "revisions": {
+        "r1": false,
+        "r2": false,
+        "r3": false
+      },
+      "formulaStatus": "Pending",
+      "confidence": 1,
+      "status": "not-started",
+      "notes": "Non-core ECE weightage (0-1M)",
+      "externalPyqAttempted": 0,
+      "externalPyqCorrect": 0,
+      "updatedAt": "2026-11-22T00:00:00.000Z"
+    },
+    "coa-pipelining-cache-memory": {
+      "topicId": "coa-pipelining-cache-memory",
+      "lecturesDone": 0,
+      "revisions": {
+        "r1": false,
+        "r2": false,
+        "r3": false
+      },
+      "formulaStatus": "Pending",
+      "confidence": 1,
+      "status": "not-started",
+      "notes": "Secondary revision cycle",
+      "externalPyqAttempted": 0,
+      "externalPyqCorrect": 0,
+      "updatedAt": "2026-11-22T00:00:00.000Z"
+    }
+  },
+  "mocks": [
+    {
+      "id": "mock-1",
+      "label": "MT-01",
+      "date": "2026-11-25",
+      "score": 74.5,
+      "maxScore": 100,
+      "minutes": 165,
+      "sillyMistakes": 2,
+      "conceptMistakes": 3,
+      "action": "Redo Cayley-Hamilton & Z-transform ROC chapter tests; log formula sheet"
+    },
+    {
+      "id": "mock-2",
+      "label": "MT-02",
+      "date": "2026-12-05",
+      "score": 68,
+      "maxScore": 100,
+      "minutes": 172,
+      "sillyMistakes": 3,
+      "conceptMistakes": 2,
+      "action": "Drill first-order transient differential equations & time constants"
+    },
+    {
+      "id": "mock-3",
+      "label": "MT-03",
+      "date": "2026-12-15",
+      "score": 0,
+      "maxScore": 100,
+      "minutes": 170,
+      "sillyMistakes": 0,
+      "conceptMistakes": 0,
+      "action": "Prepare Op-Amp non-inverting & active filter PYQs"
+    },
+    {
+      "id": "mock-4",
+      "label": "MT-04",
+      "date": "2026-12-25",
+      "score": 0,
+      "maxScore": 100,
+      "minutes": 170,
+      "sillyMistakes": 0,
+      "conceptMistakes": 0,
+      "action": "Review state machine flip-flop excitation tables"
+    },
+    {
+      "id": "mock-5",
+      "label": "MT-05",
+      "date": "2027-01-05",
+      "score": 0,
+      "maxScore": 100,
+      "minutes": 175,
+      "sillyMistakes": 0,
+      "conceptMistakes": 0,
+      "action": "Simulate actual 3-hour exam environment with virtual calculator"
+    },
+    {
+      "id": "mock-6",
+      "label": "MT-06",
+      "date": "2027-01-12",
+      "score": 0,
+      "maxScore": 100,
+      "minutes": 175,
+      "sillyMistakes": 0,
+      "conceptMistakes": 0,
+      "action": "Review negative marking penalty; reduce unforced guesses"
+    },
+    {
+      "id": "mock-7",
+      "label": "MT-07",
+      "date": "2027-01-19",
+      "score": 0,
+      "maxScore": 100,
+      "minutes": 170,
+      "sillyMistakes": 0,
+      "conceptMistakes": 0,
+      "action": "Optimize Section 1 (Aptitude + Math) in first 45 minutes"
+    },
+    {
+      "id": "mock-8",
+      "label": "MT-08",
+      "date": "2027-01-26",
+      "score": 0,
+      "maxScore": 100,
+      "minutes": 170,
+      "sillyMistakes": 0,
+      "conceptMistakes": 0,
+      "action": "Analyze NAT (Numerical Answer Type) accuracy and rounding"
+    },
+    {
+      "id": "mock-9",
+      "label": "MT-09",
+      "date": "2027-02-01",
+      "score": 0,
+      "maxScore": 100,
+      "minutes": 165,
+      "sillyMistakes": 0,
+      "conceptMistakes": 0,
+      "action": "Target ≥ 70 raw marks; zero silly calculation slips"
+    },
+    {
+      "id": "mock-10",
+      "label": "MT-10",
+      "date": "2027-02-03",
+      "score": 0,
+      "maxScore": 100,
+      "minutes": 165,
+      "sillyMistakes": 0,
+      "conceptMistakes": 0,
+      "action": "Consolidate confidence, mindset & exam temperament"
+    }
+  ]
+}

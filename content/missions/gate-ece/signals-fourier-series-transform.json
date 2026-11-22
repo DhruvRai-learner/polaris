@@ -1,0 +1,49 @@
+{
+  "id": "signals-fourier-series-transform",
+  "topicId": "signals-fourier-series-transform",
+  "reviewStatus": "draft",
+  "why": "Fourier analysis is essential for understanding frequency response, filtering, and communication system bandwidth.",
+  "scope": {
+    "in": [
+      "Continuous-time Fourier series (trigonometric and exponential)",
+      "Dirichlet conditions and Gibbs phenomenon",
+      "Continuous-time Fourier transform properties",
+      "Duality and frequency shifting"
+    ],
+    "out": [
+      "Wavelet transforms",
+      "Short-time Fourier transforms"
+    ]
+  },
+  "startHere": "Write down duality and time-scaling formulas on your scratch pad first.",
+  "studySteps": [
+    {
+      "title": "Fourier Series Coefficients",
+      "body": "Compute ak coefficients and evaluate symmetry simplifications (even, odd, half-wave).",
+      "estimateMinutes": 25
+    },
+    {
+      "title": "Transform Properties and Pairs",
+      "body": "Apply duality, differentiation in time, and convolution theorem to solve signals.",
+      "estimateMinutes": 25
+    },
+    {
+      "title": "Parseval Energy Theorem",
+      "body": "Calculate total signal energy across frequency bands using spectral density.",
+      "estimateMinutes": 20
+    }
+  ],
+  "practice": {
+    "topicId": "signals-fourier-series-transform",
+    "questionCount": 5,
+    "secondsPerQuestion": 180
+  },
+  "outcome": "Calculate continuous Fourier transform and spectral content of arbitrary piecewise signals.",
+  "test": {
+    "questionCount": 3,
+    "secondsPerQuestion": 180,
+    "passPercent": 66
+  },
+  "source": "Polaris GATE ECE Curriculum Team",
+  "parMinutes": 95
+}

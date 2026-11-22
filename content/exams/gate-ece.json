@@ -1,0 +1,39 @@
+{
+  "id": "gate-ece",
+  "name": "GATE Electronics and Communication Engineering 2027",
+  "branch": "ECE (EC)",
+  "status": "active",
+  "pattern": {
+    "questions": 65,
+    "minutes": 180,
+    "sections": [
+      {
+        "name": "General Aptitude",
+        "questions": 10,
+        "marks": 15
+      },
+      {
+        "name": "Technical and Mathematics",
+        "questions": 55,
+        "marks": 85
+      }
+    ]
+  },
+  "marking": {
+    "correct": 1,
+    "negativeByMarks": {
+      "1": 0.33,
+      "2": 0.67
+    },
+    "negativeRuleNote": "MCQ has 1/3 negative marking. MSQ and NAT have zero negative marking."
+  },
+  "officialSource": {
+    "url": "https://gate2027.iitm.ac.in",
+    "dateChecked": "2026-11-21"
+  },
+  "defaultTarget": {
+    "date": "2027-02-06",
+    "label": "Exam window opens",
+    "source": "official"
+  }
+}

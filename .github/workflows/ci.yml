@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  ci-pipeline:
+    name: Polaris Verification Pipeline (TESTING.md Section 9)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Step 1 - Typecheck and lint
+        run: |
+          npm run typecheck
+          npm run lint
+
+      - name: Step 2 - Content check (schemas, unique IDs, hashes, anti-slop copy)
+        run: npm run content:check
+
+      - name: Step 3 - Unit and component tests (Vitest)
+        run: npm run test
+
+      - name: Step 4 - Rules tests (storage invariants & security limits)
+        run: npm run test:rules
+
+      - name: Step 5 - Build (strict TypeScript & bundle compilation)
+        run: npm run build
+
+      - name: Step 6 - End-to-end smoke check
+        run: npx vitest run tests/features/views.test.tsx
+
+      - name: Step 7 - Contrast script (check:contrast against both token sets)
+        run: npm run check:contrast
+
+      - name: Step 8 - npm audit (high and critical severity vulnerabilities)
+        run: npm audit --audit-level=high

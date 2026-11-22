@@ -1,0 +1,49 @@
+{
+  "id": "digital-boolean-algebra-kmaps",
+  "topicId": "digital-boolean-algebra-kmaps",
+  "reviewStatus": "draft",
+  "why": "Boolean algebra and logic minimization provide rapid marks that require minimal calculation time during the exam.",
+  "scope": {
+    "in": [
+      "Canonical SOP and POS forms",
+      "Boolean algebraic theorems and De Morgan laws",
+      "Karnaugh maps up to 4 variables",
+      "Don-care condition optimization"
+    ],
+    "out": [
+      "Quine-McCluskey method for 6+ variables",
+      "Hazards and glitch elimination"
+    ]
+  },
+  "startHere": "Plot minterms on a 4-variable Gray code grid.",
+  "studySteps": [
+    {
+      "title": "Algebraic Simplification and Duals",
+      "body": "Apply absorption and consensus theorems to reduce Boolean expressions.",
+      "estimateMinutes": 20
+    },
+    {
+      "title": "K-Map Grouping and Prime Implicants",
+      "body": "Form essential prime implicants and include don-care terms for maximum loop size.",
+      "estimateMinutes": 25
+    },
+    {
+      "title": "NAND and NOR Gate Implementation",
+      "body": "Convert two-level SOP expressions into universal NAND-NAND and NOR-NOR structures.",
+      "estimateMinutes": 20
+    }
+  ],
+  "practice": {
+    "topicId": "digital-boolean-algebra-kmaps",
+    "questionCount": 5,
+    "secondsPerQuestion": 180
+  },
+  "outcome": "Minimize complex logic functions into minimal hardware gate implementations.",
+  "test": {
+    "questionCount": 3,
+    "secondsPerQuestion": 180,
+    "passPercent": 66
+  },
+  "source": "Polaris GATE ECE Curriculum Team",
+  "parMinutes": 90
+}

@@ -1,0 +1,47 @@
+{
+  "id": "edc-bjt-physics-high-frequency",
+  "topicId": "edc-bjt-physics-high-frequency",
+  "reviewStatus": "draft",
+  "why": "Mastering BJT Physics & High-Frequency Models is a key requirement for the GATE ECE examination.",
+  "scope": {
+    "in": [
+      "Core theoretical concepts of BJT Physics & High-Frequency Models",
+      "Standard GATE ECE problem archetypes",
+      "Formula application and edge conditions"
+    ],
+    "out": [
+      "Exotic derivations outside the official syllabus"
+    ]
+  },
+  "startHere": "Review key definitions and core relationships for BJT Physics & High-Frequency Models.",
+  "studySteps": [
+    {
+      "title": "Core Concepts Review",
+      "body": "Study foundational theory and formulas for BJT Physics & High-Frequency Models.",
+      "estimateMinutes": 25
+    },
+    {
+      "title": "Archetype Problem Solving",
+      "body": "Work through standard solved examples for BJT Physics & High-Frequency Models.",
+      "estimateMinutes": 30
+    },
+    {
+      "title": "Formula Consolidation",
+      "body": "Summarize key equations into your topic formula sheet.",
+      "estimateMinutes": 15
+    }
+  ],
+  "practice": {
+    "topicId": "edc-bjt-physics-high-frequency",
+    "questionCount": 5,
+    "secondsPerQuestion": 180
+  },
+  "outcome": "Recognize and solve standard questions on BJT Physics & High-Frequency Models within par time.",
+  "test": {
+    "questionCount": 3,
+    "secondsPerQuestion": 180,
+    "passPercent": 66
+  },
+  "source": "Polaris GATE ECE Curriculum Team",
+  "parMinutes": 95
+}

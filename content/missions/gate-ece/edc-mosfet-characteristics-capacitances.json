@@ -1,0 +1,47 @@
+{
+  "id": "edc-mosfet-characteristics-capacitances",
+  "topicId": "edc-mosfet-characteristics-capacitances",
+  "reviewStatus": "draft",
+  "why": "Mastering MOSFET I-V Characteristics & Capacitances is a key requirement for the GATE ECE examination.",
+  "scope": {
+    "in": [
+      "Core theoretical concepts of MOSFET I-V Characteristics & Capacitances",
+      "Standard GATE ECE problem archetypes",
+      "Formula application and edge conditions"
+    ],
+    "out": [
+      "Exotic derivations outside the official syllabus"
+    ]
+  },
+  "startHere": "Review key definitions and core relationships for MOSFET I-V Characteristics & Capacitances.",
+  "studySteps": [
+    {
+      "title": "Core Concepts Review",
+      "body": "Study foundational theory and formulas for MOSFET I-V Characteristics & Capacitances.",
+      "estimateMinutes": 25
+    },
+    {
+      "title": "Archetype Problem Solving",
+      "body": "Work through standard solved examples for MOSFET I-V Characteristics & Capacitances.",
+      "estimateMinutes": 30
+    },
+    {
+      "title": "Formula Consolidation",
+      "body": "Summarize key equations into your topic formula sheet.",
+      "estimateMinutes": 15
+    }
+  ],
+  "practice": {
+    "topicId": "edc-mosfet-characteristics-capacitances",
+    "questionCount": 5,
+    "secondsPerQuestion": 180
+  },
+  "outcome": "Recognize and solve standard questions on MOSFET I-V Characteristics & Capacitances within par time.",
+  "test": {
+    "questionCount": 3,
+    "secondsPerQuestion": 180,
+    "passPercent": 66
+  },
+  "source": "Polaris GATE ECE Curriculum Team",
+  "parMinutes": 95
+}

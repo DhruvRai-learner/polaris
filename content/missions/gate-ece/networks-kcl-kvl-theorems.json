@@ -1,0 +1,49 @@
+{
+  "id": "networks-kcl-kvl-theorems",
+  "topicId": "networks-kcl-kvl-theorems",
+  "reviewStatus": "draft",
+  "why": "Basic network theorems form the foundation of circuit analysis in GATE ECE, accounting for 3 to 5 marks directly or indirectly in every paper.",
+  "scope": {
+    "in": [
+      "KCL and KVL in nodal and mesh analysis",
+      "Thevenin and Norton equivalent circuits",
+      "Dependent and independent source networks",
+      "Maximum power transfer theorem for DC and AC"
+    ],
+    "out": [
+      "Three-phase unbalanced systems",
+      "Graph theory cutset matrices"
+    ]
+  },
+  "startHere": "Review standard convention for dependent sources before solving loop equations.",
+  "studySteps": [
+    {
+      "title": "Source Transformation and Node Equations",
+      "body": "Review dependent source handling with nodal analysis and supernodes.",
+      "estimateMinutes": 20
+    },
+    {
+      "title": "Thevenin and Norton Derivations",
+      "body": "Calculate open-circuit voltage and find Norton short-circuit current across load terminals.",
+      "estimateMinutes": 25
+    },
+    {
+      "title": "Maximum Power Transfer Analysis",
+      "body": "Derive load matching conditions for resistive and complex impedances.",
+      "estimateMinutes": 15
+    }
+  ],
+  "practice": {
+    "topicId": "networks-kcl-kvl-theorems",
+    "questionCount": 5,
+    "secondsPerQuestion": 180
+  },
+  "outcome": "Solve any linear circuit with dependent sources and determine equivalent models in under 4 minutes.",
+  "test": {
+    "questionCount": 3,
+    "secondsPerQuestion": 180,
+    "passPercent": 66
+  },
+  "source": "Polaris GATE ECE Curriculum Team",
+  "parMinutes": 85
+}

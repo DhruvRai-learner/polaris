@@ -1,0 +1,47 @@
+{
+  "id": "control-state-space",
+  "topicId": "control-state-space",
+  "reviewStatus": "draft",
+  "why": "Mastering State Space Representations & Controllability is a key requirement for the GATE ECE examination.",
+  "scope": {
+    "in": [
+      "Core theoretical concepts of State Space Representations & Controllability",
+      "Standard GATE ECE problem archetypes",
+      "Formula application and edge conditions"
+    ],
+    "out": [
+      "Exotic derivations outside the official syllabus"
+    ]
+  },
+  "startHere": "Review key definitions and core relationships for State Space Representations & Controllability.",
+  "studySteps": [
+    {
+      "title": "Core Concepts Review",
+      "body": "Study foundational theory and formulas for State Space Representations & Controllability.",
+      "estimateMinutes": 25
+    },
+    {
+      "title": "Archetype Problem Solving",
+      "body": "Work through standard solved examples for State Space Representations & Controllability.",
+      "estimateMinutes": 30
+    },
+    {
+      "title": "Formula Consolidation",
+      "body": "Summarize key equations into your topic formula sheet.",
+      "estimateMinutes": 15
+    }
+  ],
+  "practice": {
+    "topicId": "control-state-space",
+    "questionCount": 5,
+    "secondsPerQuestion": 180
+  },
+  "outcome": "Recognize and solve standard questions on State Space Representations & Controllability within par time.",
+  "test": {
+    "questionCount": 3,
+    "secondsPerQuestion": 180,
+    "passPercent": 66
+  },
+  "source": "Polaris GATE ECE Curriculum Team",
+  "parMinutes": 95
+}

@@ -1,0 +1,26 @@
+{
+  "id": "ssc-je",
+  "name": "SSC Junior Engineer",
+  "branch": "ECE track pending confirmation",
+  "status": "planned",
+  "pattern": {
+    "questions": 200,
+    "minutes": 120
+  },
+  "marking": {
+    "correct": 1,
+    "negativeByMarks": {
+      "1": 0.25
+    },
+    "negativeRuleNote": "0.25 negative marking per incorrect answer."
+  },
+  "officialSource": {
+    "url": "https://ssc.gov.in",
+    "dateChecked": "2026-11-21"
+  },
+  "defaultTarget": {
+    "date": "2027-10-01",
+    "label": "Tentative examination date",
+    "source": "student"
+  }
+}

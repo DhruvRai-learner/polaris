@@ -1,0 +1,66 @@
+[
+  {
+    "id": "quote-marcus-aurelius-1",
+    "kind": "quote",
+    "text": "The impediment to action advances action. What stands in the way becomes the way.",
+    "author": "Marcus Aurelius",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Meditations",
+    "tone": "stoic",
+    "reviewStatus": "reviewed"
+  },
+  {
+    "id": "quote-feynman-1",
+    "kind": "quote",
+    "text": "I would rather have questions that cannot be answered than answers that cannot be questioned.",
+    "author": "Richard Feynman",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Richard_Feynman",
+    "tone": "curious",
+    "reviewStatus": "reviewed"
+  },
+  {
+    "id": "quote-kalam-1",
+    "kind": "quote",
+    "text": "Learning gives creativity, creativity leads to thinking, thinking provides knowledge, knowledge makes you great.",
+    "author": "APJ Abdul Kalam",
+    "sourceUrl": "https://en.wikipedia.org/wiki/A._P._J._Abdul_Kalam",
+    "tone": "reflective",
+    "reviewStatus": "reviewed"
+  },
+  {
+    "id": "quote-epictetus-1",
+    "kind": "quote",
+    "text": "How long are you going to wait before you demand the best for yourself?",
+    "author": "Epictetus",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Enchiridion_of_Epictetus",
+    "tone": "stoic",
+    "reviewStatus": "reviewed"
+  },
+  {
+    "id": "line-missed-1",
+    "kind": "line",
+    "text": "Time is up. The topic is still here, so take a breath and run it again.",
+    "tone": "direct",
+    "reviewStatus": "reviewed"
+  },
+  {
+    "id": "line-missed-2",
+    "kind": "line",
+    "text": "The clock ran out before the sheet did. Reset the clock and clear the remaining steps.",
+    "tone": "direct",
+    "reviewStatus": "reviewed"
+  },
+  {
+    "id": "line-missed-3",
+    "kind": "line",
+    "text": "Timer caught you mid-calculation. Finish the problem and check where the minutes went.",
+    "tone": "playful",
+    "reviewStatus": "reviewed"
+  },
+  {
+    "id": "line-missed-4",
+    "kind": "line",
+    "text": "Over by a few minutes, but completed work counts more than an abandoned session.",
+    "tone": "direct",
+    "reviewStatus": "reviewed"
+  }
+]

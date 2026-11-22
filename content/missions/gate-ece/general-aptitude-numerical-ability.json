@@ -1,0 +1,49 @@
+{
+  "id": "general-aptitude-numerical-ability",
+  "topicId": "general-aptitude-numerical-ability",
+  "reviewStatus": "draft",
+  "why": "General aptitude contributes 15 full marks in Section 1 and sets the momentum for the entire GATE paper.",
+  "scope": {
+    "in": [
+      "Percentages, profit and loss, and ratios",
+      "Time, speed, distance, and work rates",
+      "Data interpretation and basic probability",
+      "Number series and elementary geometry"
+    ],
+    "out": [
+      "Advanced trigonometry",
+      "Higher coordinate geometry"
+    ]
+  },
+  "startHere": "Focus on unit conversion and ratios before setting up algebraic variables.",
+  "studySteps": [
+    {
+      "title": "Ratios and Work Rate Formulas",
+      "body": "Use inverse proportion rules for men, hours, and days completion problems.",
+      "estimateMinutes": 20
+    },
+    {
+      "title": "Percentages and Profit-Loss Calculations",
+      "body": "Calculate successive percentage changes and effective discount rates.",
+      "estimateMinutes": 20
+    },
+    {
+      "title": "Speed, Distance, and Relative Motion",
+      "body": "Solve train crossing, stream motion, and circular track pacing questions.",
+      "estimateMinutes": 20
+    }
+  ],
+  "practice": {
+    "topicId": "general-aptitude-numerical-ability",
+    "questionCount": 5,
+    "secondsPerQuestion": 180
+  },
+  "outcome": "Solve Section 1 numerical aptitude questions quickly and cleanly with high accuracy.",
+  "test": {
+    "questionCount": 3,
+    "secondsPerQuestion": 180,
+    "passPercent": 66
+  },
+  "source": "Polaris GATE ECE Curriculum Team",
+  "parMinutes": 85
+}

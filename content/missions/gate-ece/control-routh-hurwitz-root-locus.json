@@ -1,0 +1,49 @@
+{
+  "id": "control-routh-hurwitz-root-locus",
+  "topicId": "control-routh-hurwitz-root-locus",
+  "reviewStatus": "draft",
+  "why": "Root locus and stability analysis are guaranteed questions in GATE Control Systems, testing system parameters and transient response.",
+  "scope": {
+    "in": [
+      "Routh-Hurwitz stability criterion and special cases",
+      "Root locus construction rules",
+      "Asymptotes, centroid, and departure angles",
+      "Gain margin and imaginary axis crossovers"
+    ],
+    "out": [
+      "Nonlinear system stability",
+      "Lyapunov stability analysis"
+    ]
+  },
+  "startHere": "Identify open-loop poles and zeros to mark real-axis root locus branches.",
+  "studySteps": [
+    {
+      "title": "Routh Array and Row of Zeros",
+      "body": "Form auxiliary polynomial when entire row vanishes to locate imaginary axis poles.",
+      "estimateMinutes": 25
+    },
+    {
+      "title": "Asymptotes and Breakaway Points",
+      "body": "Calculate centroid, asymptote angles, and solve dK/ds = 0 for breakaway locations.",
+      "estimateMinutes": 25
+    },
+    {
+      "title": "Marginal Stability and Gain K Range",
+      "body": "Determine the range of K for stable operation using Routh array sign changes.",
+      "estimateMinutes": 20
+    }
+  ],
+  "practice": {
+    "topicId": "control-routh-hurwitz-root-locus",
+    "questionCount": 5,
+    "secondsPerQuestion": 180
+  },
+  "outcome": "Sketch root locus plots and evaluate stability margins for higher order systems.",
+  "test": {
+    "questionCount": 3,
+    "secondsPerQuestion": 180,
+    "passPercent": 66
+  },
+  "source": "Polaris GATE ECE Curriculum Team",
+  "parMinutes": 95
+}

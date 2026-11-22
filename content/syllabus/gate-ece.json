@@ -1,0 +1,462 @@
+{
+  "examId": "gate-ece",
+  "subjects": [
+    {
+      "id": "networks",
+      "examId": "gate-ece",
+      "name": "Networks",
+      "tier": "Tier 1",
+      "weightageNote": "Weightage: 6.0 marks",
+      "sourceTotals": {
+        "sheet": "Gate Syllabus Tracking",
+        "row": 2,
+        "totalLectures": 82,
+        "completedLectures": 0
+      }
+    },
+    {
+      "id": "signals-and-systems",
+      "examId": "gate-ece",
+      "name": "Signals and Systems",
+      "tier": "Tier 1",
+      "weightageNote": "Weightage: 7.0 marks",
+      "sourceTotals": {
+        "sheet": "Gate Syllabus Tracking",
+        "row": 3,
+        "totalLectures": 71,
+        "completedLectures": 0
+      }
+    },
+    {
+      "id": "control-systems",
+      "examId": "gate-ece",
+      "name": "Control Systems",
+      "tier": "Tier 2",
+      "weightageNote": "Weightage: 10.0 marks",
+      "sourceTotals": {
+        "sheet": "Gate Syllabus Tracking",
+        "row": 4,
+        "totalLectures": 69,
+        "completedLectures": 0
+      }
+    },
+    {
+      "id": "electronic-devices",
+      "examId": "gate-ece",
+      "name": "Electronic Devices",
+      "tier": "Tier 3",
+      "weightageNote": "Weightage: 9.0 marks",
+      "sourceTotals": {
+        "sheet": "Gate Syllabus Tracking",
+        "row": 5,
+        "totalLectures": 54,
+        "completedLectures": 0
+      }
+    },
+    {
+      "id": "analog-circuits",
+      "examId": "gate-ece",
+      "name": "Analog Circuits",
+      "tier": "Tier 2",
+      "weightageNote": "Weightage: 13.0 marks",
+      "sourceTotals": {
+        "sheet": "Gate Syllabus Tracking",
+        "row": 6,
+        "totalLectures": 82,
+        "completedLectures": 0
+      }
+    },
+    {
+      "id": "communications",
+      "examId": "gate-ece",
+      "name": "Communications",
+      "tier": "Tier 2",
+      "weightageNote": "Weightage: 14.0 marks",
+      "sourceTotals": {
+        "sheet": "Gate Syllabus Tracking",
+        "row": 7,
+        "totalLectures": 70,
+        "completedLectures": 0
+      }
+    },
+    {
+      "id": "electromagnetics",
+      "examId": "gate-ece",
+      "name": "Electromagnetics",
+      "tier": "Tier 4",
+      "weightageNote": "Weightage: 6.0 marks",
+      "sourceTotals": {
+        "sheet": "Gate Syllabus Tracking",
+        "row": 8,
+        "totalLectures": 56,
+        "completedLectures": 0
+      }
+    },
+    {
+      "id": "digital-electronics",
+      "examId": "gate-ece",
+      "name": "Digital Electronics",
+      "tier": "Tier 3",
+      "weightageNote": "Weightage: 7.0 marks",
+      "sourceTotals": {
+        "sheet": "Gate Syllabus Tracking",
+        "row": 9,
+        "totalLectures": 68,
+        "completedLectures": 0
+      }
+    },
+    {
+      "id": "general-aptitude",
+      "examId": "gate-ece",
+      "name": "General Aptitude",
+      "tier": "Tier 1",
+      "weightageNote": "Weightage: 15.0 marks",
+      "sourceTotals": {
+        "sheet": "Gate Syllabus Tracking",
+        "row": 10,
+        "totalLectures": 10,
+        "completedLectures": 0
+      }
+    },
+    {
+      "id": "engineering-mathematics",
+      "examId": "gate-ece",
+      "name": "Engineering Mathematics",
+      "tier": "Tier 1",
+      "weightageNote": "Weightage: 13.0 marks",
+      "sourceTotals": {
+        "sheet": "Gate Syllabus Tracking",
+        "row": 11,
+        "totalLectures": 70,
+        "completedLectures": 0
+      }
+    },
+    {
+      "id": "computer-organisation-and-architecture",
+      "examId": "gate-ece",
+      "name": "Computer Organisation and Architecture",
+      "tier": "Tier 4",
+      "weightageNote": "Weightage: 0.0 marks",
+      "sourceTotals": {
+        "sheet": "Gate Syllabus Tracking",
+        "row": 12,
+        "totalLectures": 0,
+        "completedLectures": 0
+      }
+    }
+  ],
+  "topics": [
+    {
+      "id": "general-aptitude-numerical-ability",
+      "subjectId": "general-aptitude",
+      "name": "Numerical Ability: Percentages, Ratios & Work",
+      "lectureTotal": 5,
+      "order": 1,
+      "sourceNote": "Row 14 in Topic Tracker"
+    },
+    {
+      "id": "general-aptitude-verbal-reasoning",
+      "subjectId": "general-aptitude",
+      "name": "Verbal Reasoning & Critical Thinking",
+      "lectureTotal": 5,
+      "order": 2,
+      "sourceNote": "Row 15 in Topic Tracker"
+    },
+    {
+      "id": "eng-math-linear-algebra",
+      "subjectId": "engineering-mathematics",
+      "name": "Linear Algebra: Eigenvalues & Cayley-Hamilton",
+      "lectureTotal": 10,
+      "order": 3,
+      "sourceNote": "Row 16 in Topic Tracker"
+    },
+    {
+      "id": "eng-math-calculus",
+      "subjectId": "engineering-mathematics",
+      "name": "Calculus: Maxima/Minima & Vector Calculus",
+      "lectureTotal": 10,
+      "order": 4,
+      "sourceNote": "Row 17 in Topic Tracker"
+    },
+    {
+      "id": "eng-math-probability-statistics",
+      "subjectId": "engineering-mathematics",
+      "name": "Probability & Statistics: Distributions & Bayes",
+      "lectureTotal": 10,
+      "order": 5,
+      "sourceNote": "Row 18 in Topic Tracker"
+    },
+    {
+      "id": "eng-math-diff-equations-complex",
+      "subjectId": "engineering-mathematics",
+      "name": "Differential Equations & Complex Analysis",
+      "lectureTotal": 10,
+      "order": 6,
+      "sourceNote": "Row 19 in Topic Tracker"
+    },
+    {
+      "id": "networks-kcl-kvl-theorems",
+      "subjectId": "networks",
+      "name": "KCL, KVL, Thevenin & Norton Theorems",
+      "lectureTotal": 8,
+      "order": 7,
+      "sourceNote": "Row 20 in Topic Tracker"
+    },
+    {
+      "id": "networks-two-port-mpt",
+      "subjectId": "networks",
+      "name": "Two-Port Networks & Maximum Power Transfer",
+      "lectureTotal": 8,
+      "order": 8,
+      "sourceNote": "Row 21 in Topic Tracker"
+    },
+    {
+      "id": "networks-transient-response",
+      "subjectId": "networks",
+      "name": "Transient Response: First & Second Order RLC",
+      "lectureTotal": 8,
+      "order": 9,
+      "sourceNote": "Row 22 in Topic Tracker"
+    },
+    {
+      "id": "networks-ac-analysis-resonance",
+      "subjectId": "networks",
+      "name": "AC Network Analysis & Resonance",
+      "lectureTotal": 8,
+      "order": 10,
+      "sourceNote": "Row 23 in Topic Tracker"
+    },
+    {
+      "id": "signals-continuous-lti-convolution",
+      "subjectId": "signals-and-systems",
+      "name": "Continuous-Time LTI & Graphical Convolution",
+      "lectureTotal": 9,
+      "order": 11,
+      "sourceNote": "Row 24 in Topic Tracker"
+    },
+    {
+      "id": "signals-fourier-series-transform",
+      "subjectId": "signals-and-systems",
+      "name": "Fourier Series & Continuous Fourier Transform",
+      "lectureTotal": 9,
+      "order": 12,
+      "sourceNote": "Row 25 in Topic Tracker"
+    },
+    {
+      "id": "signals-laplace-roc",
+      "subjectId": "signals-and-systems",
+      "name": "Laplace Transform & Region of Convergence (ROC)",
+      "lectureTotal": 9,
+      "order": 13,
+      "sourceNote": "Row 26 in Topic Tracker"
+    },
+    {
+      "id": "signals-z-transform-discrete",
+      "subjectId": "signals-and-systems",
+      "name": "Z-Transform & Discrete-Time System Analysis",
+      "lectureTotal": 9,
+      "order": 14,
+      "sourceNote": "Row 27 in Topic Tracker"
+    },
+    {
+      "id": "control-routh-hurwitz-root-locus",
+      "subjectId": "control-systems",
+      "name": "Routh-Hurwitz Stability & Root Locus Rules",
+      "lectureTotal": 10,
+      "order": 15,
+      "sourceNote": "Row 28 in Topic Tracker"
+    },
+    {
+      "id": "control-bode-plots-margins",
+      "subjectId": "control-systems",
+      "name": "Bode Plots & Gain/Phase Margins",
+      "lectureTotal": 10,
+      "order": 16,
+      "sourceNote": "Row 29 in Topic Tracker"
+    },
+    {
+      "id": "control-state-space",
+      "subjectId": "control-systems",
+      "name": "State Space Representations & Controllability",
+      "lectureTotal": 10,
+      "order": 17,
+      "sourceNote": "Row 30 in Topic Tracker"
+    },
+    {
+      "id": "control-compensators-nyquist",
+      "subjectId": "control-systems",
+      "name": "Compensators, Controllers & Nyquist Stability",
+      "lectureTotal": 10,
+      "order": 18,
+      "sourceNote": "Row 31 in Topic Tracker"
+    },
+    {
+      "id": "analog-opamp-feedback",
+      "subjectId": "analog-circuits",
+      "name": "Op-Amp Ideal Characteristics & Negative Feedback",
+      "lectureTotal": 10,
+      "order": 19,
+      "sourceNote": "Row 32 in Topic Tracker"
+    },
+    {
+      "id": "analog-bjt-mosfet-small-signal",
+      "subjectId": "analog-circuits",
+      "name": "BJT & MOSFET Small-Signal Analysis",
+      "lectureTotal": 10,
+      "order": 20,
+      "sourceNote": "Row 33 in Topic Tracker"
+    },
+    {
+      "id": "analog-feedback-amplifiers-stability",
+      "subjectId": "analog-circuits",
+      "name": "Feedback Amplifiers & Stability Analysis",
+      "lectureTotal": 10,
+      "order": 21,
+      "sourceNote": "Row 34 in Topic Tracker"
+    },
+    {
+      "id": "analog-active-filters-oscillators",
+      "subjectId": "analog-circuits",
+      "name": "Active Filters, Oscillators & Regulators",
+      "lectureTotal": 10,
+      "order": 22,
+      "sourceNote": "Row 35 in Topic Tracker"
+    },
+    {
+      "id": "comm-random-variables-noise",
+      "subjectId": "communications",
+      "name": "Random Variables & Noise Distribution",
+      "lectureTotal": 10,
+      "order": 23,
+      "sourceNote": "Row 36 in Topic Tracker"
+    },
+    {
+      "id": "comm-amplitude-modulation",
+      "subjectId": "communications",
+      "name": "Amplitude Modulation (AM, DSB-SC, SSB)",
+      "lectureTotal": 10,
+      "order": 24,
+      "sourceNote": "Row 37 in Topic Tracker"
+    },
+    {
+      "id": "comm-digital-modulation-ber",
+      "subjectId": "communications",
+      "name": "Digital Modulation: ASK, FSK, PSK, QAM & BER",
+      "lectureTotal": 10,
+      "order": 25,
+      "sourceNote": "Row 38 in Topic Tracker"
+    },
+    {
+      "id": "comm-information-theory-coding",
+      "subjectId": "communications",
+      "name": "Information Theory & Error Correction Coding",
+      "lectureTotal": 10,
+      "order": 26,
+      "sourceNote": "Row 39 in Topic Tracker"
+    },
+    {
+      "id": "edc-semiconductor-bands-carriers",
+      "subjectId": "electronic-devices",
+      "name": "Semiconductor Energy Bands & Carrier Concentrations",
+      "lectureTotal": 8,
+      "order": 27,
+      "sourceNote": "Row 40 in Topic Tracker"
+    },
+    {
+      "id": "edc-pn-junction-diode",
+      "subjectId": "electronic-devices",
+      "name": "PN Junction Diode Physics & Depletion Width",
+      "lectureTotal": 8,
+      "order": 28,
+      "sourceNote": "Row 41 in Topic Tracker"
+    },
+    {
+      "id": "edc-mosfet-characteristics-capacitances",
+      "subjectId": "electronic-devices",
+      "name": "MOSFET I-V Characteristics & Capacitances",
+      "lectureTotal": 8,
+      "order": 29,
+      "sourceNote": "Row 42 in Topic Tracker"
+    },
+    {
+      "id": "edc-bjt-physics-high-frequency",
+      "subjectId": "electronic-devices",
+      "name": "BJT Physics & High-Frequency Models",
+      "lectureTotal": 8,
+      "order": 30,
+      "sourceNote": "Row 43 in Topic Tracker"
+    },
+    {
+      "id": "digital-boolean-algebra-kmaps",
+      "subjectId": "digital-electronics",
+      "name": "Boolean Algebra & K-Maps Simplification",
+      "lectureTotal": 8,
+      "order": 31,
+      "sourceNote": "Row 44 in Topic Tracker"
+    },
+    {
+      "id": "digital-combinational-circuits",
+      "subjectId": "digital-electronics",
+      "name": "Combinational Circuits: Multiplexers & Decoders",
+      "lectureTotal": 8,
+      "order": 32,
+      "sourceNote": "Row 45 in Topic Tracker"
+    },
+    {
+      "id": "digital-sequential-logic-fsm",
+      "subjectId": "digital-electronics",
+      "name": "Sequential Logic: Flip-Flops & Finite State Machines",
+      "lectureTotal": 8,
+      "order": 33,
+      "sourceNote": "Row 46 in Topic Tracker"
+    },
+    {
+      "id": "digital-data-converters",
+      "subjectId": "digital-electronics",
+      "name": "Data Converters: ADC & DAC Architectures",
+      "lectureTotal": 8,
+      "order": 34,
+      "sourceNote": "Row 47 in Topic Tracker"
+    },
+    {
+      "id": "emft-maxwell-plane-waves",
+      "subjectId": "electromagnetics",
+      "name": "Maxwell Equations & Uniform Plane Waves",
+      "lectureTotal": 8,
+      "order": 35,
+      "sourceNote": "Row 48 in Topic Tracker"
+    },
+    {
+      "id": "emft-transmission-lines-vswr",
+      "subjectId": "electromagnetics",
+      "name": "Transmission Lines: Reflection Coeff & VSWR",
+      "lectureTotal": 8,
+      "order": 36,
+      "sourceNote": "Row 49 in Topic Tracker"
+    },
+    {
+      "id": "emft-waveguides-antennas",
+      "subjectId": "electromagnetics",
+      "name": "Waveguides & Radiation / Antenna Basics",
+      "lectureTotal": 8,
+      "order": 37,
+      "sourceNote": "Row 50 in Topic Tracker"
+    },
+    {
+      "id": "coa-machine-instructions-alu",
+      "subjectId": "computer-organisation-and-architecture",
+      "name": "Machine Instructions, Addressing Modes & ALU",
+      "lectureTotal": 6,
+      "order": 38,
+      "sourceNote": "Row 51 in Topic Tracker"
+    },
+    {
+      "id": "coa-pipelining-cache-memory",
+      "subjectId": "computer-organisation-and-architecture",
+      "name": "Instruction Pipelining, Cache & Memory Hierarchy",
+      "lectureTotal": 6,
+      "order": 39,
+      "sourceNote": "Row 52 in Topic Tracker"
+    }
+  ]
+}

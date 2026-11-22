@@ -1,0 +1,49 @@
+{
+  "id": "analog-opamp-feedback",
+  "topicId": "analog-opamp-feedback",
+  "reviewStatus": "draft",
+  "why": "Op-amp circuits appear in both 1-mark and 2-mark questions, testing virtual ground concepts and negative feedback amplifier analysis.",
+  "scope": {
+    "in": [
+      "Ideal op-amp approximations (virtual short and open)",
+      "Inverting, non-inverting, and differential amplifiers",
+      "Integrators, differentiators, and instrumentation amplifiers",
+      "Slew rate and finite open-loop gain effects"
+    ],
+    "out": [
+      "Transistor level internal layout of 741",
+      "Advanced CMOS op-amp frequency compensation"
+    ]
+  },
+  "startHere": "Verify negative feedback connection before applying virtual short concept.",
+  "studySteps": [
+    {
+      "title": "Basic Inverting and Non-Inverting Configurations",
+      "body": "Derive closed-loop gain with ideal virtual ground assumptions.",
+      "estimateMinutes": 20
+    },
+    {
+      "title": "Differential and Instrumentation Amps",
+      "body": "Analyze common-mode rejection ratio and calculate differential voltage gain.",
+      "estimateMinutes": 25
+    },
+    {
+      "title": "Practical Limitations: Slew Rate and Bandwidth",
+      "body": "Compute maximum undistorted frequency given output amplitude and slew rate.",
+      "estimateMinutes": 20
+    }
+  ],
+  "practice": {
+    "topicId": "analog-opamp-feedback",
+    "questionCount": 5,
+    "secondsPerQuestion": 180
+  },
+  "outcome": "Analyze linear and nonlinear operational amplifier circuits under ideal and practical limits.",
+  "test": {
+    "questionCount": 3,
+    "secondsPerQuestion": 180,
+    "passPercent": 66
+  },
+  "source": "Polaris GATE ECE Curriculum Team",
+  "parMinutes": 90
+}

@@ -1,0 +1,49 @@
+{
+  "id": "eng-math-linear-algebra",
+  "topicId": "eng-math-linear-algebra",
+  "reviewStatus": "draft",
+  "why": "Linear algebra carries 4 to 6 marks in GATE ECE and offers high return on study time with predictable question patterns.",
+  "scope": {
+    "in": [
+      "Matrix rank and consistency of linear systems",
+      "Eigenvalues and eigenvectors",
+      "Cayley-Hamilton theorem and matrix powers",
+      "Vector spaces and basis dimensions"
+    ],
+    "out": [
+      "Jordan canonical form beyond 3x3",
+      "Singular value decomposition details"
+    ]
+  },
+  "startHere": "Start by writing characteristic polynomial using trace and determinant properties.",
+  "studySteps": [
+    {
+      "title": "Rank and System Consistency",
+      "body": "Check rank conditions for unique, infinite, and zero solutions of Ax = b.",
+      "estimateMinutes": 20
+    },
+    {
+      "title": "Eigenvalues and Cayley-Hamilton",
+      "body": "Use trace, determinant, and characteristic equation to compute high matrix powers.",
+      "estimateMinutes": 25
+    },
+    {
+      "title": "Diagonalization and Multiplicity",
+      "body": "Evaluate geometric multiplicity versus algebraic multiplicity for defectiveness.",
+      "estimateMinutes": 20
+    }
+  ],
+  "practice": {
+    "topicId": "eng-math-linear-algebra",
+    "questionCount": 5,
+    "secondsPerQuestion": 180
+  },
+  "outcome": "Determine system consistency, eigenvalues, and matrix polynomials accurately.",
+  "test": {
+    "questionCount": 3,
+    "secondsPerQuestion": 180,
+    "passPercent": 66
+  },
+  "source": "Polaris GATE ECE Curriculum Team",
+  "parMinutes": 90
+}

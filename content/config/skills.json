@@ -1,0 +1,64 @@
+{
+  "intelligence": {
+    "name": "Intelligence",
+    "description": "Correct answers on verified PYQs",
+    "windowDays": 30,
+    "eventKinds": ["question_answered"],
+    "pointsPerEvent": {
+      "question_answered": 10
+    },
+    "levelThresholds": [0, 50, 120, 220, 350, 500, 700]
+  },
+  "timeManagement": {
+    "name": "Time Management",
+    "description": "Missions finished at or under par",
+    "windowDays": 14,
+    "eventKinds": ["run_finished"],
+    "pointsPerEvent": {
+      "run_finished_beat": 25,
+      "run_finished_met": 15
+    },
+    "levelThresholds": [0, 40, 90, 160, 250, 360, 500]
+  },
+  "selfDiscipline": {
+    "name": "Self-discipline",
+    "description": "Distinct study days in rolling window",
+    "windowDays": 30,
+    "eventKinds": ["study_day"],
+    "pointsPerEvent": {
+      "study_day": 10
+    },
+    "levelThresholds": [0, 30, 70, 120, 180, 250, 300]
+  },
+  "curiosity": {
+    "name": "Curiosity",
+    "description": "Missions started from the picker on topics not yet begun",
+    "windowDays": 21,
+    "eventKinds": ["run_started"],
+    "pointsPerEvent": {
+      "run_started": 20
+    },
+    "levelThresholds": [0, 40, 80, 140, 220, 320, 440]
+  },
+  "focus": {
+    "name": "Focus",
+    "description": "Finished sessions with little time away from the tab",
+    "windowDays": 14,
+    "eventKinds": ["run_finished"],
+    "pointsPerEvent": {
+      "run_finished_clean": 15
+    },
+    "levelThresholds": [0, 45, 100, 175, 270, 380, 500]
+  },
+  "resilience": {
+    "name": "Resilience",
+    "description": "Correct re-attempts of earlier mistakes and returning after study breaks",
+    "windowDays": 30,
+    "eventKinds": ["mistake_retried", "comeback"],
+    "pointsPerEvent": {
+      "mistake_retried": 15,
+      "comeback": 20
+    },
+    "levelThresholds": [0, 35, 80, 140, 215, 305, 410]
+  }
+}
