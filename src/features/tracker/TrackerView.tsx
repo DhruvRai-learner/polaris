@@ -6,6 +6,8 @@ import { Button } from '@/ui/Button';
 import { Badge } from '@/ui/Badge';
 import { Dialog } from '@/ui/Dialog';
 import { Tabs } from '@/ui/Tabs';
+import { StateBlock } from '@/ui/StateBlock';
+import { getPracticePaperSubjectUrl } from '@/data/content/practicepaper-links';
 import { StudyPlanPanel } from './StudyPlanPanel';
 import type { FormulaStatus, MockLogEntry, TopicProgress, TopicProgressStatus } from '@/domain/types';
 
@@ -212,6 +214,16 @@ export const TrackerView: React.FC = () => {
         }}
       >
         <strong>Note on Source Totals Discrepancy:</strong> The source workbook printed 302 / 632 lectures on its cover tracking sheets, whereas the 39 topic row totals sum to 69 done / 338 total lectures. Polaris displays both transparently and computes pacing strictly from verified topic rows.
+        <span style={{ display: 'block', marginTop: 'var(--space-2)' }}>
+          <a
+            href={getPracticePaperSubjectUrl(null)}
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{ fontWeight: 500 }}
+          >
+            Practice verified GATE ECE PYQs on PracticePaper.in ↗
+          </a>
+        </span>
       </div>
 
       {activeTab === 'syllabus' && (
@@ -270,8 +282,27 @@ export const TrackerView: React.FC = () => {
             </Button>
           </div>
 
-          {/* Table Grid */}
-          <div className="table-container">
+          {/* Table Grid or Empty State */}
+          {filteredTopics.length === 0 ? (
+            <StateBlock
+              kind="empty"
+              title="No topics match your filters"
+              body="Try adjusting tier, subject, or completion status filters."
+              action={
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    setTierFilter('All');
+                    setStatusFilter('All');
+                    setSubjectFilter('All');
+                  }}
+                >
+                  Reset filters
+                </Button>
+              }
+            />
+          ) : (
+            <div className="table-container">
             <table>
               <thead>
                 <tr>
@@ -418,6 +449,7 @@ export const TrackerView: React.FC = () => {
               </tbody>
             </table>
           </div>
+          )}
         </div>
       )}
 

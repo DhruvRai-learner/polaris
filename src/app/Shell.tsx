@@ -3,19 +3,32 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { StarMarker } from '@/ui/StarMarker';
 import { storageAdapter, SyncState } from '@/data/storage/storage-adapter';
 
-interface NavItem {
-  to: string;
-  label: string;
+interface NavSection {
+  title: string;
+  items: { to: string; label: string }[];
 }
 
-const NAV_ITEMS: NavItem[] = [
-  { to: '/', label: 'Today' },
-  { to: '/missions', label: 'Missions' },
-  { to: '/practice', label: 'Practice' },
-  { to: '/tracker', label: 'Tracker' },
-  { to: '/focus', label: 'Focus' },
-  { to: '/skills', label: 'Skills' },
-  { to: '/settings', label: 'Settings' },
+const NAV_SECTIONS: NavSection[] = [
+  {
+    title: 'Study',
+    items: [
+      { to: '/', label: 'Today' },
+      { to: '/missions', label: 'Missions' },
+      { to: '/focus', label: 'Focus' },
+      { to: '/practice', label: 'Practice' },
+    ],
+  },
+  {
+    title: 'Progress',
+    items: [
+      { to: '/tracker', label: 'Tracker' },
+      { to: '/skills', label: 'Skills' },
+    ],
+  },
+  {
+    title: 'Account',
+    items: [{ to: '/settings', label: 'Settings' }],
+  },
 ];
 
 export const Shell: React.FC = () => {
@@ -95,21 +108,28 @@ export const Shell: React.FC = () => {
           <span className="polaris-brand-sub">GATE ECE 2027</span>
         </div>
 
-        <ul className="polaris-rail-links">
-          {NAV_ITEMS.map((item) => (
-            <li key={item.to}>
-              <NavLink
-                to={item.to}
-                end={item.to === '/'}
-                className={({ isActive }) =>
-                  `polaris-rail-link ${isActive ? 'polaris-rail-link-active' : ''}`
-                }
-              >
-                {item.label}
-              </NavLink>
-            </li>
+        <div className="polaris-rail-links">
+          {NAV_SECTIONS.map((section) => (
+            <div key={section.title} className="polaris-rail-section">
+              <span className="polaris-rail-section-title">{section.title}</span>
+              <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
+                {section.items.map((item) => (
+                  <li key={item.to}>
+                    <NavLink
+                      to={item.to}
+                      end={item.to === '/'}
+                      className={({ isActive }) =>
+                        `polaris-rail-link ${isActive ? 'polaris-rail-link-active' : ''}`
+                      }
+                    >
+                      {item.label}
+                    </NavLink>
+                  </li>
+                ))}
+              </ul>
+            </div>
           ))}
-        </ul>
+        </div>
 
         <div className="polaris-rail-footer">
           <div className="polaris-sync-indicator" aria-live="polite">
@@ -165,21 +185,28 @@ export const Shell: React.FC = () => {
                 ✕
               </button>
             </div>
-            <ul className="polaris-mobile-sheet-links">
-              {NAV_ITEMS.map((item) => (
-                <li key={item.to}>
-                  <NavLink
-                    to={item.to}
-                    end={item.to === '/'}
-                    className={({ isActive }) =>
-                      `polaris-mobile-sheet-link ${isActive ? 'polaris-mobile-sheet-link-active' : ''}`
-                    }
-                  >
-                    {item.label}
-                  </NavLink>
-                </li>
+            <div className="polaris-mobile-sheet-links">
+              {NAV_SECTIONS.map((section) => (
+                <div key={section.title} className="polaris-rail-section">
+                  <span className="polaris-rail-section-title">{section.title}</span>
+                  <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
+                    {section.items.map((item) => (
+                      <li key={item.to}>
+                        <NavLink
+                          to={item.to}
+                          end={item.to === '/'}
+                          className={({ isActive }) =>
+                            `polaris-mobile-sheet-link ${isActive ? 'polaris-mobile-sheet-link-active' : ''}`
+                          }
+                        >
+                          {item.label}
+                        </NavLink>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               ))}
-            </ul>
+            </div>
             <div className="polaris-mobile-sheet-footer">
               <span className="polaris-sync-text">{syncState}</span>
             </div>

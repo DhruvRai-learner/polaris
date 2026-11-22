@@ -6,6 +6,7 @@ import { scoreAttempt } from '@/domain/scoring';
 import { generateAiPrompt } from '@/domain/ai-prompt';
 import { computeYearlyWeightage } from '@/domain/weightage';
 import { GateCalculator } from './GateCalculator';
+import { DiagramModal } from './DiagramModal';
 import { KaTeXView } from '@/ui/KaTeXView';
 import { Button } from '@/ui/Button';
 import { Badge } from '@/ui/Badge';
@@ -30,6 +31,7 @@ function formatStopwatch(seconds: number): string {
 export const PracticeView: React.FC = () => {
   const inRouter = useInRouterContext();
   const navigateRef = useRef<((to: string) => void) | null>(null);
+  const [enlargedImage, setEnlargedImage] = useState<{ src: string; alt: string } | null>(null);
 
   const allPapers = contentLoader.getPapers('gate-ece');
   const syllabus = contentLoader.getSyllabus('gate-ece');
@@ -942,6 +944,36 @@ export const PracticeView: React.FC = () => {
                 {/* Question Stem */}
                 <div style={{ fontSize: 'var(--font-body-size)', lineHeight: 'var(--font-body-line)', marginBottom: 'var(--space-6)' }}>
                   <KaTeXView content={currentQuestion.stem} />
+                  {currentQuestion.image && (
+                    <div style={{ marginTop: 'var(--space-4)' }}>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setEnlargedImage({
+                            src: currentQuestion.image!,
+                            alt: currentQuestion.imageAlt || `Question ${currentQuestion.number} Diagram`,
+                          })
+                        }
+                        style={{ cursor: 'pointer', padding: 0, border: 'none', background: 'none' }}
+                        aria-label="Enlarge diagram"
+                      >
+                        <img
+                          src={currentQuestion.image}
+                          alt={currentQuestion.imageAlt || `Question ${currentQuestion.number} Diagram`}
+                          width={640}
+                          height={360}
+                          style={{
+                            maxWidth: '100%',
+                            height: 'auto',
+                            aspectRatio: '16 / 9',
+                            objectFit: 'contain',
+                            borderRadius: 'var(--radius-sm)',
+                            border: '1px solid var(--line)',
+                          }}
+                        />
+                      </button>
+                    </div>
+                  )}
                 </div>
 
                 {/* Options for MCQ / MSQ */}
@@ -1000,7 +1032,12 @@ export const PracticeView: React.FC = () => {
                   <div style={{ marginBottom: 'var(--space-6)' }}>
                     <label
                       htmlFor="nat-answer"
-                      style={{ display: 'block', fontSize: 'var(--font-small-size)', marginBottom: 'var(--space-2)' }}
+                      style={{
+                        display: 'block',
+                        fontSize: 'var(--font-small-size)',
+                        fontWeight: 500,
+                        marginBottom: 'var(--space-2)',
+                      }}
                     >
                       Enter numerical value:
                     </label>
@@ -1008,10 +1045,21 @@ export const PracticeView: React.FC = () => {
                       id="nat-answer"
                       type="number"
                       step="any"
+                      inputMode="decimal"
                       value={responses[currentQuestion.id] ?? ''}
                       onChange={(e) => handleNatInput(currentQuestion.id, e.target.value)}
                       placeholder="e.g. 500"
-                      style={{ maxWidth: '240px' }}
+                      className="tabular-nums"
+                      style={{
+                        maxWidth: '280px',
+                        minHeight: '44px',
+                        fontSize: 'var(--font-body-size)',
+                        padding: 'var(--space-2) var(--space-3)',
+                        borderRadius: 'var(--radius-md)',
+                        border: '1px solid var(--line)',
+                        backgroundColor: 'var(--surface)',
+                        color: 'var(--ink)',
+                      }}
                     />
                   </div>
                 )}
@@ -1248,6 +1296,12 @@ export const PracticeView: React.FC = () => {
       <GateCalculator
         isOpen={isCalculatorOpen}
         onClose={() => setIsCalculatorOpen(false)}
+      />
+
+      {/* Enlarged Diagram Modal */}
+      <DiagramModal
+        image={enlargedImage}
+        onClose={() => setEnlargedImage(null)}
       />
     </div>
   );

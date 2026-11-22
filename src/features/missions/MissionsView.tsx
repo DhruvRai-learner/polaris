@@ -56,6 +56,7 @@ export const MissionsView: React.FC = () => {
   const [isDrawing, setIsDrawing] = useState(false);
   const [customMinutes, setCustomMinutes] = useState<number | null>(null);
   const [starAnimate, setStarAnimate] = useState(false);
+  const [isAccepting, setIsAccepting] = useState(false);
 
   const syllabus = contentLoader.getSyllabus('gate-ece');
   const allTopics = syllabus?.topics ?? [];
@@ -105,7 +106,8 @@ export const MissionsView: React.FC = () => {
   };
 
   const handleAcceptMission = () => {
-    if (!currentMission || !selectedTopic) return;
+    if (!currentMission || !selectedTopic || isAccepting) return;
+    setIsAccepting(true);
 
     setStarAnimate(true);
 
@@ -221,6 +223,7 @@ export const MissionsView: React.FC = () => {
 
       {activeRun && activeRun.kind === 'mission' && (
         <div
+          className={`mission-card ${isDrawing ? 'mission-card--drawing' : ''}`}
           style={{
             backgroundColor: 'var(--sage)',
             border: '1px solid var(--green)',
@@ -283,6 +286,7 @@ export const MissionsView: React.FC = () => {
       {/* Mission Card Display */}
       {currentMission && selectedTopic && (
         <div
+          className={`mission-card ${isDrawing ? 'mission-card--drawing' : ''}`}
           style={{
             backgroundColor: 'var(--surface)',
             border: '1px solid var(--line)',
@@ -490,6 +494,7 @@ export const MissionsView: React.FC = () => {
 
               <Button
                 variant="primary"
+                disabled={isAccepting}
                 onClick={handleAcceptMission}
                 style={{ minHeight: '48px', padding: '0 var(--space-6)' }}
               >

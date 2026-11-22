@@ -259,6 +259,48 @@ export const CountdownView: React.FC = () => {
         </div>
       </div>
 
+      {/* Focal Action Card: What to study next */}
+      <article
+        style={{
+          backgroundColor: 'var(--surface)',
+          border: '1px solid var(--line)',
+          borderRadius: 'var(--radius-lg)',
+          padding: 'var(--space-6)',
+          marginBottom: 'var(--space-6)',
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: 'var(--space-4)',
+        }}
+        aria-label="Next study move"
+      >
+        <div>
+          <h2 style={{ fontSize: 'var(--font-h2-size)', marginBottom: 'var(--space-1)' }}>
+            {storageAdapter.getActiveRun() ? 'Timer running' : 'What to study next'}
+          </h2>
+          <p style={{ color: 'var(--muted)', fontSize: 'var(--font-body-size)', margin: 0 }}>
+            {storageAdapter.getActiveRun()
+              ? `Active session: ${storageAdapter.getActiveRun()?.taskLabel ?? storageAdapter.getActiveRun()?.kind}.`
+              : 'Draw an unmastered syllabus topic and set a deadline limit.'}
+          </p>
+        </div>
+        <div style={{ display: 'flex', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
+          {storageAdapter.getActiveRun() ? (
+            <Link to="/focus" style={{ textDecoration: 'none' }}>
+              <Button variant="primary">Return to Focus timer</Button>
+            </Link>
+          ) : (
+            <Link to="/missions" style={{ textDecoration: 'none' }}>
+              <Button variant="primary">Draw a topic</Button>
+            </Link>
+          )}
+          <Link to="/practice" style={{ textDecoration: 'none' }}>
+            <Button variant="secondary">Open PYQ practice</Button>
+          </Link>
+        </div>
+      </article>
+
       {/* Quick Status Cards */}
       <div
         style={{

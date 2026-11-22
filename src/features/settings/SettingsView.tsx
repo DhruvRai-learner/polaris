@@ -195,21 +195,28 @@ export const SettingsView: React.FC = () => {
           Choose between warm editorial cream paper or warm forest dark.
         </p>
 
-        <div style={{ display: 'flex', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
+        <div
+          role="group"
+          aria-label="Theme selection"
+          style={{ display: 'flex', gap: 'var(--space-3)', flexWrap: 'wrap' }}
+        >
           <Button
             variant={theme === 'light' ? 'primary' : 'secondary'}
+            aria-pressed={theme === 'light'}
             onClick={() => handleThemeChange('light')}
           >
             Light (Warm Cream Paper)
           </Button>
           <Button
             variant={theme === 'dark' ? 'primary' : 'secondary'}
+            aria-pressed={theme === 'dark'}
             onClick={() => handleThemeChange('dark')}
           >
             Dark (Forest Warm Dark)
           </Button>
           <Button
             variant={theme === 'system' ? 'primary' : 'secondary'}
+            aria-pressed={theme === 'system'}
             onClick={() => handleThemeChange('system')}
           >
             System Default
@@ -241,6 +248,7 @@ export const SettingsView: React.FC = () => {
           </Button>
 
           <label
+            className="settings-file-label"
             style={{
               display: 'inline-flex',
               alignItems: 'center',
@@ -261,7 +269,7 @@ export const SettingsView: React.FC = () => {
               type="file"
               accept=".json"
               onChange={handleImportFile}
-              style={{ display: 'none' }}
+              className="sr-only"
             />
           </label>
         </div>
