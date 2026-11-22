@@ -25,6 +25,7 @@ export const KaTeXView: React.FC<KaTeXViewProps> = ({ content, className = '', i
         return katex.renderToString(math.trim(), {
           displayMode: true,
           throwOnError: false,
+          output: 'html',
         });
       } catch {
         return `<code>${math}</code>`;
@@ -37,6 +38,7 @@ export const KaTeXView: React.FC<KaTeXViewProps> = ({ content, className = '', i
         return katex.renderToString(math.trim(), {
           displayMode: false,
           throwOnError: false,
+          output: 'html',
         });
       } catch {
         return `<code>${math}</code>`;

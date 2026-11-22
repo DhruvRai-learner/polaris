@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useInRouterContext, useNavigate, useLocation } from 'react-router-dom';
 import { contentLoader } from '@/data/content/loader';
 import { storageAdapter } from '@/data/storage/storage-adapter';
 import { pickTopic } from '@/domain/picker';
@@ -8,8 +8,47 @@ import { Badge } from '@/ui/Badge';
 import { StarMarker } from '@/ui/StarMarker';
 import type { Mission, Topic } from '@/domain/types';
 
-export const MissionsView: React.FC = () => {
+// Safe internal component to handle router sync when rendered inside a Router context
+const MissionRouterSync: React.FC<{
+  allTopics: Topic[];
+  onSelectTopic: (topic: Topic) => void;
+  onNavigateRef: React.MutableRefObject<((to: string) => void) | null>;
+}> = ({ allTopics, onSelectTopic, onNavigateRef }) => {
   const navigate = useNavigate();
+  const location = useLocation();
+
+  React.useEffect(() => {
+    onNavigateRef.current = navigate;
+  }, [navigate, onNavigateRef]);
+
+  // Auto-select topic if passed via URL parameter (e.g. from Practice Topic-to-Mission bridge)
+  React.useEffect(() => {
+    const searchString = location?.search || (typeof window !== 'undefined' ? window.location.search : '');
+    const searchParams = new URLSearchParams(searchString);
+    const topicIdParam = searchParams.get('topicId');
+    if (topicIdParam) {
+      const topic = allTopics.find((t) => t.id === topicIdParam);
+      if (topic) {
+        onSelectTopic(topic);
+      }
+    }
+  }, [allTopics, location, onSelectTopic]);
+
+  return null;
+};
+
+export const MissionsView: React.FC = () => {
+  const inRouter = useInRouterContext();
+  const navigateRef = React.useRef<((to: string) => void) | null>(null);
+
+  const goToRoute = (to: string) => {
+    if (navigateRef.current) {
+      navigateRef.current(to);
+    } else if (typeof window !== 'undefined') {
+      window.location.href = to;
+    }
+  };
+
   const [includeMastered, setIncludeMastered] = useState(false);
   const [isWeighted, setIsWeighted] = useState(false);
   const [selectedTopic, setSelectedTopic] = useState<Topic | null>(null);
@@ -24,6 +63,13 @@ export const MissionsView: React.FC = () => {
 
   const isMastered = (topicId: string) => progressMap[topicId]?.status === 'mastered';
   const eligibleTopics = allTopics.filter((t) => includeMastered || !isMastered(t.id));
+
+  const handleSelectTopicFromBridge = React.useCallback((topic: Topic) => {
+    setSelectedTopic(topic);
+    const mission = contentLoader.getMission(topic.id);
+    setCurrentMission(mission);
+    setCustomMinutes(mission?.parMinutes ?? 45);
+  }, []);
 
   const handleDrawTopic = () => {
     if (eligibleTopics.length === 0) return;
@@ -96,7 +142,7 @@ export const MissionsView: React.FC = () => {
     });
 
     setTimeout(() => {
-      navigate('/focus');
+      goToRoute('/focus');
     }, 400);
   };
 
@@ -104,6 +150,13 @@ export const MissionsView: React.FC = () => {
 
   return (
     <div className="missions-view">
+      {inRouter && (
+        <MissionRouterSync
+          allTopics={allTopics}
+          onSelectTopic={handleSelectTopicFromBridge}
+          onNavigateRef={navigateRef}
+        />
+      )}
       <div
         style={{
           display: 'flex',
@@ -185,7 +238,7 @@ export const MissionsView: React.FC = () => {
               A mission run is currently counting down.
             </p>
           </div>
-          <Button variant="primary" onClick={() => navigate('/focus')}>
+          <Button variant="primary" onClick={() => goToRoute('/focus')}>
             Resume Active Session
           </Button>
         </div>
