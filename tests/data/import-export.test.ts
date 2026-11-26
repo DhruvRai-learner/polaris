@@ -89,12 +89,13 @@ describe('StorageAdapter import/export', () => {
   });
 
   it('updateRun preserves active run without setting finishedAt', () => {
+    const startMs = Date.now() - 10 * 60_000;
     storageAdapter.startRun({
       id: 'run-test-active',
       kind: 'free',
       taskLabel: 'Test Task',
-      startedAt: '2026-11-22T10:00:00.000Z',
-      deadlineAt: '2026-11-22T11:00:00.000Z',
+      startedAt: new Date(startMs).toISOString(),
+      deadlineAt: new Date(startMs + 60 * 60_000).toISOString(),
       limitMinutes: 60,
       awayMs: 0,
     });

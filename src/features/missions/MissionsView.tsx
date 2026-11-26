@@ -25,9 +25,15 @@ const MissionRouterSync: React.FC<{
   React.useEffect(() => {
     const searchString = location?.search || (typeof window !== 'undefined' ? window.location.search : '');
     const searchParams = new URLSearchParams(searchString);
-    const topicIdParam = searchParams.get('topicId');
-    if (topicIdParam) {
-      const topic = allTopics.find((t) => t.id === topicIdParam);
+    const topicParam = searchParams.get('topicId') || searchParams.get('topic');
+    if (topicParam) {
+      const paramLower = topicParam.toLowerCase().trim();
+      const topic = allTopics.find(
+        (t) =>
+          t.id === topicParam ||
+          t.id.toLowerCase() === paramLower ||
+          t.name.toLowerCase() === paramLower
+      );
       if (topic) {
         onSelectTopic(topic);
       }
@@ -54,9 +60,11 @@ export const MissionsView: React.FC = () => {
   const [selectedTopic, setSelectedTopic] = useState<Topic | null>(null);
   const [currentMission, setCurrentMission] = useState<Mission | null>(null);
   const [isDrawing, setIsDrawing] = useState(false);
+  const [isSettling, setIsSettling] = useState(false);
   const [customMinutes, setCustomMinutes] = useState<number | null>(null);
   const [starAnimate, setStarAnimate] = useState(false);
   const [isAccepting, setIsAccepting] = useState(false);
+  const isAcceptingRef = React.useRef(false);
 
   const syllabus = contentLoader.getSyllabus('gate-ece');
   const allTopics = syllabus?.topics ?? [];
@@ -76,10 +84,13 @@ export const MissionsView: React.FC = () => {
     if (eligibleTopics.length === 0) return;
 
     setIsDrawing(true);
+    setIsSettling(false);
 
     // Check reduced motion
     const prefersReducedMotion =
-      window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      typeof window !== 'undefined' &&
+      window.matchMedia &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     const delay = prefersReducedMotion ? 0 : 800;
 
@@ -102,11 +113,23 @@ export const MissionsView: React.FC = () => {
         setCustomMinutes(mission?.parMinutes ?? 45);
       }
       setIsDrawing(false);
+
+      if (prefersReducedMotion) {
+        setIsSettling(false);
+      } else {
+        setIsSettling(true);
+        setTimeout(() => {
+          setIsSettling(false);
+        }, 320);
+      }
     }, delay);
   };
 
   const handleAcceptMission = () => {
-    if (!currentMission || !selectedTopic || isAccepting) return;
+    if (!currentMission || !selectedTopic || isAccepting || isAcceptingRef.current) return;
+    if (storageAdapter.getActiveRun()) return;
+
+    isAcceptingRef.current = true;
     setIsAccepting(true);
 
     setStarAnimate(true);
@@ -143,9 +166,16 @@ export const MissionsView: React.FC = () => {
       },
     });
 
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const navDelay = prefersReducedMotion ? 0 : 500;
+
     setTimeout(() => {
       goToRoute('/focus');
-    }, 400);
+    }, navDelay);
   };
 
   const activeRun = storageAdapter.getActiveRun();
@@ -286,7 +316,7 @@ export const MissionsView: React.FC = () => {
       {/* Mission Card Display */}
       {currentMission && selectedTopic && (
         <div
-          className={`mission-card ${isDrawing ? 'mission-card--drawing' : ''}`}
+          className={`mission-card ${isDrawing ? 'mission-card--drawing' : ''} ${isSettling ? 'mission-card--settling' : ''}`.trim()}
           style={{
             backgroundColor: 'var(--surface)',
             border: '1px solid var(--line)',

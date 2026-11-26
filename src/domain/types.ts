@@ -311,11 +311,104 @@ export type SkillEventKind =
   | 'mistake_retried'
   | 'comeback';
 
+export type MistakeRootCause = 'conceptual_gap' | 'calculation_slip' | 'misread_trap';
+
 export interface SkillEvent {
   id: string;
   kind: SkillEventKind;
   at: string;
   payload: Record<string, unknown>;
+}
+
+export type SprintTier = 'Tier 1' | 'Tier 2' | 'Tier 3' | 'Tier 4';
+export type SprintStatus = 'Not Started' | 'In Progress' | 'Mastered';
+
+export interface SprintTopic {
+  day: number;
+  tier: SprintTier;
+  subject: string;
+  topic: string;
+  pp: boolean;
+  done: number;
+  total: number;
+  att: number;
+  cor: number;
+  r1: boolean;
+  r2: boolean;
+  r3: boolean;
+  formula: FormulaStatus;
+  status: SprintStatus;
+  note: string;
+}
+
+export type TestSeriesProvider = 'Made Easy' | 'NPTEL';
+export type TestSeriesCategory =
+  | 'Demo Test'
+  | 'Topic-wise'
+  | 'Subject-wise'
+  | 'Full Subject'
+  | 'Mock Test'
+  | 'NPTEL Test'
+  | 'Assigned Test';
+export type TestSeriesStatus = 'Not Started' | 'In Progress' | 'Completed';
+
+export interface TestSeriesEntry {
+  id: string;
+  title: string;
+  series: TestSeriesProvider;
+  priority: 'Primary' | 'Least Priority';
+  category: TestSeriesCategory;
+  mins: number;
+  qs: number | null;
+  maxMarks: number;
+  availability: string;
+  state: 'Active' | 'Upcoming';
+  status: TestSeriesStatus;
+  date: string;
+  marks: number | null;
+  timeTaken: number | null;
+  silly: number;
+  conceptual: number;
+  action: string;
+}
+
+export type BlunderErrorType = 'Conceptual' | 'Silly' | 'Formula';
+export type BlunderSource = 'topic' | 'test' | 'mock' | 'custom';
+
+export interface BlunderEntry {
+  id: string;
+  source: BlunderSource;
+  sourceId: string;
+  subject: string;
+  errorType: BlunderErrorType;
+  title: string;
+  note: string;
+  resolved: boolean;
+  canDelete: boolean;
+  createdAt: string;
+}
+
+export interface ExamTrajectoryRecord {
+  year: number;
+  label: string;
+  marks: number;
+  maxMarks: number;
+  score: number | null;
+  air: string;
+  totalCandidates: number | null;
+  cutoff: number | null;
+  targetGapLabel?: string;
+}
+
+export interface SubjectWeightageRecord {
+  id: string;
+  subject: string;
+  tier: SprintTier;
+  tenYearAvg: number;
+  fiveYearAvg: number;
+  w23: number;
+  w24: number;
+  w25: number;
 }
 
 export interface PolarisExportData {
@@ -330,4 +423,8 @@ export interface PolarisExportData {
   events: SkillEvent[];
   lastExportedAt?: string;
   missedQuestionIds?: string[];
+  sprintTopics?: SprintTopic[];
+  testSeries?: TestSeriesEntry[];
+  customBlunders?: BlunderEntry[];
+  resolvedBlunderIds?: string[];
 }

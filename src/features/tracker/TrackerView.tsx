@@ -9,12 +9,37 @@ import { Tabs } from '@/ui/Tabs';
 import { StateBlock } from '@/ui/StateBlock';
 import { getPracticePaperSubjectUrl } from '@/data/content/practicepaper-links';
 import { StudyPlanPanel } from './StudyPlanPanel';
-import type { FormulaStatus, MockLogEntry, TopicProgress, TopicProgressStatus } from '@/domain/types';
+import { SprintPanel } from './SprintPanel';
+import { TestSeriesPanel } from './TestSeriesPanel';
+import { BlunderBookPanel } from './BlunderBookPanel';
+import { TrajectoryWeightagePanel } from './TrajectoryWeightagePanel';
+import './TrackerView.css';
+import type {
+  BlunderEntry,
+  FormulaStatus,
+  MockLogEntry,
+  SprintTopic,
+  TestSeriesEntry,
+  TopicProgress,
+  TopicProgressStatus,
+} from '@/domain/types';
+
+type TrackerTabId =
+  | 'syllabus'
+  | 'sprint'
+  | 'test-series'
+  | 'blunders'
+  | 'trajectory'
+  | 'mocks'
+  | 'plan';
 
 export const TrackerView: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<'syllabus' | 'mocks' | 'plan'>('syllabus');
+  const [activeTab, setActiveTab] = useState<TrackerTabId>('syllabus');
   const [progressMap, setProgressMap] = useState<Record<string, TopicProgress>>({});
   const [mocks, setMocks] = useState<MockLogEntry[]>([]);
+  const [sprintTopics, setSprintTopics] = useState<SprintTopic[]>([]);
+  const [testSeries, setTestSeries] = useState<TestSeriesEntry[]>([]);
+  const [blunders, setBlunders] = useState<BlunderEntry[]>([]);
   const [tierFilter, setTierFilter] = useState<string>('All');
   const [statusFilter, setStatusFilter] = useState<string>('All');
   const [subjectFilter, setSubjectFilter] = useState<string>('All');
@@ -34,6 +59,9 @@ export const TrackerView: React.FC = () => {
   const reloadData = () => {
     setProgressMap(storageAdapter.getAllProgress());
     setMocks(storageAdapter.getMocks());
+    setSprintTopics(storageAdapter.getSprintTopics());
+    setTestSeries(storageAdapter.getTestSeries());
+    setBlunders(storageAdapter.getBlunders());
   };
 
   useEffect(() => {
@@ -122,38 +150,47 @@ export const TrackerView: React.FC = () => {
     setMockAction('');
   };
 
+  const sprintMastered = sprintTopics.filter((t) => t.status === 'Mastered').length;
+  const testSeriesCompleted = testSeries.filter((t) => t.status === 'Completed').length;
+  const activeBlundersCount = blunders.filter((b) => !b.resolved).length;
+
   return (
     <div className="tracker-view">
       {/* Top Header */}
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'baseline',
-          marginBottom: 'var(--space-6)',
-          borderBottom: '1px solid var(--line)',
-          paddingBottom: 'var(--space-4)',
-          flexWrap: 'wrap',
-          gap: 'var(--space-4)',
-        }}
-      >
+      <div className="tracker-header">
         <div>
           <h1 style={{ fontSize: 'var(--font-h1-size)', marginBottom: 'var(--space-1)' }}>
             Syllabus Tracker
           </h1>
           <p style={{ color: 'var(--muted)', fontSize: 'var(--font-body-size)' }}>
-            11 Subjects and 39 Topics seeded from GATE ECE Syllabus Tracker workbook.
+            11 Subjects and 39 Topics seeded from GATE ECE Syllabus Tracker workbook, plus 40-Day Sprint, 74 Test Series, Blunder Book, and Trajectory KPIs.
           </p>
         </div>
+      </div>
 
+      {/* Sub-navigation Tabs */}
+      <div className="tracker-tabs-wrap">
         <Tabs
+          ariaLabel="Tracker sections"
           tabs={[
             { id: 'syllabus', label: 'Syllabus Grid', badge: `${rowTopicsMastered}/39` },
+            {
+              id: 'sprint',
+              label: '40-Day Sprint',
+              badge: `${sprintMastered}/${sprintTopics.length || 40}`,
+            },
+            {
+              id: 'test-series',
+              label: 'Test Series',
+              badge: `${testSeriesCompleted}/${testSeries.length || 74}`,
+            },
+            { id: 'blunders', label: 'Blunder Book', badge: activeBlundersCount },
+            { id: 'trajectory', label: 'Trajectory & Weightages' },
             { id: 'mocks', label: 'Mock Test Log', badge: mocks.length },
             { id: 'plan', label: '30-Day Plan' },
           ]}
           activeTab={activeTab}
-          onChange={(tab) => setActiveTab(tab as any)}
+          onChange={(tab) => setActiveTab(tab as TrackerTabId)}
         />
       </div>
 
@@ -493,7 +530,7 @@ export const TrackerView: React.FC = () => {
                     <td className="tabular-nums" style={{ color: 'var(--review-text)' }}>
                       {m.conceptMistakes}
                     </td>
-                    <td>{m.action || '—'}</td>
+                    <td>{m.action || '-'}</td>
                   </tr>
                 ))}
               </tbody>
@@ -501,6 +538,14 @@ export const TrackerView: React.FC = () => {
           </div>
         </div>
       )}
+
+      {activeTab === 'sprint' && <SprintPanel sprintTopics={sprintTopics} />}
+
+      {activeTab === 'test-series' && <TestSeriesPanel testSeries={testSeries} />}
+
+      {activeTab === 'blunders' && <BlunderBookPanel blunders={blunders} />}
+
+      {activeTab === 'trajectory' && <TrajectoryWeightagePanel sprintTopics={sprintTopics} />}
 
       {activeTab === 'plan' && (
         <StudyPlanPanel

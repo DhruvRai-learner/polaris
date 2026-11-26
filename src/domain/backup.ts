@@ -51,7 +51,11 @@ export function validateBackupJson(
     !Array.isArray(obj['mocks']) ||
     !Array.isArray(obj['attempts']) ||
     !Array.isArray(obj['runs']) ||
-    !Array.isArray(obj['events'])
+    !Array.isArray(obj['events']) ||
+    (obj['sprintTopics'] !== undefined && !Array.isArray(obj['sprintTopics'])) ||
+    (obj['testSeries'] !== undefined && !Array.isArray(obj['testSeries'])) ||
+    (obj['customBlunders'] !== undefined && !Array.isArray(obj['customBlunders'])) ||
+    (obj['resolvedBlunderIds'] !== undefined && !Array.isArray(obj['resolvedBlunderIds']))
   ) {
     return {
       ok: false,

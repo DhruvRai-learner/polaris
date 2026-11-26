@@ -11,11 +11,13 @@ import { getLocalTodayDate } from '@/domain/days-remaining';
 import { Button } from '@/ui/Button';
 import { Badge } from '@/ui/Badge';
 import { Dialog } from '@/ui/Dialog';
+import { StateBlock } from '@/ui/StateBlock';
 import type { MotivationItem, Run } from '@/domain/types';
 
 export const FocusView: React.FC = () => {
   const [activeRun, setActiveRun] = useState<Run | null>(null);
   const [now, setNow] = useState<Date>(new Date());
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [checklist, setChecklist] = useState<Record<number, boolean>>({});
   const [testScorePercent, setTestScorePercent] = useState<number>(75);
   const [motivationLine, setMotivationLine] = useState<MotivationItem | null>(null);
@@ -25,32 +27,71 @@ export const FocusView: React.FC = () => {
   const [masteredOfferTopicId, setMasteredOfferTopicId] = useState<string | null>(null);
   const [isResumedNotice, setIsResumedNotice] = useState(false);
 
-  const reloadRun = () => {
-    const run = storageAdapter.getActiveRun(now);
-    setActiveRun(run);
-    if (run?.studyChecklist) {
-      setChecklist(run.studyChecklist);
+  const reloadRun = (currentDate = new Date()): Run | null => {
+    try {
+      setLoadError(null);
+      const run = storageAdapter.getActiveRun(currentDate);
+      setActiveRun(run);
+      if (run?.studyChecklist) {
+        setChecklist(run.studyChecklist);
+      }
+      return run;
+    } catch (err: any) {
+      setLoadError(err?.message || 'Unable to load active focus session.');
+      return null;
     }
   };
 
   useEffect(() => {
-    reloadRun();
-    const initialRun = storageAdapter.getActiveRun();
-    if (initialRun && !initialRun.finishedAt) {
-      const elapsed = Date.now() - new Date(initialRun.startedAt).getTime();
-      if (elapsed > 2000) {
-        setIsResumedNotice(true);
+    try {
+      const initialRun = reloadRun();
+      if (initialRun && !initialRun.finishedAt) {
+        const elapsed = Date.now() - new Date(initialRun.startedAt).getTime();
+        if (elapsed > 2000) {
+          setIsResumedNotice(true);
+        }
       }
+    } catch (err: any) {
+      setLoadError(err?.message || 'Unable to load active focus session.');
     }
-    return storageAdapter.subscribe(reloadRun);
+    return storageAdapter.subscribe(() => reloadRun());
   }, []);
 
-  // Timer tick effect: updates every second
+  // Timer tick effect: updates every second, auto-abandons runs >24h stale
   useEffect(() => {
     const interval = setInterval(() => {
-      setNow(new Date());
+      const current = new Date();
+      setNow(current);
+      if (activeRun) {
+        const deadlineMs = new Date(activeRun.deadlineAt).getTime();
+        if (current.getTime() - deadlineMs > 24 * 60 * 60 * 1000) {
+          reloadRun(current);
+        }
+      }
     }, 1000);
     return () => clearInterval(interval);
+  }, [activeRun]);
+
+  // Resync timer and run state immediately when returning to tab or window focus
+  useEffect(() => {
+    const handleSync = () => {
+      const current = new Date();
+      setNow(current);
+      reloadRun(current);
+    };
+
+    const handleVisibility = () => {
+      if (!document.hidden) {
+        handleSync();
+      }
+    };
+
+    window.addEventListener('focus', handleSync);
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      window.removeEventListener('focus', handleSync);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
   }, []);
 
   // Page visibility tracker (awayMs) using updateRun to avoid prematurely terminating the active run
@@ -242,6 +283,22 @@ export const FocusView: React.FC = () => {
 
   const pad = (n: number) => n.toString().padStart(2, '0');
 
+  if (loadError) {
+    return (
+      <div className="focus-view" style={{ maxWidth: '800px', margin: '0 auto', padding: 'var(--space-6) 0' }}>
+        <StateBlock
+          kind="error"
+          title="Failed to Load Focus Session"
+          body={loadError}
+          action={
+            <Button variant="primary" onClick={() => reloadRun()}>
+              Retry
+            </Button>
+          }
+        />
+      </div>
+    );
+  }
 
   if (!activeRun) {
     return (
@@ -452,18 +509,70 @@ export const FocusView: React.FC = () => {
           )}
         </div>
 
+        {/* SVG Circular Countdown Ring framing digits */}
         <div
-          className="tabular-nums"
           style={{
-            fontSize: '64px',
-            lineHeight: '72px',
-            fontFamily: 'var(--font-sans)',
-            fontWeight: 700,
-            color: isOverdue ? 'var(--wrong-text)' : isNear ? 'var(--review-text)' : 'var(--ink)',
-            margin: 'var(--space-4) 0 var(--space-2) 0',
+            position: 'relative',
+            width: '240px',
+            height: '240px',
+            margin: 'var(--space-4) auto var(--space-2)',
           }}
         >
-          {formatDigitalTime(remainingSecs)}
+          <svg
+            data-testid="focus-countdown-ring"
+            width="240"
+            height="240"
+            viewBox="0 0 240 240"
+            role="img"
+            aria-label={`Timer countdown ring: ${formatDigitalTime(remainingSecs)} remaining`}
+            style={{ display: 'block' }}
+          >
+            <circle
+              cx="120"
+              cy="120"
+              r={96}
+              fill="none"
+              stroke="var(--line)"
+              strokeWidth="10"
+            />
+            <circle
+              data-testid="focus-countdown-circle"
+              cx="120"
+              cy="120"
+              r={96}
+              fill="none"
+              stroke={isOverdue ? 'var(--wrong)' : isNear ? 'var(--review)' : 'var(--green)'}
+              strokeWidth="10"
+              strokeDasharray={2 * Math.PI * 96}
+              strokeDashoffset={2 * Math.PI * 96 * (1 - Math.max(0, Math.min(1, remainingSecs / Math.max(1, (activeRun.limitMinutes || 25) * 60))))}
+              strokeLinecap="round"
+              transform="rotate(-90 120 120)"
+              style={{ transition: 'stroke-dashoffset 0.5s ease' }}
+            />
+          </svg>
+          <div
+            style={{
+              position: 'absolute',
+              inset: 0,
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <div
+              className="tabular-nums"
+              style={{
+                fontSize: '52px',
+                lineHeight: '56px',
+                fontFamily: 'var(--font-sans)',
+                fontWeight: 700,
+                color: isOverdue ? 'var(--wrong-text)' : isNear ? 'var(--review-text)' : 'var(--ink)',
+              }}
+            >
+              {formatDigitalTime(remainingSecs)}
+            </div>
+          </div>
         </div>
 
         <div

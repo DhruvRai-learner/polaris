@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { storageAdapter } from '@/data/storage/storage-adapter';
+import { clearUserLocalCaches, setStoredDeviceTheme } from '@/data/firestore/local-cache';
 import { Button } from '@/ui/Button';
 import { Dialog } from '@/ui/Dialog';
 import type { UserTheme } from '@/domain/types';
@@ -11,6 +12,7 @@ export const SettingsView: React.FC = () => {
   const [lastExportedAt, setLastExportedAt] = useState<string | null>(storageAdapter.getLastExportedAt());
   const [importMessage, setImportMessage] = useState<{ success: boolean; text: string } | null>(null);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const [importConfirmOpen, setImportConfirmOpen] = useState(false);
   const [pendingImportContent, setPendingImportContent] = useState<string | null>(null);
   const [pendingSummary, setPendingSummary] = useState<Record<string, number> | null>(null);
@@ -18,6 +20,7 @@ export const SettingsView: React.FC = () => {
   const handleThemeChange = (newTheme: UserTheme) => {
     setTheme(newTheme);
     storageAdapter.updateProfile({ theme: newTheme });
+    setStoredDeviceTheme(newTheme);
   };
 
   const handleNameChange = (e: React.FormEvent) => {
@@ -110,8 +113,16 @@ export const SettingsView: React.FC = () => {
 
   const handleDeleteAccount = () => {
     storageAdapter.deleteAccountData();
+    clearUserLocalCaches();
     setDeleteConfirmOpen(false);
     setImportMessage({ success: true, text: 'All personal data deleted. Storage reset to initial state.' });
+  };
+
+  const handleSignOut = () => {
+    clearUserLocalCaches();
+    storageAdapter.deleteAccountData();
+    setLogoutConfirmOpen(false);
+    setImportMessage({ success: true, text: 'Signed out. User session cache cleared while preserving device theme.' });
   };
 
   return (
@@ -279,6 +290,29 @@ export const SettingsView: React.FC = () => {
         </p>
       </div>
 
+      {/* Account Session / Sign Out */}
+      <div
+        style={{
+          backgroundColor: 'var(--surface)',
+          border: '1px solid var(--line)',
+          borderRadius: 'var(--radius-lg)',
+          padding: 'var(--space-6)',
+          marginBottom: 'var(--space-6)',
+          maxWidth: '680px',
+        }}
+      >
+        <h2 style={{ fontSize: 'var(--font-h2-size)', marginBottom: 'var(--space-2)' }}>
+          Account Session
+        </h2>
+        <p style={{ color: 'var(--muted)', fontSize: 'var(--font-small-size)', marginBottom: 'var(--space-4)' }}>
+          Sign out of this device to wipe local cache and personal data while preserving device theme settings.
+        </p>
+
+        <Button variant="secondary" onClick={() => setLogoutConfirmOpen(true)}>
+          Sign Out / Clear Cache
+        </Button>
+      </div>
+
       {/* Danger Zone: Account Deletion */}
       <div
         style={{
@@ -316,6 +350,25 @@ export const SettingsView: React.FC = () => {
           </Button>
           <Button variant="danger" onClick={handleDeleteAccount}>
             Permanently Delete Everything
+          </Button>
+        </div>
+      </Dialog>
+
+      {/* Sign Out Confirmation Modal */}
+      <Dialog
+        isOpen={logoutConfirmOpen}
+        onClose={() => setLogoutConfirmOpen(false)}
+        title="Confirm Sign Out"
+      >
+        <p style={{ color: 'var(--ink)', marginBottom: 'var(--space-4)' }}>
+          Signing out will wipe all user cache keys from this device while preserving your theme preference.
+        </p>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 'var(--space-3)' }}>
+          <Button variant="secondary" onClick={() => setLogoutConfirmOpen(false)}>
+            Cancel
+          </Button>
+          <Button variant="primary" onClick={handleSignOut}>
+            Sign Out
           </Button>
         </div>
       </Dialog>

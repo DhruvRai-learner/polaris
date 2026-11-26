@@ -381,6 +381,65 @@ export const SkillEventSchema = z.object({
   payload: z.record(z.unknown()),
 });
 
+export const SprintTopicSchema = z.object({
+  day: z.number().int().positive(),
+  tier: z.enum(['Tier 1', 'Tier 2', 'Tier 3', 'Tier 4']),
+  subject: z.string(),
+  topic: z.string(),
+  pp: z.boolean(),
+  done: z.number().int().nonnegative(),
+  total: z.number().int().nonnegative(),
+  att: z.number().int().nonnegative(),
+  cor: z.number().int().nonnegative(),
+  r1: z.boolean(),
+  r2: z.boolean(),
+  r3: z.boolean(),
+  formula: z.enum(['Pending', 'In Progress', 'Updated']),
+  status: z.enum(['Not Started', 'In Progress', 'Mastered']),
+  note: z.string(),
+});
+
+export const TestSeriesEntrySchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  series: z.enum(['Made Easy', 'NPTEL']),
+  priority: z.enum(['Primary', 'Least Priority']),
+  category: z.enum([
+    'Demo Test',
+    'Topic-wise',
+    'Subject-wise',
+    'Full Subject',
+    'Mock Test',
+    'NPTEL Test',
+    'Assigned Test',
+  ]),
+  mins: z.number().int().positive(),
+  qs: z.number().int().nonnegative().nullable(),
+  maxMarks: z.number().positive(),
+  availability: z.string(),
+  state: z.enum(['Active', 'Upcoming']),
+  status: z.enum(['Not Started', 'In Progress', 'Completed']),
+  date: z.string(),
+  marks: z.number().nullable(),
+  timeTaken: z.number().nonnegative().nullable(),
+  silly: z.number().int().nonnegative(),
+  conceptual: z.number().int().nonnegative(),
+  action: z.string(),
+});
+
+export const BlunderEntrySchema = z.object({
+  id: z.string(),
+  source: z.enum(['topic', 'test', 'mock', 'custom']),
+  sourceId: z.string(),
+  subject: z.string(),
+  errorType: z.enum(['Conceptual', 'Silly', 'Formula']),
+  title: z.string(),
+  note: z.string(),
+  resolved: z.boolean(),
+  canDelete: z.boolean(),
+  createdAt: z.string(),
+});
+
 export const PolarisExportDataSchema = z.object({
   schemaVersion: z.literal(1),
   exportedAt: z.string(),
@@ -393,5 +452,9 @@ export const PolarisExportDataSchema = z.object({
   events: z.array(SkillEventSchema),
   lastExportedAt: z.string().optional(),
   missedQuestionIds: z.array(z.string()).optional(),
+  sprintTopics: z.array(SprintTopicSchema).optional(),
+  testSeries: z.array(TestSeriesEntrySchema).optional(),
+  customBlunders: z.array(BlunderEntrySchema).optional(),
+  resolvedBlunderIds: z.array(z.string()).optional(),
 });
 

@@ -11,7 +11,8 @@ import { KaTeXView } from '@/ui/KaTeXView';
 import { Button } from '@/ui/Button';
 import { Badge } from '@/ui/Badge';
 import { StateBlock } from '@/ui/StateBlock';
-import type { AttemptMode, AttemptScore, Question, QuestionOption } from '@/domain/types';
+import { Tabs } from '@/ui/Tabs';
+import type { AttemptMode, AttemptScore, MistakeRootCause, Question, QuestionOption } from '@/domain/types';
 
 // Safe internal navigator component to allow client-side navigation without crashing when rendered outside Router
 const InternalNavigator: React.FC<{ onNavigateRef: React.MutableRefObject<((to: string) => void) | null> }> = ({ onNavigateRef }) => {
@@ -38,7 +39,11 @@ export const PracticeView: React.FC = () => {
   const allSubjects = syllabus?.subjects ?? [];
   const allTopics = syllabus?.topics ?? [];
 
-  // Practice Scope: 'paper' or 'topic'
+  // Practice Tabs: Topic-wise, Subject-wise, Year-wise, Mistakes
+  type PracticeTab = 'topic' | 'subject' | 'year' | 'mistakes';
+  const [activeTab, setActiveTab] = useState<PracticeTab>('year');
+
+  // Practice Scope: 'paper' or 'topic' (for backwards compatibility)
   const [scope, setScope] = useState<'paper' | 'topic'>('paper');
   const [selectedPaperId, setSelectedPaperId] = useState<string>('gate-ec-2024');
   const [selectedSubjectId, setSelectedSubjectId] = useState<string>(allSubjects[0]?.id || 'networks');
@@ -54,6 +59,9 @@ export const PracticeView: React.FC = () => {
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [attemptScore, setAttemptScore] = useState<AttemptScore | null>(null);
 
+  // Mistake root-cause classification state
+  const [activeRootCause, setActiveRootCause] = useState<MistakeRootCause | undefined>(undefined);
+
   // Per-question timing via timestamps
   const [questionTimes, setQuestionTimes] = useState<Record<string, number>>({});
   const [activeStartTime, setActiveStartTime] = useState<number>(() => Date.now());
@@ -68,21 +76,38 @@ export const PracticeView: React.FC = () => {
   // Weightage breakdown accordion
   const [showWeightage, setShowWeightage] = useState(false);
 
-  // Determine active questions list based on scope
+  // Topics in current subject
+  const currentSubjectTopics = allTopics.filter((t) => t.subjectId === selectedSubjectId);
+
+  // All imported questions across papers
+  const allImportedQuestions = React.useMemo(() => {
+    const map = new Map<string, Question>();
+    for (const p of allPapers) {
+      for (const q of p.questions) {
+        map.set(q.id, q);
+      }
+    }
+    return Array.from(map.values());
+  }, [allPapers]);
+
+  // Determine active questions list based on active tab and scope
   const selectedPaper = allPapers.find((p) => p.id === selectedPaperId) ?? allPapers[0];
-  const allQuestions =
-    scope === 'paper'
-      ? selectedPaper?.questions ?? []
-      : selectedTopicId
-      ? contentLoader.getQuestionsForTopic(selectedTopicId)
-      : [];
-
   const missedIds = storageAdapter.getMissedQuestionIds();
-  const displayedQuestions =
-    filterMode === 'mistakes'
-      ? allQuestions.filter((q) => missedIds.includes(q.id))
-      : allQuestions;
 
+  const allQuestions = React.useMemo(() => {
+    if (activeTab === 'mistakes' || filterMode === 'mistakes') {
+      return allImportedQuestions.filter((q) => missedIds.includes(q.id));
+    }
+    if (activeTab === 'topic' || scope === 'topic') {
+      return selectedTopicId ? contentLoader.getQuestionsForTopic(selectedTopicId) : [];
+    }
+    if (activeTab === 'subject') {
+      return allImportedQuestions.filter((q) => q.subjectId === selectedSubjectId);
+    }
+    return selectedPaper?.questions ?? [];
+  }, [activeTab, scope, filterMode, selectedTopicId, selectedSubjectId, allImportedQuestions, selectedPaper, missedIds]);
+
+  const displayedQuestions = allQuestions;
   const currentQuestion = displayedQuestions[currentIndex];
 
   // Tick live stopwatch for active question
@@ -134,10 +159,33 @@ export const PracticeView: React.FC = () => {
   };
 
   const handleToggleMarkReview = (questionId: string) => {
-    setMarkedForReview({ ...markedForReview, [questionId]: !markedForReview[questionId] });
+    setMarkedForReview((prev) => ({ ...prev, [questionId]: !prev[questionId] }));
   };
 
-  // CBT keyboard shortcuts: 1-4 for options, M for review, N for next, P for previous
+  const handleClearResponse = (questionId: string) => {
+    if (isSubmitted && mode === 'exam') return;
+    setResponses((prev) => {
+      const next = { ...prev };
+      delete next[questionId];
+      return next;
+    });
+  };
+
+  const handleSetRootCause = (questionId: string, tag: MistakeRootCause) => {
+    storageAdapter.recordMistake(questionId);
+    storageAdapter.setMistakeRootCause(questionId, tag);
+    setActiveRootCause(tag);
+  };
+
+  useEffect(() => {
+    if (currentQuestion) {
+      setActiveRootCause(storageAdapter.getMistakeRootCause(currentQuestion.id));
+    } else {
+      setActiveRootCause(undefined);
+    }
+  }, [currentQuestion?.id]);
+
+  // CBT keyboard shortcuts: 1-4 for options, Enter for Save & Next, C for Clear Response, M for review, N for next, P for previous
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (isCalculatorOpen) {
@@ -165,6 +213,14 @@ export const PracticeView: React.FC = () => {
           e.preventDefault();
           handleSelectOption(currentQ.id, opt.label);
         }
+      } else if (key === 'Enter') {
+        e.preventDefault();
+        if (currentIndex < displayedQuestions.length - 1) {
+          handleNavigateQuestion(currentIndex + 1);
+        }
+      } else if (key === 'c' || key === 'C') {
+        e.preventDefault();
+        handleClearResponse(currentQ.id);
       } else if (key === 'm' || key === 'M') {
         e.preventDefault();
         handleToggleMarkReview(currentQ.id);
@@ -183,7 +239,7 @@ export const PracticeView: React.FC = () => {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [currentIndex, displayedQuestions, responses, isSubmitted, mode, activeStartTime, questionTimes, isCalculatorOpen]);
+  }, [currentIndex, displayedQuestions, responses, markedForReview, isSubmitted, mode, activeStartTime, questionTimes, isCalculatorOpen]);
 
   const handleSubmit = () => {
     const activeElapsed = Math.max(0, Math.round((Date.now() - activeStartTime) / 1000));
@@ -317,15 +373,31 @@ export const PracticeView: React.FC = () => {
     }
   };
 
+  const handleTabChange = (tabId: PracticeTab) => {
+    setActiveTab(tabId);
+    if (tabId === 'topic') {
+      setScope('topic');
+      setFilterMode('all');
+      if (!selectedTopicId && currentSubjectTopics[0]) {
+        setSelectedTopicId(currentSubjectTopics[0].id);
+      }
+    } else if (tabId === 'subject') {
+      setScope('paper');
+      setFilterMode('all');
+    } else if (tabId === 'year') {
+      setScope('paper');
+      setFilterMode('all');
+    } else if (tabId === 'mistakes') {
+      setFilterMode('mistakes');
+    }
+    handleReset();
+  };
+
   // Helper counts for cascading selector
-  const allImportedQuestions = allPapers.flatMap((p) => p.questions);
   const getSubjectQuestionCount = (subId: string) =>
     allImportedQuestions.filter((q) => q.subjectId === subId).length;
   const getTopicQuestionCount = (topId: string) =>
     allImportedQuestions.filter((q) => q.topicId === topId).length;
-
-  // Topics for selected subject
-  const currentSubjectTopics = allTopics.filter((t) => t.subjectId === selectedSubjectId);
 
   // Derive weightage summary dynamically from verified imported papers
   const weightageSummary = computeYearlyWeightage(
@@ -372,26 +444,26 @@ export const PracticeView: React.FC = () => {
           {/* Filter Mode: All vs Mistakes */}
           <div style={{ display: 'flex', border: '1px solid var(--line)', borderRadius: 'var(--radius-md)', overflow: 'hidden' }}>
             <button
-              onClick={() => { setFilterMode('all'); handleReset(); }}
+              onClick={() => handleTabChange('year')}
               style={{
                 minHeight: '44px',
                 padding: '0 var(--space-4)',
-                backgroundColor: filterMode === 'all' ? 'var(--sage)' : 'var(--surface)',
-                color: filterMode === 'all' ? 'var(--green)' : 'var(--muted)',
-                fontWeight: filterMode === 'all' ? 600 : 400,
+                backgroundColor: activeTab !== 'mistakes' && filterMode === 'all' ? 'var(--sage)' : 'var(--surface)',
+                color: activeTab !== 'mistakes' && filterMode === 'all' ? 'var(--green)' : 'var(--muted)',
+                fontWeight: activeTab !== 'mistakes' && filterMode === 'all' ? 600 : 400,
                 border: 'none',
               }}
             >
               All Questions ({allQuestions.length})
             </button>
             <button
-              onClick={() => { setFilterMode('mistakes'); handleReset(); }}
+              onClick={() => handleTabChange('mistakes')}
               style={{
                 minHeight: '44px',
                 padding: '0 var(--space-4)',
-                backgroundColor: filterMode === 'mistakes' ? 'var(--sage)' : 'var(--surface)',
-                color: filterMode === 'mistakes' ? 'var(--wrong-text)' : 'var(--muted)',
-                fontWeight: filterMode === 'mistakes' ? 600 : 400,
+                backgroundColor: activeTab === 'mistakes' || filterMode === 'mistakes' ? 'var(--sage)' : 'var(--surface)',
+                color: activeTab === 'mistakes' || filterMode === 'mistakes' ? 'var(--wrong-text)' : 'var(--muted)',
+                fontWeight: activeTab === 'mistakes' || filterMode === 'mistakes' ? 600 : 400,
                 border: 'none',
               }}
             >
@@ -435,7 +507,22 @@ export const PracticeView: React.FC = () => {
         </div>
       </div>
 
-      {/* Cascading Practice Scope Bar: Paper vs Topic */}
+      {/* 4 First-Class Navigation Tabs */}
+      <div style={{ marginBottom: 'var(--space-4)' }}>
+        <Tabs
+          tabs={[
+            { id: 'topic', label: 'Topic-wise' },
+            { id: 'subject', label: 'Subject-wise' },
+            { id: 'year', label: 'Year-wise' },
+            { id: 'mistakes', label: 'Mistakes', badge: missedIds.length },
+          ]}
+          activeTab={activeTab}
+          onChange={(id) => handleTabChange(id as PracticeTab)}
+          ariaLabel="Practice mode tabs"
+        />
+      </div>
+
+      {/* Cascading Practice Scope Bar */}
       <div
         style={{
           display: 'flex',
@@ -455,12 +542,12 @@ export const PracticeView: React.FC = () => {
 
         <div style={{ display: 'flex', border: '1px solid var(--line)', borderRadius: 'var(--radius-sm)', overflow: 'hidden' }}>
           <button
-            onClick={() => { setScope('paper'); handleReset(); }}
+            onClick={() => handleTabChange('year')}
             style={{
               padding: '6px 14px',
-              backgroundColor: scope === 'paper' ? 'var(--sage)' : 'var(--surface)',
-              color: scope === 'paper' ? 'var(--green)' : 'var(--ink)',
-              fontWeight: scope === 'paper' ? 600 : 400,
+              backgroundColor: activeTab === 'year' || scope === 'paper' ? 'var(--sage)' : 'var(--surface)',
+              color: activeTab === 'year' || scope === 'paper' ? 'var(--green)' : 'var(--ink)',
+              fontWeight: activeTab === 'year' || scope === 'paper' ? 600 : 400,
               border: 'none',
               fontSize: 'var(--font-small-size)',
             }}
@@ -468,18 +555,12 @@ export const PracticeView: React.FC = () => {
             Full Papers
           </button>
           <button
-            onClick={() => {
-              setScope('topic');
-              if (!selectedTopicId && currentSubjectTopics[0]) {
-                setSelectedTopicId(currentSubjectTopics[0].id);
-              }
-              handleReset();
-            }}
+            onClick={() => handleTabChange('topic')}
             style={{
               padding: '6px 14px',
-              backgroundColor: scope === 'topic' ? 'var(--sage)' : 'var(--surface)',
-              color: scope === 'topic' ? 'var(--green)' : 'var(--ink)',
-              fontWeight: scope === 'topic' ? 600 : 400,
+              backgroundColor: activeTab === 'topic' || scope === 'topic' ? 'var(--sage)' : 'var(--surface)',
+              color: activeTab === 'topic' || scope === 'topic' ? 'var(--green)' : 'var(--ink)',
+              fontWeight: activeTab === 'topic' || scope === 'topic' ? 600 : 400,
               border: 'none',
               fontSize: 'var(--font-small-size)',
             }}
@@ -488,7 +569,8 @@ export const PracticeView: React.FC = () => {
           </button>
         </div>
 
-        {scope === 'paper' ? (
+        {/* Paper selector when in Year-wise mode */}
+        {(activeTab === 'year' || (activeTab !== 'topic' && activeTab !== 'subject' && scope === 'paper')) && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
             <label htmlFor="paper-select" style={{ fontSize: 'var(--font-small-size)', color: 'var(--muted)' }}>
               Select Paper:
@@ -516,7 +598,10 @@ export const PracticeView: React.FC = () => {
               ))}
             </select>
           </div>
-        ) : (
+        )}
+
+        {/* Cascading Subject and Topic selector when in Topic-wise mode */}
+        {(activeTab === 'topic' || scope === 'topic') && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
               <label htmlFor="subject-select" style={{ fontSize: 'var(--font-small-size)', color: 'var(--muted)' }}>
@@ -578,6 +663,37 @@ export const PracticeView: React.FC = () => {
             </div>
           </div>
         )}
+
+        {/* Subject-only selector when in Subject-wise mode */}
+        {activeTab === 'subject' && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+            <label htmlFor="subject-select" style={{ fontSize: 'var(--font-small-size)', color: 'var(--muted)' }}>
+              Subject:
+            </label>
+            <select
+              id="subject-select"
+              value={selectedSubjectId}
+              onChange={(e) => {
+                setSelectedSubjectId(e.target.value);
+                handleReset();
+              }}
+              style={{
+                padding: '6px 12px',
+                borderRadius: 'var(--radius-sm)',
+                border: '1px solid var(--line)',
+                backgroundColor: 'var(--surface)',
+                color: 'var(--ink)',
+                fontSize: 'var(--font-small-size)',
+              }}
+            >
+              {allSubjects.map((sub) => (
+                <option key={sub.id} value={sub.id}>
+                  {sub.name} ({getSubjectQuestionCount(sub.id)} Qs)
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
       </div>
 
       {/* CBT Shortcuts Tip Banner */}
@@ -598,9 +714,9 @@ export const PracticeView: React.FC = () => {
         }}
       >
         <span>
-          CBT Exam Speed Shortcuts: <strong>[1–4]</strong> Select Option · <strong>[M]</strong> Mark for Review · <strong>[N]</strong> Next · <strong>[P]</strong> Previous
+          CBT Exam Speed Shortcuts: <strong>[1–4]</strong> Select Option · <strong>[Enter]</strong> Save &amp; Next · <strong>[C]</strong> Clear Response · <strong>[M]</strong> Mark for Review · <strong>[P/N]</strong> Prev/Next
         </span>
-        {filterMode === 'mistakes' && (
+        {(activeTab === 'mistakes' || filterMode === 'mistakes') && (
           <span style={{ color: 'var(--wrong-text)', fontWeight: 600 }}>
             Mistakes Queue Active (Earning Resilience on retried passes)
           </span>
@@ -976,6 +1092,62 @@ export const PracticeView: React.FC = () => {
                   )}
                 </div>
 
+                {/* 1-Click Mistake Root-Cause Classification */}
+                {(activeTab === 'mistakes' ||
+                  filterMode === 'mistakes' ||
+                  missedIds.includes(currentQuestion.id) ||
+                  isSubmitted) && (
+                  <div
+                    data-testid="mistake-root-cause-panel"
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 'var(--space-3)',
+                      backgroundColor: 'var(--paper)',
+                      border: '1px solid var(--line)',
+                      borderRadius: 'var(--radius-md)',
+                      padding: 'var(--space-3) var(--space-4)',
+                      marginBottom: 'var(--space-5)',
+                      flexWrap: 'wrap',
+                    }}
+                  >
+                    <span style={{ fontSize: 'var(--font-small-size)', fontWeight: 600, color: 'var(--muted)' }}>
+                      Mistake Root Cause:
+                    </span>
+                    <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
+                      {[
+                        { id: 'conceptual_gap' as const, label: 'Conceptual Gap' },
+                        { id: 'calculation_slip' as const, label: 'Calculation Slip' },
+                        { id: 'misread_trap' as const, label: 'Misread / Trap' },
+                      ].map((rc) => {
+                        const isSelected = activeRootCause === rc.id;
+                        return (
+                          <button
+                            key={rc.id}
+                            type="button"
+                            data-testid={`root-cause-${rc.id}`}
+                            aria-pressed={isSelected}
+                            onClick={() => handleSetRootCause(currentQuestion.id, rc.id)}
+                            style={{
+                              padding: '6px 14px',
+                              borderRadius: 'var(--radius-full)',
+                              border: `1.5px solid ${isSelected ? 'var(--green)' : 'var(--line)'}`,
+                              backgroundColor: isSelected ? 'var(--sage)' : 'var(--surface)',
+                              color: isSelected ? 'var(--green)' : 'var(--ink)',
+                              fontWeight: isSelected ? 600 : 400,
+                              fontSize: 'var(--font-small-size)',
+                              cursor: 'pointer',
+                              transition: 'all 0.15s ease',
+                            }}
+                          >
+                            {rc.label} {isSelected && '✓'}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
                 {/* Options for MCQ / MSQ */}
                 {currentQuestion.type !== 'nat' && (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)', marginBottom: 'var(--space-6)' }}>
@@ -1174,13 +1346,22 @@ export const PracticeView: React.FC = () => {
                     paddingTop: 'var(--space-4)',
                   }}
                 >
-                  <Button
-                    variant="quiet"
-                    onClick={() => handleToggleMarkReview(currentQuestion.id)}
-                    style={{ color: markedForReview[currentQuestion.id] ? 'var(--gold-text)' : 'var(--muted)' }}
-                  >
-                    {markedForReview[currentQuestion.id] ? '★ Marked for Review' : '☆ Mark for Review'}
-                  </Button>
+                  <div style={{ display: 'flex', gap: 'var(--space-3)', alignItems: 'center' }}>
+                    <Button
+                      variant="quiet"
+                      onClick={() => handleToggleMarkReview(currentQuestion.id)}
+                      style={{ color: markedForReview[currentQuestion.id] ? 'var(--gold-text)' : 'var(--muted)' }}
+                    >
+                      {markedForReview[currentQuestion.id] ? '★ Marked for Review' : '☆ Mark for Review'}
+                    </Button>
+                    <Button
+                      variant="quiet"
+                      onClick={() => handleClearResponse(currentQuestion.id)}
+                      style={{ color: 'var(--muted)' }}
+                    >
+                      Clear Response
+                    </Button>
+                  </div>
 
                   <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
                     <Button

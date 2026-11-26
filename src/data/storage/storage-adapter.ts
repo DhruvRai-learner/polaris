@@ -1,14 +1,29 @@
 import type {
   Attempt,
+  BlunderEntry,
+  BlunderErrorType,
   ExamTarget,
+  FormulaStatus,
+  MistakeRootCause,
   MockLogEntry,
   PolarisExportData,
   Run,
   SkillEvent,
+  SprintStatus,
+  SprintTier,
+  SprintTopic,
+  TestSeriesEntry,
+  TestSeriesStatus,
   TopicProgress,
   UserProfile,
 } from '@/domain/types';
+import {
+  createInitialSprintTopics,
+  createInitialTestSeries,
+  getDerivedBlunderEntries,
+} from '@/domain/gate-tracker-data';
 import { PolarisExportDataSchema } from '../content/schemas';
+import { clearUserLocalCaches } from '../firestore/local-cache';
 
 import seedDataRaw from '../../../content/seed-user-data.json';
 
@@ -26,6 +41,209 @@ interface StorageState {
   events: SkillEvent[];
   lastExportedAt?: string;
   missedQuestionIds?: string[];
+  mistakeRootCauses?: Record<string, MistakeRootCause>;
+  sprintTopics: SprintTopic[];
+  testSeries: TestSeriesEntry[];
+  customBlunders: BlunderEntry[];
+  resolvedBlunderIds: string[];
+}
+
+const VALID_SPRINT_TIERS = new Set<SprintTier>(['Tier 1', 'Tier 2', 'Tier 3', 'Tier 4']);
+const VALID_SPRINT_STATUSES = new Set<SprintStatus>(['Not Started', 'In Progress', 'Mastered']);
+const VALID_FORMULA_STATUSES = new Set<FormulaStatus>(['Pending', 'In Progress', 'Updated']);
+const VALID_TEST_STATUSES = new Set<TestSeriesStatus>(['Not Started', 'In Progress', 'Completed']);
+const VALID_TEST_STATES = new Set<TestSeriesEntry['state']>(['Active', 'Upcoming']);
+const VALID_TEST_PRIORITIES = new Set<TestSeriesEntry['priority']>(['Primary', 'Least Priority']);
+const VALID_BLUNDER_ERROR_TYPES = new Set<BlunderErrorType>(['Conceptual', 'Silly', 'Formula']);
+
+function normalizeSprintTopics(raw: unknown): SprintTopic[] {
+  const seeds = createInitialSprintTopics();
+  if (!Array.isArray(raw) || raw.length === 0) {
+    return seeds;
+  }
+
+  const byDay = new Map<number, Record<string, unknown>>();
+  for (const item of raw) {
+    if (item && typeof item === 'object') {
+      const record = item as Record<string, unknown>;
+      if (typeof record['day'] === 'number' && Number.isFinite(record['day'])) {
+        byDay.set(record['day'], record);
+      }
+    }
+  }
+
+  return seeds
+    .map((seed) => {
+      const stored = byDay.get(seed.day);
+      if (!stored) return seed;
+
+      const done =
+        typeof stored['done'] === 'number' && Number.isInteger(stored['done']) && stored['done'] >= 0
+          ? stored['done']
+          : seed.done;
+      const total =
+        typeof stored['total'] === 'number' && Number.isInteger(stored['total']) && stored['total'] >= 0
+          ? stored['total']
+          : seed.total;
+      const att =
+        typeof stored['att'] === 'number' && Number.isInteger(stored['att']) && stored['att'] >= 0
+          ? stored['att']
+          : seed.att;
+      const rawCor =
+        typeof stored['cor'] === 'number' && Number.isInteger(stored['cor']) && stored['cor'] >= 0
+          ? stored['cor']
+          : seed.cor;
+      const cor = Math.min(rawCor, att);
+
+      const tier = VALID_SPRINT_TIERS.has(stored['tier'] as SprintTier)
+        ? (stored['tier'] as SprintTier)
+        : seed.tier;
+      const formula = VALID_FORMULA_STATUSES.has(stored['formula'] as FormulaStatus)
+        ? (stored['formula'] as FormulaStatus)
+        : seed.formula;
+      const status = VALID_SPRINT_STATUSES.has(stored['status'] as SprintStatus)
+        ? (stored['status'] as SprintStatus)
+        : seed.status;
+
+      return {
+        day: seed.day,
+        tier,
+        subject: typeof stored['subject'] === 'string' && stored['subject'].trim() ? stored['subject'] : seed.subject,
+        topic: typeof stored['topic'] === 'string' && stored['topic'].trim() ? stored['topic'] : seed.topic,
+        pp: typeof stored['pp'] === 'boolean' ? stored['pp'] : seed.pp,
+        done,
+        total,
+        att,
+        cor,
+        r1: typeof stored['r1'] === 'boolean' ? stored['r1'] : seed.r1,
+        r2: typeof stored['r2'] === 'boolean' ? stored['r2'] : seed.r2,
+        r3: typeof stored['r3'] === 'boolean' ? stored['r3'] : seed.r3,
+        formula,
+        status,
+        note: typeof stored['note'] === 'string' ? stored['note'] : seed.note,
+      };
+    })
+    .sort((a, b) => a.day - b.day);
+}
+
+function normalizeTestSeries(raw: unknown): TestSeriesEntry[] {
+  const seeds = createInitialTestSeries();
+  if (!Array.isArray(raw) || raw.length === 0) {
+    return seeds;
+  }
+
+  const byId = new Map<string, Record<string, unknown>>();
+  for (const item of raw) {
+    if (item && typeof item === 'object') {
+      const record = item as Record<string, unknown>;
+      if (typeof record['id'] === 'string' && record['id'].length > 0) {
+        byId.set(record['id'], record);
+      }
+    }
+  }
+
+  return seeds.map((seed) => {
+    const stored = byId.get(seed.id);
+    if (!stored) return seed;
+
+    const status = VALID_TEST_STATUSES.has(stored['status'] as TestSeriesStatus)
+      ? (stored['status'] as TestSeriesStatus)
+      : seed.status;
+
+    let marks: number | null = seed.marks;
+    if (stored['marks'] === null) {
+      marks = null;
+    } else if (
+      typeof stored['marks'] === 'number' &&
+      Number.isFinite(stored['marks']) &&
+      stored['marks'] >= -33 &&
+      stored['marks'] <= seed.maxMarks
+    ) {
+      marks = stored['marks'];
+    }
+
+    let timeTaken: number | null = seed.timeTaken;
+    if (stored['timeTaken'] === null) {
+      timeTaken = null;
+    } else if (
+      typeof stored['timeTaken'] === 'number' &&
+      Number.isFinite(stored['timeTaken']) &&
+      stored['timeTaken'] >= 0
+    ) {
+      timeTaken = stored['timeTaken'];
+    }
+
+    const silly =
+      typeof stored['silly'] === 'number' && Number.isInteger(stored['silly']) && stored['silly'] >= 0
+        ? stored['silly']
+        : seed.silly;
+    const conceptual =
+      typeof stored['conceptual'] === 'number' &&
+      Number.isInteger(stored['conceptual']) &&
+      stored['conceptual'] >= 0
+        ? stored['conceptual']
+        : seed.conceptual;
+
+    return {
+      ...seed,
+      status,
+      date: typeof stored['date'] === 'string' ? stored['date'] : seed.date,
+      marks,
+      timeTaken,
+      silly,
+      conceptual,
+      action: typeof stored['action'] === 'string' ? stored['action'] : seed.action,
+    };
+  });
+}
+
+function normalizeCustomBlunders(raw: unknown): BlunderEntry[] {
+  if (!Array.isArray(raw)) {
+    return [];
+  }
+  const result: BlunderEntry[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue;
+    const record = item as Record<string, unknown>;
+    const id = typeof record['id'] === 'string' ? record['id'].trim() : '';
+    const subject = typeof record['subject'] === 'string' ? record['subject'].trim() : '';
+    const title = typeof record['title'] === 'string' ? record['title'].trim() : '';
+    const note = typeof record['note'] === 'string' ? record['note'].trim() : '';
+    if (!id || !subject || !title || !note) continue;
+
+    const errorType = VALID_BLUNDER_ERROR_TYPES.has(record['errorType'] as BlunderErrorType)
+      ? (record['errorType'] as BlunderErrorType)
+      : 'Conceptual';
+
+    result.push({
+      id,
+      source: 'custom',
+      sourceId: typeof record['sourceId'] === 'string' && record['sourceId'] ? record['sourceId'] : id,
+      subject,
+      errorType,
+      title,
+      note,
+      resolved: Boolean(record['resolved']),
+      canDelete: true,
+      createdAt: typeof record['createdAt'] === 'string' ? record['createdAt'] : '',
+    });
+  }
+  return result;
+}
+
+function normalizeResolvedBlunderIds(raw: unknown): string[] {
+  if (!Array.isArray(raw)) {
+    return [];
+  }
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const item of raw) {
+    if (typeof item === 'string' && item.trim().length > 0 && !seen.has(item)) {
+      seen.add(item);
+      result.push(item);
+    }
+  }
+  return result;
 }
 
 function getDefaultState(): StorageState {
@@ -58,10 +276,15 @@ function getDefaultState(): StorageState {
     events: [],
     lastExportedAt: undefined,
     missedQuestionIds: [],
+    mistakeRootCauses: {},
+    sprintTopics: createInitialSprintTopics(),
+    testSeries: createInitialTestSeries(),
+    customBlunders: [],
+    resolvedBlunderIds: [],
   };
 }
 
-class StorageAdapter {
+export class StorageAdapter {
   private state: StorageState;
   private syncState: SyncState = 'Saved';
   private syncListeners = new Set<(status: SyncState) => void>();
@@ -84,7 +307,14 @@ class StorageAdapter {
       }
       const parsed = JSON.parse(raw);
       if (parsed.profile && parsed.profile.schemaVersion === 1) {
-        return parsed as StorageState;
+        return {
+          ...getDefaultState(),
+          ...parsed,
+          sprintTopics: normalizeSprintTopics(parsed.sprintTopics),
+          testSeries: normalizeTestSeries(parsed.testSeries),
+          customBlunders: normalizeCustomBlunders(parsed.customBlunders),
+          resolvedBlunderIds: normalizeResolvedBlunderIds(parsed.resolvedBlunderIds),
+        } as StorageState;
       }
       return getDefaultState();
     } catch {
@@ -97,6 +327,33 @@ class StorageAdapter {
     try {
       if (typeof window !== 'undefined') {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(this.state));
+        localStorage.setItem('polaris.targets.v1', JSON.stringify(this.state.targets));
+        localStorage.setItem('polaris.topicProgress.v1', JSON.stringify(this.state.topicProgress));
+        localStorage.setItem('polaris.mocks.v1', JSON.stringify(this.state.mocks));
+        localStorage.setItem('polaris.runs.v1', JSON.stringify(this.state.runs));
+        localStorage.setItem('polaris.attempts.v1', JSON.stringify(this.state.attempts));
+        localStorage.setItem('polaris.events.v1', JSON.stringify(this.state.events));
+        localStorage.setItem('polaris.mistakes.v1', JSON.stringify(this.state.missedQuestionIds ?? []));
+        localStorage.setItem('polaris.sprintTopics.v1', JSON.stringify(this.state.sprintTopics));
+        localStorage.setItem('polaris.testSeries.v1', JSON.stringify(this.state.testSeries));
+        localStorage.setItem('polaris.customBlunders.v1', JSON.stringify(this.state.customBlunders));
+        localStorage.setItem(
+          'polaris.resolvedBlunderIds.v1',
+          JSON.stringify(this.state.resolvedBlunderIds),
+        );
+        if (this.state.lastExportedAt) {
+          localStorage.setItem('polaris.lastExportedAt.v1', this.state.lastExportedAt);
+        } else {
+          localStorage.removeItem('polaris.lastExportedAt.v1');
+        }
+        const activeRun = this.state.runs.find((r) => !r.finishedAt) ?? null;
+        if (activeRun) {
+          localStorage.setItem('polaris.activeRun.v1', JSON.stringify(activeRun));
+        } else {
+          localStorage.removeItem('polaris.activeRun.v1');
+        }
+        localStorage.setItem('polaris.profile.v1', JSON.stringify(this.state.profile));
+        localStorage.setItem('polaris.theme.v1', this.state.profile.theme);
       }
       setTimeout(() => {
         this.setSyncState(navigator.onLine ? 'Saved' : 'Offline (will sync)');
@@ -340,8 +597,251 @@ class StorageAdapter {
   public resolveMistake(questionId: string): void {
     if (this.state.missedQuestionIds && this.state.missedQuestionIds.includes(questionId)) {
       this.state.missedQuestionIds = this.state.missedQuestionIds.filter((id) => id !== questionId);
+      if (this.state.mistakeRootCauses) {
+        delete this.state.mistakeRootCauses[questionId];
+      }
       this.saveToStorage();
     }
+  }
+
+  public getMistakeRootCause(questionId: string): MistakeRootCause | undefined {
+    return this.state.mistakeRootCauses?.[questionId];
+  }
+
+  public setMistakeRootCause(questionId: string, tag: MistakeRootCause): void {
+    if (!this.state.mistakeRootCauses) {
+      this.state.mistakeRootCauses = {};
+    }
+    this.state.mistakeRootCauses[questionId] = tag;
+    this.saveToStorage();
+  }
+
+  // 40-Day Sprint Topics
+  public getSprintTopics(): SprintTopic[] {
+    return this.state.sprintTopics.map((topic) => ({ ...topic }));
+  }
+
+  public updateSprintTopic(
+    day: number,
+    patch: Partial<Omit<SprintTopic, 'day'>>,
+  ): SprintTopic[] {
+    const idx = this.state.sprintTopics.findIndex((topic) => topic.day === day);
+    if (idx === -1) {
+      throw new Error(`Sprint topic for Day ${day} not found.`);
+    }
+
+    const existing = this.state.sprintTopics[idx]!;
+    const nextDone = patch.done !== undefined ? patch.done : existing.done;
+    const nextTotal = patch.total !== undefined ? patch.total : existing.total;
+    const nextAtt = patch.att !== undefined ? patch.att : existing.att;
+    const nextCor = patch.cor !== undefined ? patch.cor : existing.cor;
+
+    if (typeof nextDone !== 'number' || !Number.isInteger(nextDone) || nextDone < 0) {
+      throw new Error('Lectures done must be a non-negative integer.');
+    }
+    if (typeof nextTotal !== 'number' || !Number.isInteger(nextTotal) || nextTotal < 0) {
+      throw new Error('Total lectures must be a non-negative integer.');
+    }
+    if (typeof nextAtt !== 'number' || !Number.isInteger(nextAtt) || nextAtt < 0) {
+      throw new Error('PYQs attempted must be a non-negative integer.');
+    }
+    if (typeof nextCor !== 'number' || !Number.isInteger(nextCor) || nextCor < 0) {
+      throw new Error('PYQs correct must be a non-negative integer.');
+    }
+    if (nextCor > nextAtt) {
+      throw new Error('PYQs correct cannot exceed PYQs attempted.');
+    }
+    if (patch.tier !== undefined && !VALID_SPRINT_TIERS.has(patch.tier)) {
+      throw new Error(`Invalid sprint tier: "${String(patch.tier)}".`);
+    }
+    if (patch.formula !== undefined && !VALID_FORMULA_STATUSES.has(patch.formula)) {
+      throw new Error(`Invalid formula status: "${String(patch.formula)}".`);
+    }
+    if (patch.status !== undefined && !VALID_SPRINT_STATUSES.has(patch.status)) {
+      throw new Error(`Invalid sprint status: "${String(patch.status)}".`);
+    }
+
+    const updated: SprintTopic = {
+      ...existing,
+      ...patch,
+      day: existing.day,
+      done: nextDone,
+      total: nextTotal,
+      att: nextAtt,
+      cor: nextCor,
+    };
+
+    this.state.sprintTopics[idx] = updated;
+    this.saveToStorage();
+    return this.getSprintTopics();
+  }
+
+  // 74 Test Series (49 Made Easy + 25 NPTEL)
+  public getTestSeries(): TestSeriesEntry[] {
+    return this.state.testSeries.map((entry) => ({ ...entry }));
+  }
+
+  public updateTestSeriesEntry(
+    id: string,
+    patch: Partial<Omit<TestSeriesEntry, 'id' | 'series' | 'category' | 'mins' | 'maxMarks'>>,
+  ): TestSeriesEntry[] {
+    const idx = this.state.testSeries.findIndex((entry) => entry.id === id);
+    if (idx === -1) {
+      throw new Error(`Test series entry "${id}" not found.`);
+    }
+
+    const existing = this.state.testSeries[idx]!;
+
+    if (patch.marks !== undefined && patch.marks !== null) {
+      if (typeof patch.marks !== 'number' || !Number.isFinite(patch.marks)) {
+        throw new Error('Marks obtained must be a finite number.');
+      }
+      if (patch.marks < -33) {
+        throw new Error('Marks obtained cannot be below -33.');
+      }
+      if (patch.marks > existing.maxMarks) {
+        throw new Error(`Marks obtained cannot exceed maximum marks (${existing.maxMarks}).`);
+      }
+    }
+
+    if (patch.timeTaken !== undefined && patch.timeTaken !== null) {
+      if (
+        typeof patch.timeTaken !== 'number' ||
+        !Number.isFinite(patch.timeTaken) ||
+        patch.timeTaken < 0
+      ) {
+        throw new Error('Time taken must be a finite non-negative number.');
+      }
+    }
+
+    if (patch.silly !== undefined) {
+      if (typeof patch.silly !== 'number' || !Number.isInteger(patch.silly) || patch.silly < 0) {
+        throw new Error('Silly error count must be a non-negative integer.');
+      }
+    }
+
+    if (patch.conceptual !== undefined) {
+      if (
+        typeof patch.conceptual !== 'number' ||
+        !Number.isInteger(patch.conceptual) ||
+        patch.conceptual < 0
+      ) {
+        throw new Error('Conceptual error count must be a non-negative integer.');
+      }
+    }
+
+    if (patch.status !== undefined && !VALID_TEST_STATUSES.has(patch.status)) {
+      throw new Error(`Invalid test status: "${String(patch.status)}".`);
+    }
+
+    if (patch.state !== undefined && !VALID_TEST_STATES.has(patch.state)) {
+      throw new Error(`Invalid test state: "${String(patch.state)}".`);
+    }
+
+    if (patch.priority !== undefined && !VALID_TEST_PRIORITIES.has(patch.priority)) {
+      throw new Error(`Invalid test priority: "${String(patch.priority)}".`);
+    }
+
+    const updated: TestSeriesEntry = {
+      ...existing,
+      ...patch,
+      id: existing.id,
+      series: existing.series,
+      category: existing.category,
+      mins: existing.mins,
+      maxMarks: existing.maxMarks,
+    };
+
+    this.state.testSeries[idx] = updated;
+    this.saveToStorage();
+    return this.getTestSeries();
+  }
+
+  // Blunder Book
+  public getBlunders(): BlunderEntry[] {
+    return getDerivedBlunderEntries(
+      this.state.sprintTopics,
+      this.state.testSeries,
+      this.state.mocks,
+      this.state.customBlunders,
+      this.state.resolvedBlunderIds,
+    );
+  }
+
+  public addBlunder(input: {
+    subject: string;
+    errorType: BlunderErrorType;
+    title: string;
+    note: string;
+  }): BlunderEntry {
+    const subject = input.subject.trim();
+    const title = input.title.trim();
+    const note = input.note.trim();
+
+    if (!subject) {
+      throw new Error('Please select a subject for the blunder entry.');
+    }
+    if (!title || !note) {
+      throw new Error('Please enter both a concept reference and the mistake description.');
+    }
+
+    const baseId = `custom-${Date.now()}`;
+    let id = baseId;
+    let counter = 1;
+    const existingIds = new Set(this.state.customBlunders.map((b) => b.id));
+    while (existingIds.has(id)) {
+      id = `${baseId}-${counter++}`;
+    }
+
+    const entry: BlunderEntry = {
+      id,
+      source: 'custom',
+      sourceId: id,
+      subject,
+      errorType: VALID_BLUNDER_ERROR_TYPES.has(input.errorType) ? input.errorType : 'Conceptual',
+      title,
+      note,
+      resolved: false,
+      canDelete: true,
+      createdAt: new Date().toISOString(),
+    };
+
+    this.state.customBlunders.unshift(entry);
+    this.saveToStorage();
+    return { ...entry };
+  }
+
+  public toggleBlunderResolved(id: string): void {
+    const customEntry = this.state.customBlunders.find((b) => b.id === id);
+    const isResolved =
+      this.state.resolvedBlunderIds.includes(id) || Boolean(customEntry?.resolved);
+
+    if (isResolved) {
+      this.state.resolvedBlunderIds = this.state.resolvedBlunderIds.filter((rid) => rid !== id);
+      if (customEntry) {
+        customEntry.resolved = false;
+      }
+    } else {
+      if (!this.state.resolvedBlunderIds.includes(id)) {
+        this.state.resolvedBlunderIds.push(id);
+      }
+      if (customEntry) {
+        customEntry.resolved = true;
+      }
+    }
+
+    this.saveToStorage();
+  }
+
+  public deleteBlunder(id: string): void {
+    const isCustom = this.state.customBlunders.some((b) => b.id === id);
+    if (!isCustom) {
+      return;
+    }
+
+    this.state.customBlunders = this.state.customBlunders.filter((b) => b.id !== id);
+    this.state.resolvedBlunderIds = this.state.resolvedBlunderIds.filter((rid) => rid !== id);
+    this.saveToStorage();
   }
 
   // Import / Export
@@ -358,6 +858,10 @@ class StorageAdapter {
       events: [...this.state.events],
       lastExportedAt: this.state.lastExportedAt,
       missedQuestionIds: [...(this.state.missedQuestionIds || [])],
+      sprintTopics: this.getSprintTopics(),
+      testSeries: this.getTestSeries(),
+      customBlunders: this.state.customBlunders.map((b) => ({ ...b })),
+      resolvedBlunderIds: [...this.state.resolvedBlunderIds],
     };
   }
 
@@ -396,6 +900,10 @@ class StorageAdapter {
       this.state.attempts = Array.isArray(data.attempts) ? data.attempts : [];
       this.state.lastExportedAt = data.lastExportedAt;
       this.state.missedQuestionIds = Array.isArray(data.missedQuestionIds) ? data.missedQuestionIds : [];
+      this.state.sprintTopics = normalizeSprintTopics(data.sprintTopics);
+      this.state.testSeries = normalizeTestSeries(data.testSeries);
+      this.state.customBlunders = normalizeCustomBlunders(data.customBlunders);
+      this.state.resolvedBlunderIds = normalizeResolvedBlunderIds(data.resolvedBlunderIds);
 
       // Append-only merge of events: never delete existing events, add incoming unseen
       const existingIds = new Set(this.state.events.map((e) => e.id));
@@ -435,8 +943,9 @@ class StorageAdapter {
     this.state = getDefaultState();
     if (typeof window !== 'undefined') {
       localStorage.removeItem(STORAGE_KEY);
+      clearUserLocalCaches();
     }
-    this.saveToStorage();
+    this.notifyChange();
   }
 }
 

@@ -133,6 +133,11 @@
 .mission-card--drawing {
   border-color: var(--green) !important;
   box-shadow: var(--shadow-lift) !important;
+}
+
+.mission-card--settling {
+  border-color: var(--green) !important;
+  box-shadow: var(--shadow-lift) !important;
   animation: mission-draw-settle 320ms var(--ease-ui) 1;
 }
 
@@ -292,7 +297,7 @@
 }
 
 .polaris-star-spin {
-  animation: polaris-spin 600ms ease-out;
+  animation: polaris-spin 500ms ease-out;
 }
 
 @media (prefers-reduced-motion: reduce) {
