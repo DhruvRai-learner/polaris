@@ -381,80 +381,161 @@ export const SkillEventSchema = z.object({
   payload: z.record(z.unknown()),
 });
 
-export const SprintTopicSchema = z.object({
-  day: z.number().int().positive(),
-  tier: z.enum(['Tier 1', 'Tier 2', 'Tier 3', 'Tier 4']),
-  subject: z.string(),
-  topic: z.string(),
-  pp: z.boolean(),
-  done: z.number().int().nonnegative(),
-  total: z.number().int().nonnegative(),
-  att: z.number().int().nonnegative(),
-  cor: z.number().int().nonnegative(),
-  r1: z.boolean(),
-  r2: z.boolean(),
-  r3: z.boolean(),
-  formula: z.enum(['Pending', 'In Progress', 'Updated']),
-  status: z.enum(['Not Started', 'In Progress', 'Mastered']),
-  note: z.string(),
-});
+export const SprintTopicSchema = z
+  .object({
+    day: z.number().int().min(1).max(40),
+    tier: z.enum(['Tier 1', 'Tier 2', 'Tier 3', 'Tier 4']),
+    subject: z.string().refine((s) => s.trim().length > 0, 'Subject must not be empty'),
+    topic: z.string().refine((s) => s.trim().length > 0, 'Topic must not be empty'),
+    pp: z.boolean(),
+    done: z.number().int().nonnegative(),
+    total: z.number().int().nonnegative(),
+    att: z.number().int().nonnegative(),
+    cor: z.number().int().nonnegative(),
+    r1: z.boolean(),
+    r2: z.boolean(),
+    r3: z.boolean(),
+    formula: z.enum(['Pending', 'In Progress', 'Updated']),
+    status: z.enum(['Not Started', 'In Progress', 'Mastered']),
+    note: z.string(),
+  })
+  .superRefine((t, ctx) => {
+    if (t.cor > t.att) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'PYQs correct (cor) cannot exceed PYQs attempted (att)',
+        path: ['cor'],
+      });
+    }
+  });
 
-export const TestSeriesEntrySchema = z.object({
-  id: z.string(),
-  title: z.string(),
-  series: z.enum(['Made Easy', 'NPTEL']),
-  priority: z.enum(['Primary', 'Least Priority']),
-  category: z.enum([
-    'Demo Test',
-    'Topic-wise',
-    'Subject-wise',
-    'Full Subject',
-    'Mock Test',
-    'NPTEL Test',
-    'Assigned Test',
-  ]),
-  mins: z.number().int().positive(),
-  qs: z.number().int().nonnegative().nullable(),
-  maxMarks: z.number().positive(),
-  availability: z.string(),
-  state: z.enum(['Active', 'Upcoming']),
-  status: z.enum(['Not Started', 'In Progress', 'Completed']),
-  date: z.string(),
-  marks: z.number().nullable(),
-  timeTaken: z.number().nonnegative().nullable(),
-  silly: z.number().int().nonnegative(),
-  conceptual: z.number().int().nonnegative(),
-  action: z.string(),
-});
+export const TestSeriesEntrySchema = z
+  .object({
+    id: z.string().refine((s) => s.trim().length > 0, 'Test series id must not be empty'),
+    title: z.string(),
+    series: z.enum(['Made Easy', 'NPTEL']),
+    priority: z.enum(['Primary', 'Least Priority']),
+    category: z.enum([
+      'Demo Test',
+      'Topic-wise',
+      'Subject-wise',
+      'Full Subject',
+      'Mock Test',
+      'NPTEL Test',
+      'Assigned Test',
+    ]),
+    mins: z.number().int().positive(),
+    qs: z.number().int().nonnegative().nullable(),
+    maxMarks: z.number().finite().positive(),
+    availability: z.string(),
+    state: z.enum(['Active', 'Upcoming']),
+    status: z.enum(['Not Started', 'In Progress', 'Completed']),
+    date: z.string(),
+    marks: z.number().nullable(),
+    timeTaken: z.number().finite().nonnegative().nullable(),
+    silly: z.number().int().nonnegative(),
+    conceptual: z.number().int().nonnegative(),
+    action: z.string(),
+  })
+  .superRefine((entry, ctx) => {
+    if (entry.marks !== null) {
+      if (!Number.isFinite(entry.marks) || entry.marks < -33 || entry.marks > entry.maxMarks) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: `Marks must be null or between -33 and ${entry.maxMarks}`,
+          path: ['marks'],
+        });
+      }
+    }
+  });
 
 export const BlunderEntrySchema = z.object({
-  id: z.string(),
+  id: z.string().refine((s) => s.trim().length > 0, 'Blunder id must not be empty'),
   source: z.enum(['topic', 'test', 'mock', 'custom']),
   sourceId: z.string(),
-  subject: z.string(),
+  subject: z.string().refine((s) => s.trim().length > 0, 'Blunder subject must not be empty'),
   errorType: z.enum(['Conceptual', 'Silly', 'Formula']),
-  title: z.string(),
-  note: z.string(),
+  title: z.string().refine((s) => s.trim().length > 0, 'Blunder title must not be empty'),
+  note: z.string().refine((s) => s.trim().length > 0, 'Blunder note must not be empty'),
   resolved: z.boolean(),
   canDelete: z.boolean(),
   createdAt: z.string(),
 });
 
-export const PolarisExportDataSchema = z.object({
-  schemaVersion: z.literal(1),
-  exportedAt: z.string(),
-  profile: UserProfileSchema,
-  targets: z.record(ExamTargetSchema),
-  topicProgress: z.record(TopicProgressSchema),
-  mocks: z.array(MockLogEntrySchema),
-  runs: z.array(RunSchema),
-  attempts: z.array(AttemptSchema),
-  events: z.array(SkillEventSchema),
-  lastExportedAt: z.string().optional(),
-  missedQuestionIds: z.array(z.string()).optional(),
-  sprintTopics: z.array(SprintTopicSchema).optional(),
-  testSeries: z.array(TestSeriesEntrySchema).optional(),
-  customBlunders: z.array(BlunderEntrySchema).optional(),
-  resolvedBlunderIds: z.array(z.string()).optional(),
-});
+export const PolarisExportDataSchema = z
+  .object({
+    schemaVersion: z.literal(1),
+    exportedAt: z.string(),
+    profile: UserProfileSchema,
+    targets: z.record(ExamTargetSchema),
+    topicProgress: z.record(TopicProgressSchema),
+    mocks: z.array(MockLogEntrySchema),
+    runs: z.array(RunSchema),
+    attempts: z.array(AttemptSchema),
+    events: z.array(SkillEventSchema),
+    lastExportedAt: z.string().optional(),
+    missedQuestionIds: z.array(z.string()).optional(),
+    sprintTopics: z.array(SprintTopicSchema).optional(),
+    testSeries: z.array(TestSeriesEntrySchema).optional(),
+    customBlunders: z.array(BlunderEntrySchema).optional(),
+    resolvedBlunderIds: z.array(z.string()).optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.sprintTopics) {
+      const seenDays = new Set<number>();
+      data.sprintTopics.forEach((topic, idx) => {
+        if (seenDays.has(topic.day)) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: `Duplicate sprintTopics day: ${topic.day}`,
+            path: ['sprintTopics', idx, 'day'],
+          });
+        }
+        seenDays.add(topic.day);
+      });
+    }
+
+    if (data.testSeries) {
+      const seenTestIds = new Set<string>();
+      data.testSeries.forEach((entry, idx) => {
+        if (seenTestIds.has(entry.id)) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: `Duplicate testSeries id: "${entry.id}"`,
+            path: ['testSeries', idx, 'id'],
+          });
+        }
+        seenTestIds.add(entry.id);
+      });
+    }
+
+    if (data.customBlunders) {
+      const seenBlunderIds = new Set<string>();
+      data.customBlunders.forEach((blunder, idx) => {
+        const trimmedId = blunder.id.trim();
+        if (blunder.source !== 'custom') {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: 'customBlunders entries must have source "custom"',
+            path: ['customBlunders', idx, 'source'],
+          });
+        }
+        if (/^(topic|test|mock)-/.test(trimmedId)) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: `Custom blunder id "${trimmedId}" cannot start with reserved prefix topic-, test-, or mock-`,
+            path: ['customBlunders', idx, 'id'],
+          });
+        }
+        if (seenBlunderIds.has(trimmedId)) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: `Duplicate custom blunder id: "${trimmedId}"`,
+            path: ['customBlunders', idx, 'id'],
+          });
+        }
+        seenBlunderIds.add(trimmedId);
+      });
+    }
+  });
 

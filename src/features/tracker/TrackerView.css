@@ -298,7 +298,7 @@
 
 .tracker-blunder-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
   gap: var(--space-4);
 }
 
@@ -311,6 +311,7 @@
   flex-direction: column;
   gap: var(--space-3);
   justify-content: space-between;
+  min-width: 0;
 }
 
 .tracker-blunder-badges {
@@ -323,12 +324,14 @@
   font-size: var(--font-h3-size);
   line-height: var(--font-h3-line);
   margin: 0;
+  overflow-wrap: anywhere;
 }
 
 .tracker-blunder-note {
   font-size: var(--font-small-size);
   line-height: var(--font-small-line);
   color: var(--ink);
+  overflow-wrap: anywhere;
 }
 
 .tracker-blunder-actions {

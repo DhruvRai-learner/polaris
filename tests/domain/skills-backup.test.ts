@@ -13,7 +13,7 @@ describe('backup validation and event merge', () => {
   });
 
   it('rejects oversized backups exceeding 5MB limit', () => {
-    const huge = 'a'.repeat(5_000_001);
+    const huge = 'a'.repeat(5 * 1024 * 1024 + 1);
     const res = validateBackupJson(huge);
     expect(res.ok).toBe(false);
     if (!res.ok) {

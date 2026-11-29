@@ -56,6 +56,10 @@ const VALID_TEST_STATES = new Set<TestSeriesEntry['state']>(['Active', 'Upcoming
 const VALID_TEST_PRIORITIES = new Set<TestSeriesEntry['priority']>(['Primary', 'Least Priority']);
 const VALID_BLUNDER_ERROR_TYPES = new Set<BlunderErrorType>(['Conceptual', 'Silly', 'Formula']);
 
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
+
 function normalizeSprintTopics(raw: unknown): SprintTopic[] {
   const seeds = createInitialSprintTopics();
   if (!Array.isArray(raw) || raw.length === 0) {
@@ -201,15 +205,32 @@ function normalizeCustomBlunders(raw: unknown): BlunderEntry[] {
   if (!Array.isArray(raw)) {
     return [];
   }
+  const seenIds = new Set<string>();
   const result: BlunderEntry[] = [];
   for (const item of raw) {
     if (!item || typeof item !== 'object') continue;
     const record = item as Record<string, unknown>;
-    const id = typeof record['id'] === 'string' ? record['id'].trim() : '';
+    if (record['source'] !== undefined && record['source'] !== 'custom') continue;
+
+    const rawId = typeof record['id'] === 'string' ? record['id'].trim() : '';
     const subject = typeof record['subject'] === 'string' ? record['subject'].trim() : '';
     const title = typeof record['title'] === 'string' ? record['title'].trim() : '';
     const note = typeof record['note'] === 'string' ? record['note'].trim() : '';
-    if (!id || !subject || !title || !note) continue;
+    if (!rawId || !subject || !title || !note) continue;
+
+    let id = /^(topic|test|mock)-/.test(rawId) ? `custom-migrated-${rawId}` : rawId;
+    if (seenIds.has(id)) {
+      if (id === rawId) {
+        // Deduplicate identical custom IDs
+        continue;
+      }
+      let counter = 1;
+      while (seenIds.has(`${id}-${counter}`)) {
+        counter += 1;
+      }
+      id = `${id}-${counter}`;
+    }
+    seenIds.add(id);
 
     const errorType = VALID_BLUNDER_ERROR_TYPES.has(record['errorType'] as BlunderErrorType)
       ? (record['errorType'] as BlunderErrorType)
@@ -218,7 +239,10 @@ function normalizeCustomBlunders(raw: unknown): BlunderEntry[] {
     result.push({
       id,
       source: 'custom',
-      sourceId: typeof record['sourceId'] === 'string' && record['sourceId'] ? record['sourceId'] : id,
+      sourceId:
+        id === rawId && typeof record['sourceId'] === 'string' && record['sourceId'].trim()
+          ? record['sourceId'].trim()
+          : id,
       subject,
       errorType,
       title,
@@ -305,16 +329,73 @@ export class StorageAdapter {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(initial));
         return initial;
       }
-      const parsed = JSON.parse(raw);
-      if (parsed.profile && parsed.profile.schemaVersion === 1) {
+      const parsed: unknown = JSON.parse(raw);
+      if (
+        isPlainObject(parsed) &&
+        isPlainObject(parsed['profile']) &&
+        parsed['profile']['schemaVersion'] === 1
+      ) {
+        const defaults = getDefaultState();
+        const rawProfile = parsed['profile'];
+        const rawTheme = rawProfile['theme'];
+        const theme =
+          rawTheme === 'light' || rawTheme === 'dark' || rawTheme === 'system'
+            ? rawTheme
+            : defaults.profile.theme;
+
+        const profile: UserProfile = {
+          displayName:
+            typeof rawProfile['displayName'] === 'string' && rawProfile['displayName'].trim()
+              ? rawProfile['displayName']
+              : defaults.profile.displayName,
+          createdAt:
+            typeof rawProfile['createdAt'] === 'string'
+              ? rawProfile['createdAt']
+              : defaults.profile.createdAt,
+          theme,
+          activeExamIds: Array.isArray(rawProfile['activeExamIds'])
+            ? rawProfile['activeExamIds'].filter((id): id is string => typeof id === 'string')
+            : defaults.profile.activeExamIds,
+          ...(typeof rawProfile['deletionRequested'] === 'boolean'
+            ? { deletionRequested: rawProfile['deletionRequested'] }
+            : {}),
+          schemaVersion: 1,
+        };
+
         return {
-          ...getDefaultState(),
-          ...parsed,
-          sprintTopics: normalizeSprintTopics(parsed.sprintTopics),
-          testSeries: normalizeTestSeries(parsed.testSeries),
-          customBlunders: normalizeCustomBlunders(parsed.customBlunders),
-          resolvedBlunderIds: normalizeResolvedBlunderIds(parsed.resolvedBlunderIds),
-        } as StorageState;
+          ...defaults,
+          profile,
+          targets: isPlainObject(parsed['targets'])
+            ? (parsed['targets'] as Record<string, ExamTarget>)
+            : defaults.targets,
+          topicProgress: isPlainObject(parsed['topicProgress'])
+            ? (parsed['topicProgress'] as Record<string, TopicProgress>)
+            : defaults.topicProgress,
+          mocks: Array.isArray(parsed['mocks'])
+            ? (parsed['mocks'] as MockLogEntry[])
+            : defaults.mocks,
+          runs: Array.isArray(parsed['runs']) ? (parsed['runs'] as Run[]) : defaults.runs,
+          attempts: Array.isArray(parsed['attempts'])
+            ? (parsed['attempts'] as Attempt[])
+            : defaults.attempts,
+          events: Array.isArray(parsed['events'])
+            ? (parsed['events'] as SkillEvent[])
+            : defaults.events,
+          lastExportedAt:
+            typeof parsed['lastExportedAt'] === 'string'
+              ? parsed['lastExportedAt']
+              : defaults.lastExportedAt,
+          missedQuestionIds: Array.isArray(parsed['missedQuestionIds'])
+            ? parsed['missedQuestionIds'].filter((id): id is string => typeof id === 'string')
+            : defaults.missedQuestionIds,
+          mistakeRootCauses: isPlainObject(parsed['mistakeRootCauses'])
+            ? (parsed['mistakeRootCauses'] as Record<string, MistakeRootCause>)
+            : defaults.mistakeRootCauses,
+          sprintTopics: normalizeSprintTopics(parsed['sprintTopics']),
+          testSeries: normalizeTestSeries(parsed['testSeries']),
+          customBlunders: normalizeCustomBlunders(parsed['customBlunders']),
+          resolvedBlunderIds: normalizeResolvedBlunderIds(parsed['resolvedBlunderIds']),
+        };
       }
       return getDefaultState();
     } catch {
@@ -353,7 +434,9 @@ export class StorageAdapter {
           localStorage.removeItem('polaris.activeRun.v1');
         }
         localStorage.setItem('polaris.profile.v1', JSON.stringify(this.state.profile));
-        localStorage.setItem('polaris.theme.v1', this.state.profile.theme);
+        if (localStorage.getItem('polaris.theme.v1') === null) {
+          localStorage.setItem('polaris.theme.v1', this.state.profile.theme);
+        }
       }
       setTimeout(() => {
         this.setSyncState(navigator.onLine ? 'Saved' : 'Offline (will sync)');
@@ -395,6 +478,13 @@ export class StorageAdapter {
 
   public updateProfile(updates: Partial<UserProfile>): UserProfile {
     this.state.profile = { ...this.state.profile, ...updates };
+    if (updates.theme !== undefined && typeof window !== 'undefined') {
+      try {
+        localStorage.setItem('polaris.theme.v1', this.state.profile.theme);
+      } catch {
+        // Ignore storage quota errors here; saveToStorage handles sync state
+      }
+    }
     this.saveToStorage();
     return this.getProfile();
   }
@@ -452,9 +542,17 @@ export class StorageAdapter {
   }
 
   public addMock(entry: Omit<MockLogEntry, 'id'>): MockLogEntry {
+    const baseId = `mock-${Date.now()}`;
+    let id = baseId;
+    let counter = 1;
+    const existingIds = new Set(this.state.mocks.map((m) => m.id));
+    while (existingIds.has(id)) {
+      id = `${baseId}-${counter++}`;
+    }
+
     const newEntry: MockLogEntry = {
       ...entry,
-      id: `mock-${Date.now()}`,
+      id,
     };
     this.state.mocks.push(newEntry);
     this.saveToStorage();
@@ -464,13 +562,30 @@ export class StorageAdapter {
   public updateMock(id: string, updates: Partial<MockLogEntry>): void {
     const idx = this.state.mocks.findIndex((m) => m.id === id);
     if (idx !== -1) {
-      this.state.mocks[idx] = { ...this.state.mocks[idx]!, ...updates };
+      const nextUpdates: Partial<MockLogEntry> = { ...updates };
+      if (updates.action !== undefined) {
+        if (typeof updates.action !== 'string') {
+          throw new Error('Mock action must be a string.');
+        }
+        if (updates.action.trim() === '') {
+          nextUpdates.action = '';
+          const blunderId = `mock-${id}`;
+          this.state.resolvedBlunderIds = this.state.resolvedBlunderIds.filter(
+            (rid) => rid !== blunderId,
+          );
+        }
+      }
+      this.state.mocks[idx] = { ...this.state.mocks[idx]!, ...nextUpdates };
       this.saveToStorage();
     }
   }
 
   public deleteMock(id: string): void {
     this.state.mocks = this.state.mocks.filter((m) => m.id !== id);
+    const blunderId = `mock-${id}`;
+    this.state.resolvedBlunderIds = this.state.resolvedBlunderIds.filter(
+      (rid) => rid !== blunderId,
+    );
     this.saveToStorage();
   }
 
@@ -660,11 +775,47 @@ export class StorageAdapter {
     if (patch.status !== undefined && !VALID_SPRINT_STATUSES.has(patch.status)) {
       throw new Error(`Invalid sprint status: "${String(patch.status)}".`);
     }
+    if (patch.subject !== undefined && (typeof patch.subject !== 'string' || patch.subject.trim().length === 0)) {
+      throw new Error('Sprint subject must be a non-empty string.');
+    }
+    if (patch.topic !== undefined && (typeof patch.topic !== 'string' || patch.topic.trim().length === 0)) {
+      throw new Error('Sprint topic title must be a non-empty string.');
+    }
+    if (patch.note !== undefined && typeof patch.note !== 'string') {
+      throw new Error('Sprint note must be a string.');
+    }
+    if (patch.pp !== undefined && typeof patch.pp !== 'boolean') {
+      throw new Error('PracticePaper PYQ flag (pp) must be a boolean.');
+    }
+    if (patch.r1 !== undefined && typeof patch.r1 !== 'boolean') {
+      throw new Error('Revision flag r1 must be a boolean.');
+    }
+    if (patch.r2 !== undefined && typeof patch.r2 !== 'boolean') {
+      throw new Error('Revision flag r2 must be a boolean.');
+    }
+    if (patch.r3 !== undefined && typeof patch.r3 !== 'boolean') {
+      throw new Error('Revision flag r3 must be a boolean.');
+    }
+
+    const nextSubject = patch.subject !== undefined ? patch.subject.trim() : existing.subject;
+    const nextTopic = patch.topic !== undefined ? patch.topic.trim() : existing.topic;
+    const nextNote =
+      patch.note !== undefined ? (patch.note.trim() === '' ? '' : patch.note) : existing.note;
+
+    if (patch.note !== undefined && nextNote === '') {
+      const blunderId = `topic-${day}`;
+      this.state.resolvedBlunderIds = this.state.resolvedBlunderIds.filter(
+        (rid) => rid !== blunderId,
+      );
+    }
 
     const updated: SprintTopic = {
       ...existing,
       ...patch,
       day: existing.day,
+      subject: nextSubject,
+      topic: nextTopic,
+      note: nextNote,
       done: nextDone,
       total: nextTotal,
       att: nextAtt,
@@ -742,9 +893,40 @@ export class StorageAdapter {
       throw new Error(`Invalid test priority: "${String(patch.priority)}".`);
     }
 
+    if (patch.date !== undefined && typeof patch.date !== 'string') {
+      throw new Error('Test series date must be a string.');
+    }
+
+    if (patch.action !== undefined && typeof patch.action !== 'string') {
+      throw new Error('Test series action must be a string.');
+    }
+
+    if (patch.title !== undefined && (typeof patch.title !== 'string' || patch.title.trim().length === 0)) {
+      throw new Error('Test series title must be a non-empty string.');
+    }
+
+    if (patch.availability !== undefined && typeof patch.availability !== 'string') {
+      throw new Error('Test series availability must be a string.');
+    }
+
+    const nextAction =
+      patch.action !== undefined
+        ? patch.action.trim() === ''
+          ? ''
+          : patch.action
+        : existing.action;
+
+    if (patch.action !== undefined && nextAction === '') {
+      const blunderId = `test-${id}`;
+      this.state.resolvedBlunderIds = this.state.resolvedBlunderIds.filter(
+        (rid) => rid !== blunderId,
+      );
+    }
+
     const updated: TestSeriesEntry = {
       ...existing,
       ...patch,
+      action: nextAction,
       id: existing.id,
       series: existing.series,
       category: existing.category,
@@ -774,6 +956,16 @@ export class StorageAdapter {
     title: string;
     note: string;
   }): BlunderEntry {
+    if (typeof input.subject !== 'string') {
+      throw new Error('Please select a subject for the blunder entry.');
+    }
+    if (typeof input.title !== 'string' || typeof input.note !== 'string') {
+      throw new Error('Please enter both a concept reference and the mistake description.');
+    }
+    if (!VALID_BLUNDER_ERROR_TYPES.has(input.errorType)) {
+      throw new Error(`Invalid blunder error type: "${String(input.errorType)}".`);
+    }
+
     const subject = input.subject.trim();
     const title = input.title.trim();
     const note = input.note.trim();
@@ -798,7 +990,7 @@ export class StorageAdapter {
       source: 'custom',
       sourceId: id,
       subject,
-      errorType: VALID_BLUNDER_ERROR_TYPES.has(input.errorType) ? input.errorType : 'Conceptual',
+      errorType: input.errorType,
       title,
       note,
       resolved: false,

@@ -14,18 +14,31 @@ interface TabsProps {
 }
 
 export const Tabs: React.FC<TabsProps> = ({ tabs, activeTab, onChange, ariaLabel = 'Navigation tabs' }) => {
+  const tabRefs = React.useRef<Array<HTMLButtonElement | null>>([]);
+
   const handleKeyDown = (e: React.KeyboardEvent, index: number) => {
-    let nextIndex = index;
+    if (tabs.length === 0) return;
+
+    let nextIndex: number | null = null;
     if (e.key === 'ArrowRight') {
       nextIndex = (index + 1) % tabs.length;
     } else if (e.key === 'ArrowLeft') {
       nextIndex = (index - 1 + tabs.length) % tabs.length;
+    } else if (e.key === 'Home') {
+      nextIndex = 0;
+    } else if (e.key === 'End') {
+      nextIndex = tabs.length - 1;
     }
 
-    const targetTab = tabs[nextIndex];
-    if (nextIndex !== index && targetTab) {
-      e.preventDefault();
-      onChange(targetTab.id);
+    if (nextIndex !== null) {
+      const targetTab = tabs[nextIndex];
+      if (targetTab) {
+        e.preventDefault();
+        if (nextIndex !== index) {
+          onChange(targetTab.id);
+        }
+        tabRefs.current[nextIndex]?.focus();
+      }
     }
   };
 
@@ -47,6 +60,9 @@ export const Tabs: React.FC<TabsProps> = ({ tabs, activeTab, onChange, ariaLabel
         return (
           <button
             key={tab.id}
+            ref={(el) => {
+              tabRefs.current[idx] = el;
+            }}
             role="tab"
             aria-selected={isSelected}
             tabIndex={isSelected ? 0 : -1}

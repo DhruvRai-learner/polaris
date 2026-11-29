@@ -90,10 +90,7 @@ function matchesSearch(topic: SprintTopic, rawQuery: string): boolean {
 
   const dayMatch = /^day\s*(\d+)$/i.exec(query);
   if (dayMatch) {
-    const targetDay = Number(dayMatch[1]);
-    if (topic.day === targetDay) {
-      return true;
-    }
+    return topic.day === Number(dayMatch[1]);
   }
 
   const dayLabel = `day ${topic.day}`;
@@ -247,7 +244,7 @@ export const SprintPanel: React.FC<SprintPanelProps> = ({ sprintTopics }) => {
         r3: draftR3,
         formula: draftFormula,
         status: draftStatus,
-        note: draftNote,
+        note: draftNote.trim(),
       });
       setInlineError(null);
       closeEditDialog();
@@ -575,7 +572,16 @@ export const SprintPanel: React.FC<SprintPanelProps> = ({ sprintTopics }) => {
                         type="text"
                         className="tracker-note-input"
                         value={t.note}
-                        onChange={(e) => applyInlineUpdate(t.day, { note: e.target.value })}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          applyInlineUpdate(t.day, { note: val.trim() === '' ? '' : val });
+                        }}
+                        onBlur={(e) => {
+                          const trimmed = e.target.value.trim();
+                          if (trimmed !== e.target.value) {
+                            applyInlineUpdate(t.day, { note: trimmed });
+                          }
+                        }}
                         placeholder="Add blunder note"
                         aria-label={`Blunder note for Day ${t.day}`}
                       />

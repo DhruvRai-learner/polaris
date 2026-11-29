@@ -48,12 +48,13 @@ export const TrackerView: React.FC = () => {
   const [isMockModalOpen, setIsMockModalOpen] = useState(false);
   const [mockLabel, setMockLabel] = useState('');
   const [mockDate, setMockDate] = useState(getLocalTodayDate());
-  const [mockScore, setMockScore] = useState(70);
-  const [mockMax, setMockMax] = useState(100);
-  const [mockMinutes, setMockMinutes] = useState(180);
-  const [mockSilly, setMockSilly] = useState(2);
-  const [mockConcept, setMockConcept] = useState(3);
+  const [mockScore, setMockScore] = useState('70');
+  const [mockMax, setMockMax] = useState('100');
+  const [mockMinutes, setMockMinutes] = useState('180');
+  const [mockSilly, setMockSilly] = useState('2');
+  const [mockConcept, setMockConcept] = useState('3');
   const [mockAction, setMockAction] = useState('');
+  const [mockError, setMockError] = useState<string | null>(null);
 
   // Reload data
   const reloadData = () => {
@@ -133,19 +134,75 @@ export const TrackerView: React.FC = () => {
     storageAdapter.updateProgress(topicId, { formulaStatus: status });
   };
 
+  const openMockModal = () => {
+    setMockLabel('');
+    setMockDate(getLocalTodayDate());
+    setMockScore('70');
+    setMockMax('100');
+    setMockMinutes('180');
+    setMockSilly('2');
+    setMockConcept('3');
+    setMockAction('');
+    setMockError(null);
+    setIsMockModalOpen(true);
+  };
+
+  const closeMockModal = () => {
+    setIsMockModalOpen(false);
+    setMockError(null);
+  };
+
   const handleSaveMock = (e: React.FormEvent) => {
     e.preventDefault();
+
+    const trimmedLabel = mockLabel.trim();
+    if (!trimmedLabel) {
+      setMockError('Please enter a test label.');
+      return;
+    }
+
+    const parsedMinutes = mockMinutes.trim() === '' ? Number.NaN : Number(mockMinutes);
+    if (!Number.isInteger(parsedMinutes) || parsedMinutes <= 0) {
+      setMockError('Minutes must be a positive whole number.');
+      return;
+    }
+
+    const parsedScore = mockScore.trim() === '' ? Number.NaN : Number(mockScore);
+    if (!Number.isFinite(parsedScore)) {
+      setMockError('Score obtained must be a finite number.');
+      return;
+    }
+
+    const parsedMax = mockMax.trim() === '' ? Number.NaN : Number(mockMax);
+    if (!Number.isFinite(parsedMax) || parsedMax <= 0) {
+      setMockError('Max score must be greater than 0.');
+      return;
+    }
+
+    const parsedSilly = mockSilly.trim() === '' ? 0 : Number(mockSilly);
+    if (!Number.isInteger(parsedSilly) || parsedSilly < 0) {
+      setMockError('Silly mistakes must be a non-negative integer.');
+      return;
+    }
+
+    const parsedConcept = mockConcept.trim() === '' ? 0 : Number(mockConcept);
+    if (!Number.isInteger(parsedConcept) || parsedConcept < 0) {
+      setMockError('Concept mistakes must be a non-negative integer.');
+      return;
+    }
+
+    setMockError(null);
     storageAdapter.addMock({
-      label: mockLabel.trim() || `MT-${mocks.length + 1}`,
+      label: trimmedLabel,
       date: mockDate,
-      score: mockScore,
-      maxScore: mockMax,
-      minutes: mockMinutes,
-      sillyMistakes: mockSilly,
-      conceptMistakes: mockConcept,
+      score: parsedScore,
+      maxScore: parsedMax,
+      minutes: parsedMinutes,
+      sillyMistakes: parsedSilly,
+      conceptMistakes: parsedConcept,
       action: mockAction.trim(),
     });
-    setIsMockModalOpen(false);
+    closeMockModal();
     setMockLabel('');
     setMockAction('');
   };
@@ -497,7 +554,7 @@ export const TrackerView: React.FC = () => {
             <h2 style={{ fontSize: 'var(--font-h2-size)', margin: 0 }}>
               Mock Test History and Diagnostics
             </h2>
-            <Button variant="primary" onClick={() => setIsMockModalOpen(true)}>
+            <Button variant="primary" onClick={openMockModal}>
               + Log Mock Test
             </Button>
           </div>
@@ -555,8 +612,14 @@ export const TrackerView: React.FC = () => {
       )}
 
       {/* Log Mock Test Modal */}
-      <Dialog isOpen={isMockModalOpen} onClose={() => setIsMockModalOpen(false)} title="Log New Mock Test">
-        <form onSubmit={handleSaveMock} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+      <Dialog isOpen={isMockModalOpen} onClose={closeMockModal} title="Log New Mock Test">
+        <form noValidate onSubmit={handleSaveMock} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+          {mockError ? (
+            <div role="alert" className="tracker-alert">
+              {mockError}
+            </div>
+          ) : null}
+
           <div>
             <label htmlFor="mock-label" style={{ display: 'block', fontSize: 'var(--font-small-size)', marginBottom: 'var(--space-1)' }}>
               Test Label
@@ -594,7 +657,7 @@ export const TrackerView: React.FC = () => {
                 id="mock-mins"
                 type="number"
                 value={mockMinutes}
-                onChange={(e) => setMockMinutes(parseInt(e.target.value, 10) || 180)}
+                onChange={(e) => setMockMinutes(e.target.value)}
                 style={{ width: '100%' }}
               />
             </div>
@@ -607,10 +670,10 @@ export const TrackerView: React.FC = () => {
               </label>
               <input
                 id="mock-score"
-                type="number"
-                step="0.1"
+                type="text"
+                inputMode="decimal"
                 value={mockScore}
-                onChange={(e) => setMockScore(parseFloat(e.target.value) || 0)}
+                onChange={(e) => setMockScore(e.target.value)}
                 required
                 style={{ width: '100%' }}
               />
@@ -623,7 +686,7 @@ export const TrackerView: React.FC = () => {
                 id="mock-max"
                 type="number"
                 value={mockMax}
-                onChange={(e) => setMockMax(parseFloat(e.target.value) || 100)}
+                onChange={(e) => setMockMax(e.target.value)}
                 required
                 style={{ width: '100%' }}
               />
@@ -639,7 +702,7 @@ export const TrackerView: React.FC = () => {
                 id="mock-silly"
                 type="number"
                 value={mockSilly}
-                onChange={(e) => setMockSilly(parseInt(e.target.value, 10) || 0)}
+                onChange={(e) => setMockSilly(e.target.value)}
                 style={{ width: '100%' }}
               />
             </div>
@@ -651,7 +714,7 @@ export const TrackerView: React.FC = () => {
                 id="mock-concept"
                 type="number"
                 value={mockConcept}
-                onChange={(e) => setMockConcept(parseInt(e.target.value, 10) || 0)}
+                onChange={(e) => setMockConcept(e.target.value)}
                 style={{ width: '100%' }}
               />
             </div>
@@ -672,7 +735,7 @@ export const TrackerView: React.FC = () => {
           </div>
 
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 'var(--space-3)', marginTop: 'var(--space-4)' }}>
-            <Button type="button" variant="secondary" onClick={() => setIsMockModalOpen(false)}>
+            <Button type="button" variant="secondary" onClick={closeMockModal}>
               Cancel
             </Button>
             <Button type="submit" variant="primary">
