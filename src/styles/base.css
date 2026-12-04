@@ -1,23 +1,6 @@
 @import './tokens.css';
 @import './layout.css';
 
-/* Self-hosted typography: DM Sans & Lora (zero third-party requests) */
-@font-face {
-  font-family: 'DM Sans';
-  font-style: normal;
-  font-weight: 100 1000;
-  font-display: swap;
-  src: url('/fonts/dmsans-latin.woff2') format('woff2');
-}
-
-@font-face {
-  font-family: 'Lora';
-  font-style: normal;
-  font-weight: 400 700;
-  font-display: swap;
-  src: url('/fonts/lora-latin.woff2') format('woff2');
-}
-
 *,
 *::before,
 *::after {
@@ -34,7 +17,7 @@ html {
 body {
   background-color: var(--paper);
   color: var(--ink);
-  font-family: var(--font-sans);
+  font-family: var(--font-body);
   font-size: var(--font-body-size);
   line-height: var(--font-body-line);
   min-height: 100vh;
@@ -42,10 +25,23 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 /* Headings */
 h1, h2, h3, h4, h5, h6 {
-  font-family: var(--font-serif);
+  font-family: var(--font-heading);
   font-weight: 500;
+  letter-spacing: var(--heading-tracking);
   color: var(--ink);
 }
 
@@ -68,9 +64,11 @@ p, li, blockquote {
   max-width: 70ch;
 }
 
-/* Tabular figures for numbers, timers, dates and scores */
+/* Tabular figures & monospace continuity for numbers, timers, dates and scores */
 .tabular-nums,
-[data-tabular-nums] {
+[data-tabular-nums],
+.font-mono {
+  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
 
@@ -117,10 +115,28 @@ input, select, textarea {
   font-size: inherit;
   color: var(--ink);
   background-color: var(--surface);
-  border: 1px solid var(--line);
+  border: 1px solid var(--border-interactive);
   border-radius: var(--radius-sm);
   padding: var(--space-2) var(--space-3);
   min-height: 44px;
+}
+
+input[type="number"],
+input[type="date"],
+input[type="password"] {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+[aria-invalid="true"] {
+  border-color: var(--wrong-text);
+}
+
+.polaris-field-error {
+  margin: var(--space-1) 0 0;
+  font-size: var(--font-small-size);
+  line-height: var(--font-small-line);
+  color: var(--wrong-text);
 }
 
 input:focus-visible, select:focus-visible, textarea:focus-visible {
@@ -160,6 +176,38 @@ th {
 
 tr:last-child td {
   border-bottom: none;
+}
+
+@property --ink-reveal-radius {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:active-view-transition-type(theme-ink)::view-transition-old(root) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+
+  :root:active-view-transition-type(theme-ink)::view-transition-new(root) {
+    mix-blend-mode: normal;
+    mask-image: radial-gradient(
+      circle at var(--ink-origin-x) var(--ink-origin-y),
+      black var(--ink-reveal-radius),
+      transparent calc(var(--ink-reveal-radius) + 9px)
+    );
+    animation: polaris-ink-spread 250ms cubic-bezier(.25, .65, .35, 1) both;
+  }
+}
+
+@keyframes polaris-ink-spread {
+  from {
+    --ink-reveal-radius: 0px;
+  }
+  to {
+    --ink-reveal-radius: 150vmax;
+  }
 }
 
 /* Reduced motion support */

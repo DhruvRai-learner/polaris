@@ -1,0 +1,429 @@
+.missions-view {
+  min-width: 0;
+}
+
+.missions-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: var(--space-6);
+  border-bottom: var(--panel-rule);
+  padding-bottom: var(--space-4);
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.missions-title {
+  font-size: var(--font-h1-size);
+  line-height: var(--font-h1-line);
+  margin-bottom: var(--space-1);
+}
+
+.missions-subtitle {
+  color: var(--muted);
+  font-size: var(--font-body-size);
+}
+
+.missions-filters {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.mission-checkbox-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-min);
+  padding: var(--space-1) 0;
+  font-size: var(--font-small-size);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.mission-checkbox-label--weighted {
+  color: var(--gold-text);
+  font-weight: 600;
+}
+
+.mission-checkbox-input {
+  width: 18px;
+  height: 18px;
+  min-height: auto;
+  flex-shrink: 0;
+}
+
+.mission-active-banner {
+  background-color: var(--sage);
+  border: 1px solid var(--green);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+  margin-bottom: var(--space-6);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.mission-active-copy {
+  margin: 0;
+  font-size: var(--font-small-size);
+  color: var(--ink);
+}
+
+.mission-draw-section {
+  background-color: var(--panel-bg);
+  border: var(--panel-border);
+  border-top: var(--panel-rule);
+  border-bottom: var(--panel-rule);
+  border-radius: var(--panel-radius);
+  padding: var(--space-6) 0;
+  margin-bottom: var(--space-6);
+  text-align: center;
+}
+
+[data-layout="card"] .mission-draw-section {
+  padding: var(--space-6);
+}
+
+.mission-pool-meta {
+  color: var(--muted);
+  font-size: var(--font-small-size);
+  margin-bottom: var(--space-4);
+}
+
+.mission-weighted-note {
+  margin-left: var(--space-2);
+  color: var(--gold-text);
+  font-weight: 600;
+}
+
+.mission-draw-btn {
+  min-height: 52px;
+  padding: 0 var(--space-8);
+  font-size: 18px;
+}
+
+.mission-empty-pool-note {
+  color: var(--muted);
+  margin-top: var(--space-4);
+}
+
+.mission-card {
+  background-color: var(--panel-bg);
+  border: var(--panel-border);
+  border-top: var(--panel-rule);
+  border-bottom: var(--panel-rule);
+  border-radius: var(--panel-radius);
+  overflow: hidden;
+  min-width: 0;
+}
+
+[data-layout="card"] .mission-card {
+  box-shadow: var(--shadow-lift);
+}
+
+.mission-card-header {
+  padding: var(--space-5) 0;
+  border-bottom: var(--panel-rule);
+}
+
+[data-layout="card"] .mission-card-header {
+  padding: var(--space-6);
+  background-color: var(--surface);
+}
+
+.mission-card-header-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin-bottom: var(--space-3);
+}
+
+.mission-header-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.mission-smart-notes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  border-top: var(--panel-rule);
+  padding-top: var(--space-5);
+}
+
+.mission-smart-callouts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+  gap: var(--space-4);
+}
+
+.mission-soi-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.mission-soi-label {
+  font-size: var(--font-small-size);
+  color: var(--ink);
+}
+
+.mission-trap-list {
+  margin: 0;
+  padding-left: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.mission-recall-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.mission-eyebrow {
+  font-size: var(--font-label-size);
+  color: var(--muted);
+}
+
+.mission-topic-title {
+  font-size: var(--font-h2-size);
+  line-height: var(--font-h2-line);
+  margin: var(--space-1) 0;
+}
+
+.mission-meta-row {
+  display: flex;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.mission-par-wrap {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.mission-par-label {
+  font-size: var(--font-small-size);
+  color: var(--gold-text);
+  font-weight: 600;
+}
+
+.mission-meta-sep {
+  color: var(--line);
+}
+
+.mission-meta-counts {
+  font-size: var(--font-small-size);
+  color: var(--muted);
+}
+
+.mission-sheet-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.mission-sheet-btn {
+  min-height: var(--touch-min);
+  min-width: var(--touch-min);
+}
+
+/* Fibonacci 5:8 Split inside Mission Sheet (>= 768px) */
+.mission-sheet-body {
+  padding: var(--space-6) 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+[data-layout="card"] .mission-sheet-body {
+  padding: var(--space-6);
+}
+
+.mission-sheet-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+  align-items: start;
+}
+
+.mission-sheet-grid > * {
+  min-width: 0;
+}
+
+@media (min-width: 768px) {
+  .mission-sheet-grid {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
+  }
+}
+
+.mission-sheet-aside,
+.mission-sheet-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+.mission-section-heading {
+  font-size: var(--font-h3-size);
+  line-height: var(--font-h3-line);
+  margin-bottom: var(--space-2);
+  color: var(--green);
+}
+
+.mission-body-copy {
+  color: var(--ink);
+}
+
+.mission-scope-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: var(--space-4);
+}
+
+.mission-scope-in {
+  padding: var(--space-4);
+  background-color: var(--sage);
+  border-radius: var(--radius-md);
+}
+
+.mission-scope-out {
+  padding: var(--space-4);
+  background-color: var(--paper);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line);
+}
+
+.mission-scope-label {
+  display: block;
+  margin-bottom: var(--space-2);
+  color: var(--ink);
+}
+
+.mission-scope-label--muted {
+  color: var(--muted);
+}
+
+.mission-scope-list {
+  padding-left: var(--space-5);
+  margin: 0;
+  color: var(--ink);
+}
+
+.mission-scope-list--muted {
+  color: var(--muted);
+}
+
+.mission-steps-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.mission-step-card {
+  padding: var(--space-4);
+  border: var(--panel-border);
+  border-top: var(--panel-rule);
+  border-bottom: var(--panel-rule);
+  border-radius: var(--panel-radius);
+  background-color: var(--panel-bg);
+}
+
+[data-layout="card"] .mission-step-card {
+  background-color: var(--surface);
+}
+
+.mission-step-head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-1);
+}
+
+.mission-step-time {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--font-small-size);
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+.mission-step-body {
+  margin: 0;
+  font-size: var(--font-small-size);
+  color: var(--muted);
+}
+
+.mission-phases-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: var(--space-4);
+}
+
+.mission-phase-card {
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background-color: var(--paper);
+}
+
+.mission-phase-heading {
+  font-size: var(--font-body-size);
+  color: var(--green);
+  margin-bottom: var(--space-2);
+}
+
+.mission-phase-copy {
+  margin: 0;
+  font-size: var(--font-small-size);
+}
+
+.mission-accept-bar {
+  border-top: var(--panel-rule);
+  padding-top: var(--space-6);
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.mission-limit-label {
+  display: block;
+  font-size: var(--font-small-size);
+  margin-bottom: var(--space-1);
+}
+
+.mission-limit-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.mission-limit-input {
+  width: 100px;
+}
+
+.mission-limit-unit {
+  font-size: var(--font-small-size);
+  color: var(--muted);
+}
+
+.mission-accept-btn {
+  min-height: 48px;
+  padding: 0 var(--space-6);
+}

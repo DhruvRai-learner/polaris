@@ -20,4 +20,19 @@ describe('KaTeXView', () => {
     expect(container.querySelector('script')).toBeNull();
     expect(container.innerHTML).not.toContain('<script>');
   });
+
+  it('never injects <br /> inside KaTeX SVG path attributes while converting prose newlines', () => {
+    const content =
+      'Line one\nLine two\n\n$$\\sqrt{x^2 + 1} + \\begin{bmatrix}1 & 2 \\\\ 3 & 4\\end{bmatrix} + \\left(\\frac{a}{b}\\right)$$';
+    const { container } = render(<KaTeXView content={content} />);
+    const paths = Array.from(container.querySelectorAll('svg path'));
+    expect(paths.length).toBeGreaterThan(0);
+    for (const p of paths) {
+      const d = p.getAttribute('d') ?? '';
+      expect(d).not.toContain('<br');
+      expect(d).not.toContain('>');
+    }
+    expect(container.querySelector('svg br')).toBeNull();
+    expect(container.querySelector('br')).not.toBeNull();
+  });
 });

@@ -34,4 +34,18 @@ describe('Button component', () => {
     rerender(<Button variant="danger">Delete</Button>);
     expect(screen.getByRole('button')).toHaveClass('polaris-button-danger');
   });
+
+  it('allows caller style overrides on variant="quiet" and applies fullWidth class', () => {
+    render(
+      <Button variant="quiet" fullWidth style={{ color: 'rgb(168, 35, 31)' }}>
+        Quiet Override
+      </Button>
+    );
+
+    const btn = screen.getByRole('button', { name: 'Quiet Override' });
+    expect(btn).toHaveClass('polaris-button');
+    expect(btn).toHaveClass('polaris-button-quiet');
+    expect(btn).toHaveClass('polaris-button--full');
+    expect(btn.style.color).toBe('rgb(168, 35, 31)');
+  });
 });

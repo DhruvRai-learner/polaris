@@ -1,5 +1,14 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useId, useRef } from 'react';
 import { Button } from './Button';
+import {
+  INSTANT_TRANSITION,
+  POPOVER_TRANSITION,
+  UI_SPRING,
+  m,
+  useMotionProviderActive,
+  usePolarisReducedMotion,
+} from './motion';
+import './Dialog.css';
 
 interface DialogProps {
   isOpen: boolean;
@@ -8,11 +17,25 @@ interface DialogProps {
   children: React.ReactNode;
 }
 
+const FOCUSABLE_SELECTOR =
+  'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+function getFocusableElements(container: HTMLElement): HTMLElement[] {
+  return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
+    (el) => !el.hasAttribute('disabled') && !el.closest('[hidden], [aria-hidden="true"], [inert]'),
+  );
+}
+
 export const Dialog: React.FC<DialogProps> = ({ isOpen, onClose, title, children }) => {
+  const titleId = useId();
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const previouslyFocusedRef = useRef<HTMLElement | null>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
+
+  const motionActive = useMotionProviderActive();
+  const prefersReducedMotion = usePolarisReducedMotion();
+  const shouldAnimate = motionActive && !prefersReducedMotion;
 
   useEffect(() => {
     if (!isOpen) return;
@@ -38,7 +61,12 @@ export const Dialog: React.FC<DialogProps> = ({ isOpen, onClose, title, children
 
     const dialogEl = dialogRef.current;
     if (dialogEl && !dialogEl.contains(document.activeElement)) {
-      dialogEl.focus();
+      const focusables = getFocusableElements(dialogEl);
+      if (focusables[0]) {
+        focusables[0].focus();
+      } else {
+        dialogEl.focus();
+      }
     }
 
     return () => {
@@ -51,75 +79,75 @@ export const Dialog: React.FC<DialogProps> = ({ isOpen, onClose, title, children
     };
   }, [isOpen]);
 
+  const handleDialogKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== 'Tab') return;
+    const dialogEl = dialogRef.current;
+    if (!dialogEl) return;
+
+    const focusables = getFocusableElements(dialogEl);
+    if (focusables.length === 0) {
+      e.preventDefault();
+      dialogEl.focus();
+      return;
+    }
+
+    const first = focusables[0]!;
+    const last = focusables[focusables.length - 1]!;
+    const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+
+    if (e.shiftKey) {
+      if (!active || active === first || active === dialogEl || !dialogEl.contains(active)) {
+        e.preventDefault();
+        last.focus();
+      }
+    } else if (!active || active === last || active === dialogEl || !dialogEl.contains(active)) {
+      e.preventDefault();
+      first.focus();
+    }
+  };
+
   if (!isOpen) return null;
 
   return (
-    <div
+    <m.div
       ref={dialogRef}
       role="dialog"
       aria-modal="true"
-      aria-labelledby="dialog-title"
+      aria-labelledby={titleId}
       tabIndex={-1}
-      style={{
-        position: 'fixed',
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        backgroundColor: 'rgba(18, 26, 22, 0.6)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: 'var(--space-4)',
-        zIndex: 1000,
-        outline: 'none',
-      }}
+      className="polaris-dialog-backdrop"
+      initial={shouldAnimate ? { opacity: 0 } : false}
+      animate={{ opacity: 1 }}
+      transition={shouldAnimate ? POPOVER_TRANSITION : INSTANT_TRANSITION}
+      onKeyDown={handleDialogKeyDown}
       onClick={(e) => {
         if (e.target === e.currentTarget) {
           onClose();
         }
       }}
     >
-      <div
-        style={{
-          backgroundColor: 'var(--surface)',
-          borderRadius: 'var(--radius-lg)',
-          boxShadow: 'var(--shadow-lift)',
-          maxWidth: '540px',
-          width: '100%',
-          maxHeight: '90vh',
-          display: 'flex',
-          flexDirection: 'column',
-          border: '1px solid var(--line)',
-          overflow: 'hidden',
-        }}
+      <m.div
+        className="polaris-dialog-panel"
+        initial={shouldAnimate ? { opacity: 0, y: 10, scale: 0.98 } : false}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={shouldAnimate ? UI_SPRING : INSTANT_TRANSITION}
       >
-        <div
-          style={{
-            padding: 'var(--space-4) var(--space-6)',
-            borderBottom: '1px solid var(--line)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-          }}
-        >
-          <h2 id="dialog-title" style={{ fontSize: 'var(--font-h3-size)', margin: 0 }}>
+        <div className="polaris-dialog-header">
+          <h2 id={titleId} className="polaris-dialog-title">
             {title}
           </h2>
-          <Button variant="quiet" onClick={onClose} aria-label="Close dialog" style={{ minWidth: '44px', minHeight: '44px', padding: 0 }}>
+          <Button
+            variant="quiet"
+            onClick={onClose}
+            aria-label="Close dialog"
+            className="polaris-dialog-close"
+          >
             ✕
           </Button>
         </div>
 
-        <div
-          style={{
-            padding: 'var(--space-6)',
-            overflowY: 'auto',
-          }}
-        >
-          {children}
-        </div>
-      </div>
-    </div>
+        <div className="polaris-dialog-body">{children}</div>
+      </m.div>
+    </m.div>
   );
 };

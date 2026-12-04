@@ -1,0 +1,924 @@
+{
+  "id": "differential-equations",
+  "title": "Differential Equations",
+  "subjectId": "engineering-mathematics",
+  "relatedTopicIds": [
+    "eng-math-diff-equations-complex"
+  ],
+  "heroHeadline": "Recognise the equation form first and the solution method is already fixed.",
+  "lede": "First-order equations are separable, homogeneous, exact, linear or Bernoulli. Higher-order linear equations reduce to a polynomial in m, and Cauchy–Euler equations to an indicial polynomial.",
+  "mentalModel": "Every GATE differential-equation question is a template match. The form of the equation names the method, the roots of one polynomial name the shape of the complementary function, and the right-hand side names the particular integral. A resonance case appears when the right-hand side already solves the homogeneous equation.",
+  "specStrip": [
+    {
+      "label": "Key formula",
+      "content": "$\\mathrm{I.F.}=\\exp\\!\\Bigl(\\int(1-n)\\,P\\,dx\\Bigr)$"
+    },
+    {
+      "label": "Units and dimensions",
+      "content": "In $e^{\\alpha t}$ and cos βt the products αt and βt are dimensionless, so α and β are rates in 1/s when t is in seconds."
+    },
+    {
+      "label": "Typical GATE weight",
+      "content": "2–3 marks across EC and IN. Practice pattern: 1-mark MCQ on order, degree or an integrating factor, and 2-mark NAT on an initial value problem."
+    },
+    {
+      "label": "#1 common mistake",
+      "content": "Computing the integrating factor of a Bernoulli equation as $e^{\\int P\\,dx}$. The factor (1 − n) belongs inside the exponent."
+    }
+  ],
+  "sections": [
+    {
+      "id": "first",
+      "tocLabel": "First-order",
+      "heading": "First-order equations: match the form, then apply its method",
+      "blocks": [
+        {
+          "kind": "prose",
+          "content": "**Order and degree.** The order is that of the highest derivative. The degree is its exponent after clearing radicals and fractional powers of derivatives. If a derivative sits inside a transcendental function such as $\\sin(y')$, $e^{y''}$ or $\\ln(dy/dx)$, the equation is not polynomial in its derivatives and the degree is not defined."
+        },
+        {
+          "kind": "worked-prose",
+          "content": "$(y'')^{3}+\\sin(y')+y=x^{2}$ has order 2. Because $y'$ appears inside the sine, its degree is not defined."
+        },
+        {
+          "kind": "prose",
+          "content": "**Separable.** Separate and integrate. Before dividing by $h(y)$, check whether $h(y)=0$ is a constant solution of its own; division would lose it."
+        },
+        {
+          "kind": "equations",
+          "variant": "key",
+          "lines": [
+            "\\frac{dy}{dx}=g(x)\\,h(y)\\;\\Longrightarrow\\;\\int\\frac{dy}{h(y)}=\\int g(x)\\,dx+C"
+          ]
+        },
+        {
+          "kind": "prose",
+          "content": "**Homogeneous and linear-substitution forms.** Both reduce to a separable equation after one substitution."
+        },
+        {
+          "kind": "equations",
+          "variant": "standard",
+          "lines": [
+            "\\frac{dy}{dx}=f\\!\\Bigl(\\frac yx\\Bigr):\\quad y=vx,\\ \\ \\frac{dy}{dx}=v+x\\frac{dv}{dx}",
+            "\\frac{dy}{dx}=f(ax+by+c):\\quad v=ax+by+c,\\ \\ \\frac{dv}{dx}=a+b\\frac{dy}{dx}"
+          ]
+        },
+        {
+          "kind": "prose",
+          "content": "**Exact.** The equation $M\\,dx+N\\,dy=0$ is exact when $M_y=N_x$. Integrate $M$ in $x$ with $y$ held constant, then add the terms of $N$ that are free of $x$."
+        },
+        {
+          "kind": "equations",
+          "variant": "standard",
+          "lines": [
+            "\\int_{y\\text{ const}}M\\,dx+\\int\\bigl(\\text{terms of }N\\text{ free of }x\\bigr)\\,dy=C"
+          ]
+        },
+        {
+          "kind": "prose",
+          "content": "**Linear.** Multiplying by the integrating factor makes the left side a single derivative."
+        },
+        {
+          "kind": "equations",
+          "variant": "key",
+          "lines": [
+            "\\frac{dy}{dx}+P(x)\\,y=Q(x)",
+            "\\mathrm{I.F.}=e^{\\int P\\,dx},\\qquad y\\cdot\\mathrm{I.F.}=\\int Q\\cdot\\mathrm{I.F.}\\,dx+C"
+          ]
+        },
+        {
+          "kind": "worked-prose",
+          "content": "$x\\,y'+2y=4x^{2}$ with $y(1)=2$. Divide by $x$ to get the standard form $y'+\\frac2xy=4x$, so $\\mathrm{I.F.}=e^{2\\ln x}=x^{2}$:"
+        },
+        {
+          "kind": "equations",
+          "variant": "worked",
+          "lines": [
+            "x^{2}y=\\int4x^{3}\\,dx=x^{4}+C",
+            "y(1)=2\\Rightarrow C=1,\\qquad y=x^{2}+\\frac1{x^{2}}",
+            "y(2)=4+\\frac14=4.25"
+          ]
+        },
+        {
+          "kind": "prose",
+          "content": "**Bernoulli.** Divide by $y^{n}$ and set $v=y^{1-n}$. The result is linear in $v$, and its integrating factor can be written directly."
+        },
+        {
+          "kind": "equations",
+          "variant": "key",
+          "lines": [
+            "\\frac{dy}{dx}+P\\,y=Q\\,y^{n}\\quad(n\\ne0,1)",
+            "\\frac{dv}{dx}+(1-n)P\\,v=(1-n)Q",
+            "\\mathrm{I.F.}=\\exp\\!\\Bigl(\\int(1-n)P\\,dx\\Bigr)"
+          ]
+        },
+        {
+          "kind": "worked-prose",
+          "content": "$y'+\\frac2xy=x^{2}y^{3}$ has $P=2/x$ and $n=3$, so $1-n=-2$:"
+        },
+        {
+          "kind": "equations",
+          "variant": "worked",
+          "lines": [
+            "\\mathrm{I.F.}=\\exp\\!\\Bigl(\\int(-2)\\frac2x\\,dx\\Bigr)=e^{-4\\ln x}=x^{-4}"
+          ]
+        },
+        {
+          "kind": "prose",
+          "content": "**Orthogonal trajectories.** Eliminate the constant $C$ to get $F(x,y,y')=0$, replace $y'$ by $-1/y'$ and solve again. The second figure below shows the family $y=Cx$ and its trajectories."
+        },
+        {
+          "kind": "prose",
+          "content": "**Missing $x$.** For $y''=f(y,y')$, set $y'=p$, so $y''=p\\,\\frac{dp}{dy}$. The equation drops to first order in $p$ and $y$."
+        }
+      ]
+    },
+    {
+      "id": "higher",
+      "tocLabel": "Higher-order linear",
+      "heading": "Constant-coefficient equations: the roots set the shape, the right side sets the particular integral",
+      "blocks": [
+        {
+          "kind": "prose",
+          "content": "For $ay''+by'+cy=0$, the auxiliary equation $am^{2}+bm+c=0$ gives the complementary function from its roots; the first table below lists the three cases. The general solution of $f(D)\\,y=X$, with $D=d/dx$, is $y=y_c+y_p$ and $y_p=\\frac{1}{f(D)}X$."
+        },
+        {
+          "kind": "prose",
+          "content": "For complex roots, differentiating the exponential factor matters when an initial slope is given:"
+        },
+        {
+          "kind": "equations",
+          "variant": "key",
+          "lines": [
+            "y=e^{\\alpha t}(C_1\\cos\\beta t+C_2\\sin\\beta t)",
+            "y'(0)=\\alpha C_1+\\beta C_2"
+          ]
+        },
+        {
+          "kind": "worked-prose",
+          "content": "$y''+2y'+5y=0$, $y(0)=1$, $y'(0)=1$. The roots are $m=-1\\pm2j$:"
+        },
+        {
+          "kind": "equations",
+          "variant": "worked",
+          "lines": [
+            "y(0)=C_1=1",
+            "y'(0)=(-1)(1)+2C_2=1\\Rightarrow C_2=1",
+            "y\\!\\left(\\tfrac\\pi2\\right)=e^{-\\pi/2}(\\cos\\pi+\\sin\\pi)=-0.2079\\approx-0.21"
+          ]
+        },
+        {
+          "kind": "prose",
+          "content": "**Particular integral.** The second table lists the shortcut for each type of right-hand side. When the shortcut makes the denominator zero, the right-hand side is already part of the complementary function. Multiply by $x$ and differentiate the denominator."
+        },
+        {
+          "kind": "equations",
+          "variant": "key",
+          "lines": [
+            "f(a)=0:\\quad\\frac{e^{ax}}{f(D)}=x\\,\\frac{e^{ax}}{f'(a)}",
+            "f(-a^{2})=0:\\quad\\frac{\\sin ax}{f(D)}=x\\,\\frac{\\sin ax}{f'(D)}"
+          ]
+        },
+        {
+          "kind": "worked-prose",
+          "content": "$y''+4y=\\sin 2x$. Here $D^{2}\\to-4$ makes $D^{2}+4$ vanish, and $f'(D)=2D$:"
+        },
+        {
+          "kind": "equations",
+          "variant": "worked",
+          "lines": [
+            "\\mathrm{P.I.}=x\\cdot\\frac{1}{2D}\\sin2x=\\frac x2\\int\\sin2x\\,dx=-\\frac{x\\cos2x}{4}"
+          ]
+        },
+        {
+          "kind": "prose",
+          "content": "For a forced equation with initial conditions and a step or impulse input, the Laplace transform is the shortcut: use $\\mathcal L\\{\\dot y\\}=sY(s)-y(0)$, solve algebraically and invert by partial fractions."
+        }
+      ]
+    },
+    {
+      "id": "euler",
+      "tocLabel": "Cauchy–Euler and PDEs",
+      "heading": "Cauchy–Euler equations and the canonical PDEs",
+      "blocks": [
+        {
+          "kind": "prose",
+          "content": "When the power of $x$ matches the order of each derivative, substitute $y=x^{m}$. Then $x^{2}y''\\to m(m-1)$, $xy'\\to m$ and $y\\to1$, which gives the indicial equation. The solutions by root type are in the first table."
+        },
+        {
+          "kind": "equations",
+          "variant": "key",
+          "lines": [
+            "ax^{2}y''+bxy'+cy=0\\quad(x>0)",
+            "a\\,m(m-1)+b\\,m+c=0"
+          ]
+        },
+        {
+          "kind": "prose",
+          "content": "The alternative substitution $x=e^{z}$ turns $x\\frac{d}{dx}$ into $\\theta=\\frac d{dz}$ and $x^{2}\\frac{d^{2}}{dx^{2}}$ into $\\theta(\\theta-1)$. It gives a constant-coefficient equation in $z$, which is useful when the right-hand side is non-zero."
+        },
+        {
+          "kind": "worked-prose",
+          "content": "$x^{2}y''-3xy'+4y=0$, $y(1)=2$, $y'(1)=5$. The indicial equation $m^{2}-4m+4=0$ has the repeated root $m=2$, so $y=(C_1+C_2\\ln x)x^{2}$:"
+        },
+        {
+          "kind": "equations",
+          "variant": "worked",
+          "lines": [
+            "y(1)=C_1=2",
+            "y'(1)=C_2+2C_1=5\\Rightarrow C_2=1",
+            "y(e)=(2+1)e^{2}\\ \\Rightarrow\\ \\frac{y(e)}{e^{2}}=3"
+          ]
+        },
+        {
+          "kind": "prose",
+          "content": "**Canonical PDEs.** Each of the three second-order PDEs has a type that fixes its behaviour."
+        },
+        {
+          "kind": "equations",
+          "variant": "key",
+          "lines": [
+            "u_{tt}=c^{2}u_{xx}\\quad\\text{wave (hyperbolic)}",
+            "u_{t}=c^{2}u_{xx}\\quad\\text{heat (parabolic)}",
+            "u_{xx}+u_{yy}=0\\quad\\text{Laplace (elliptic), steady state }(u_t=0)"
+          ]
+        },
+        {
+          "kind": "prose",
+          "content": "**Exponential trial.** For a constant-coefficient PDE and $u=e^{\\xi x+\\eta y}$, replace $\\partial_x\\to\\xi$ and $\\partial_y\\to\\eta$, cancel the non-zero exponential and check the algebraic relation."
+        }
+      ]
+    }
+  ],
+  "diagramsHeading": "Visual intuition",
+  "diagramsTocLabel": "Diagrams",
+  "diagrams": [
+    {
+      "id": "e1",
+      "headline": "The initial slope is 1 only because the αC₁ term from differentiating $e^{-t}$ is kept.",
+      "title": "Damped oscillation with its initial tangent",
+      "desc": "Graph of y(t) = e^(−t)(cos 2t + sin 2t) for t from 0 to 3.2, between dashed envelopes plus and minus root two times e^(−t). It starts at 1 with a tangent of slope 1, peaks near 1.08, and crosses below zero at t = π/2 where y equals −0.208.",
+      "caption": "The solution oscillates between the dashed envelopes ±√2 $e^{-t}$ and passes below zero at t = π/2, where y = −0.208 = −$e^{-\\pi /2}$. Dropping the αC₁ = −1 term would give a slope of 2.",
+      "viewBox": "0 0 700 360",
+      "markers": [],
+      "elements": [
+        {
+          "tag": "line",
+          "x1": 90,
+          "y1": 40,
+          "x2": 90,
+          "y2": 300,
+          "className": "s-ax"
+        },
+        {
+          "tag": "line",
+          "x1": 90,
+          "y1": 300,
+          "x2": 640,
+          "y2": 300,
+          "className": "s-ax"
+        },
+        {
+          "tag": "line",
+          "x1": 90,
+          "y1": 180,
+          "x2": 640,
+          "y2": 180,
+          "className": "s-grid"
+        },
+        {
+          "tag": "path",
+          "d": "M90.0 66.9 L93.4 69.1 L96.8 71.3 L100.1 73.5 L103.5 75.6 L106.9 77.6 L110.3 79.7 L113.6 81.6 L117.0 83.6 L120.4 85.5 L123.8 87.4 L127.1 89.2 L130.5 91.0 L133.9 92.8 L137.3 94.5 L140.6 96.2 L144.0 97.8 L147.4 99.5 L150.8 101.1 L154.1 102.6 L157.5 104.2 L160.9 105.7 L164.3 107.1 L167.6 108.6 L171.0 110.0 L174.4 111.4 L177.8 112.7 L181.1 114.1 L184.5 115.4 L187.9 116.7 L191.3 117.9 L194.6 119.1 L198.0 120.3 L201.4 121.5 L204.8 122.7 L208.1 123.8 L211.5 124.9 L214.9 126.0 L218.3 127.1 L221.6 128.1 L225.0 129.2 L228.4 130.2 L231.8 131.2 L235.1 132.1 L238.5 133.1 L241.9 134.0 L245.3 134.9 L248.6 135.8 L252.0 136.7 L255.4 137.5 L258.8 138.4 L262.1 139.2 L265.5 140.0 L268.9 140.8 L272.3 141.6 L275.6 142.3 L279.0 143.1 L282.4 143.8 L285.8 144.5 L289.1 145.2 L292.5 145.9 L295.9 146.6 L299.3 147.3 L302.6 147.9 L306.0 148.5 L309.4 149.2 L312.8 149.8 L316.1 150.4 L319.5 151.0 L322.9 151.5 L326.3 152.1 L329.6 152.7 L333.0 153.2 L336.4 153.7 L339.8 154.2 L343.1 154.8 L346.5 155.3 L349.9 155.7 L353.3 156.2 L356.6 156.7 L360.0 157.2 L363.4 157.6 L366.8 158.1 L370.1 158.5 L373.5 158.9 L376.9 159.3 L380.3 159.7 L383.6 160.1 L387.0 160.5 L390.4 160.9 L393.8 161.3 L397.1 161.7 L400.5 162.0 L403.9 162.4 L407.3 162.7 L410.6 163.1 L414.0 163.4 L417.4 163.7 L420.8 164.1 L424.1 164.4 L427.5 164.7 L430.9 165.0 L434.3 165.3 L437.6 165.6 L441.0 165.9 L444.4 166.1 L447.8 166.4 L451.1 166.7 L454.5 167.0 L457.9 167.2 L461.3 167.5 L464.6 167.7 L468.0 168.0 L471.4 168.2 L474.8 168.4 L478.1 168.7 L481.5 168.9 L484.9 169.1 L488.3 169.3 L491.6 169.5 L495.0 169.7 L498.4 169.9 L501.8 170.1 L505.1 170.3 L508.5 170.5 L511.9 170.7 L515.3 170.9 L518.6 171.1 L522.0 171.3 L525.4 171.4 L528.8 171.6 L532.1 171.8 L535.5 171.9 L538.9 172.1 L542.3 172.2 L545.6 172.4 L549.0 172.5 L552.4 172.7 L555.8 172.8 L559.1 173.0 L562.5 173.1 L565.9 173.3 L569.3 173.4 L572.6 173.5 L576.0 173.6 L579.4 173.8 L582.8 173.9 L586.1 174.0 L589.5 174.1 L592.9 174.3 L596.3 174.4 L599.6 174.5 L603.0 174.6 L606.4 174.7 L609.8 174.8 L613.1 174.9 L616.5 175.0 L619.9 175.1 L623.3 175.2 L626.6 175.3 L630.0 175.4",
+          "className": "s-guide"
+        },
+        {
+          "tag": "path",
+          "d": "M90.0 293.1 L93.4 290.9 L96.8 288.7 L100.1 286.5 L103.5 284.4 L106.9 282.4 L110.3 280.3 L113.6 278.4 L117.0 276.4 L120.4 274.5 L123.8 272.6 L127.1 270.8 L130.5 269.0 L133.9 267.2 L137.3 265.5 L140.6 263.8 L144.0 262.2 L147.4 260.5 L150.8 258.9 L154.1 257.4 L157.5 255.8 L160.9 254.3 L164.3 252.9 L167.6 251.4 L171.0 250.0 L174.4 248.6 L177.8 247.3 L181.1 245.9 L184.5 244.6 L187.9 243.3 L191.3 242.1 L194.6 240.9 L198.0 239.7 L201.4 238.5 L204.8 237.3 L208.1 236.2 L211.5 235.1 L214.9 234.0 L218.3 232.9 L221.6 231.9 L225.0 230.8 L228.4 229.8 L231.8 228.8 L235.1 227.9 L238.5 226.9 L241.9 226.0 L245.3 225.1 L248.6 224.2 L252.0 223.3 L255.4 222.5 L258.8 221.6 L262.1 220.8 L265.5 220.0 L268.9 219.2 L272.3 218.4 L275.6 217.7 L279.0 216.9 L282.4 216.2 L285.8 215.5 L289.1 214.8 L292.5 214.1 L295.9 213.4 L299.3 212.7 L302.6 212.1 L306.0 211.5 L309.4 210.8 L312.8 210.2 L316.1 209.6 L319.5 209.0 L322.9 208.5 L326.3 207.9 L329.6 207.3 L333.0 206.8 L336.4 206.3 L339.8 205.8 L343.1 205.2 L346.5 204.7 L349.9 204.3 L353.3 203.8 L356.6 203.3 L360.0 202.8 L363.4 202.4 L366.8 201.9 L370.1 201.5 L373.5 201.1 L376.9 200.7 L380.3 200.3 L383.6 199.9 L387.0 199.5 L390.4 199.1 L393.8 198.7 L397.1 198.3 L400.5 198.0 L403.9 197.6 L407.3 197.3 L410.6 196.9 L414.0 196.6 L417.4 196.3 L420.8 195.9 L424.1 195.6 L427.5 195.3 L430.9 195.0 L434.3 194.7 L437.6 194.4 L441.0 194.1 L444.4 193.9 L447.8 193.6 L451.1 193.3 L454.5 193.0 L457.9 192.8 L461.3 192.5 L464.6 192.3 L468.0 192.0 L471.4 191.8 L474.8 191.6 L478.1 191.3 L481.5 191.1 L484.9 190.9 L488.3 190.7 L491.6 190.5 L495.0 190.3 L498.4 190.1 L501.8 189.9 L505.1 189.7 L508.5 189.5 L511.9 189.3 L515.3 189.1 L518.6 188.9 L522.0 188.7 L525.4 188.6 L528.8 188.4 L532.1 188.2 L535.5 188.1 L538.9 187.9 L542.3 187.8 L545.6 187.6 L549.0 187.5 L552.4 187.3 L555.8 187.2 L559.1 187.0 L562.5 186.9 L565.9 186.7 L569.3 186.6 L572.6 186.5 L576.0 186.4 L579.4 186.2 L582.8 186.1 L586.1 186.0 L589.5 185.9 L592.9 185.7 L596.3 185.6 L599.6 185.5 L603.0 185.4 L606.4 185.3 L609.8 185.2 L613.1 185.1 L616.5 185.0 L619.9 184.9 L623.3 184.8 L626.6 184.7 L630.0 184.6",
+          "className": "s-guide"
+        },
+        {
+          "tag": "line",
+          "x1": 90,
+          "y1": 100,
+          "x2": 174.4,
+          "y2": 60,
+          "className": "s-jump"
+        },
+        {
+          "tag": "path",
+          "d": "M90.0 100.0 L93.4 98.5 L96.8 97.2 L100.1 96.2 L103.5 95.3 L106.9 94.7 L110.3 94.2 L113.6 93.9 L117.0 93.8 L120.4 93.9 L123.8 94.2 L127.1 94.6 L130.5 95.1 L133.9 95.8 L137.3 96.7 L140.6 97.6 L144.0 98.7 L147.4 99.9 L150.8 101.2 L154.1 102.7 L157.5 104.2 L160.9 105.8 L164.3 107.5 L167.6 109.2 L171.0 111.1 L174.4 113.0 L177.8 114.9 L181.1 116.9 L184.5 119.0 L187.9 121.0 L191.3 123.2 L194.6 125.3 L198.0 127.5 L201.4 129.7 L204.8 131.9 L208.1 134.1 L211.5 136.3 L214.9 138.5 L218.3 140.7 L221.6 142.9 L225.0 145.1 L228.4 147.3 L231.8 149.4 L235.1 151.6 L238.5 153.7 L241.9 155.7 L245.3 157.7 L248.6 159.7 L252.0 161.7 L255.4 163.6 L258.8 165.5 L262.1 167.3 L265.5 169.1 L268.9 170.8 L272.3 172.5 L275.6 174.1 L279.0 175.7 L282.4 177.2 L285.8 178.7 L289.1 180.1 L292.5 181.5 L295.9 182.8 L299.3 184.0 L302.6 185.2 L306.0 186.4 L309.4 187.4 L312.8 188.5 L316.1 189.4 L319.5 190.3 L322.9 191.2 L326.3 192.0 L329.6 192.7 L333.0 193.4 L336.4 194.0 L339.8 194.6 L343.1 195.2 L346.5 195.6 L349.9 196.1 L353.3 196.4 L356.6 196.8 L360.0 197.1 L363.4 197.3 L366.8 197.5 L370.1 197.7 L373.5 197.8 L376.9 197.9 L380.3 197.9 L383.6 197.9 L387.0 197.9 L390.4 197.8 L393.8 197.7 L397.1 197.6 L400.5 197.4 L403.9 197.2 L407.3 197.0 L410.6 196.8 L414.0 196.5 L417.4 196.2 L420.8 195.9 L424.1 195.6 L427.5 195.3 L430.9 194.9 L434.3 194.5 L437.6 194.2 L441.0 193.8 L444.4 193.3 L447.8 192.9 L451.1 192.5 L454.5 192.1 L457.9 191.6 L461.3 191.2 L464.6 190.7 L468.0 190.2 L471.4 189.8 L474.8 189.3 L478.1 188.9 L481.5 188.4 L484.9 188.0 L488.3 187.5 L491.6 187.0 L495.0 186.6 L498.4 186.2 L501.8 185.7 L505.1 185.3 L508.5 184.9 L511.9 184.4 L515.3 184.0 L518.6 183.6 L522.0 183.2 L525.4 182.8 L528.8 182.5 L532.1 182.1 L535.5 181.7 L538.9 181.4 L542.3 181.1 L545.6 180.7 L549.0 180.4 L552.4 180.1 L555.8 179.8 L559.1 179.6 L562.5 179.3 L565.9 179.0 L569.3 178.8 L572.6 178.6 L576.0 178.4 L579.4 178.1 L582.8 178.0 L586.1 177.8 L589.5 177.6 L592.9 177.4 L596.3 177.3 L599.6 177.2 L603.0 177.0 L606.4 176.9 L609.8 176.8 L613.1 176.7 L616.5 176.6 L619.9 176.5 L623.3 176.5 L626.6 176.4 L630.0 176.4",
+          "className": "s-cob"
+        },
+        {
+          "tag": "circle",
+          "cx": 90,
+          "cy": 100,
+          "r": 5,
+          "className": "s-dot"
+        },
+        {
+          "tag": "circle",
+          "cx": 355.1,
+          "cy": 196.6,
+          "r": 5,
+          "className": "s-dot"
+        },
+        {
+          "tag": "line",
+          "x1": 90,
+          "y1": 300,
+          "x2": 90,
+          "y2": 306,
+          "className": "s-ax"
+        },
+        {
+          "tag": "text",
+          "x": 90,
+          "y": 322,
+          "runs": [
+            {
+              "text": "0"
+            }
+          ],
+          "textAnchor": "middle",
+          "className": "s-tm"
+        },
+        {
+          "tag": "line",
+          "x1": 258.8,
+          "y1": 300,
+          "x2": 258.8,
+          "y2": 306,
+          "className": "s-ax"
+        },
+        {
+          "tag": "text",
+          "x": 258.8,
+          "y": 322,
+          "runs": [
+            {
+              "text": "1"
+            }
+          ],
+          "textAnchor": "middle",
+          "className": "s-tm"
+        },
+        {
+          "tag": "line",
+          "x1": 427.5,
+          "y1": 300,
+          "x2": 427.5,
+          "y2": 306,
+          "className": "s-ax"
+        },
+        {
+          "tag": "text",
+          "x": 427.5,
+          "y": 322,
+          "runs": [
+            {
+              "text": "2"
+            }
+          ],
+          "textAnchor": "middle",
+          "className": "s-tm"
+        },
+        {
+          "tag": "line",
+          "x1": 596.3,
+          "y1": 300,
+          "x2": 596.3,
+          "y2": 306,
+          "className": "s-ax"
+        },
+        {
+          "tag": "text",
+          "x": 596.3,
+          "y": 322,
+          "runs": [
+            {
+              "text": "3"
+            }
+          ],
+          "textAnchor": "middle",
+          "className": "s-tm"
+        },
+        {
+          "tag": "line",
+          "x1": 84,
+          "y1": 100,
+          "x2": 90,
+          "y2": 100,
+          "className": "s-ax"
+        },
+        {
+          "tag": "text",
+          "x": 78,
+          "y": 104,
+          "runs": [
+            {
+              "text": "1"
+            }
+          ],
+          "textAnchor": "end",
+          "className": "s-tm"
+        },
+        {
+          "tag": "line",
+          "x1": 84,
+          "y1": 180,
+          "x2": 90,
+          "y2": 180,
+          "className": "s-ax"
+        },
+        {
+          "tag": "text",
+          "x": 78,
+          "y": 184,
+          "runs": [
+            {
+              "text": "0"
+            }
+          ],
+          "textAnchor": "end",
+          "className": "s-tm"
+        },
+        {
+          "tag": "line",
+          "x1": 84,
+          "y1": 260,
+          "x2": 90,
+          "y2": 260,
+          "className": "s-ax"
+        },
+        {
+          "tag": "text",
+          "x": 78,
+          "y": 264,
+          "runs": [
+            {
+              "text": "−1"
+            }
+          ],
+          "textAnchor": "end",
+          "className": "s-tm"
+        },
+        {
+          "tag": "text",
+          "x": 104,
+          "y": 44,
+          "runs": [
+            {
+              "text": "y(t) = e^(−t)(cos 2t + sin 2t)"
+            }
+          ],
+          "className": "s-tm"
+        },
+        {
+          "tag": "text",
+          "x": 650,
+          "y": 304,
+          "runs": [
+            {
+              "text": "t"
+            }
+          ],
+          "className": "s-tm"
+        },
+        {
+          "tag": "text",
+          "x": 330,
+          "y": 92,
+          "runs": [
+            {
+              "text": "tangent at t = 0 has slope 1"
+            }
+          ],
+          "className": "s-tb"
+        },
+        {
+          "tag": "text",
+          "x": 330,
+          "y": 112,
+          "runs": [
+            {
+              "text": "y′(0) = αC₁ + βC₂"
+            }
+          ],
+          "className": "s-tc"
+        },
+        {
+          "tag": "text",
+          "x": 330,
+          "y": 130,
+          "runs": [
+            {
+              "text": "= (−1)(1) + 2(1) = 1"
+            }
+          ],
+          "className": "s-tc"
+        },
+        {
+          "tag": "text",
+          "x": 364,
+          "y": 238,
+          "runs": [
+            {
+              "text": "y(π/2) = −0.208"
+            }
+          ],
+          "className": "s-tc"
+        },
+        {
+          "tag": "text",
+          "x": 470,
+          "y": 156,
+          "runs": [
+            {
+              "text": "envelope ±√2 e^(−t)"
+            }
+          ],
+          "className": "s-tm"
+        }
+      ]
+    },
+    {
+      "id": "e2",
+      "headline": "Lines through the origin and circles about the origin cross at right angles, so each family is the other’s orthogonal trajectory.",
+      "title": "Orthogonal trajectories of lines through the origin",
+      "desc": "Five lines through the origin, y = Cx, are crossed at right angles by three circles about the origin, x² + y² = C. Each family is the orthogonal trajectory of the other.",
+      "caption": "The slope y′ = y/x of the lines becomes −x/y for the trajectories. Separating gives y dy = −x dx, which integrates to x² + y² = C.",
+      "viewBox": "0 0 700 360",
+      "markers": [],
+      "elements": [
+        {
+          "tag": "circle",
+          "cx": 350,
+          "cy": 180,
+          "r": 60,
+          "className": "s-curve"
+        },
+        {
+          "tag": "circle",
+          "cx": 350,
+          "cy": 180,
+          "r": 110,
+          "className": "s-curve"
+        },
+        {
+          "tag": "circle",
+          "cx": 350,
+          "cy": 180,
+          "r": 160,
+          "className": "s-curve"
+        },
+        {
+          "tag": "line",
+          "x1": 190,
+          "y1": 180,
+          "x2": 510,
+          "y2": 180,
+          "className": "s-cob"
+        },
+        {
+          "tag": "line",
+          "x1": 212.8,
+          "y1": 262.3,
+          "x2": 487.2,
+          "y2": 97.7,
+          "className": "s-cob"
+        },
+        {
+          "tag": "line",
+          "x1": 212.8,
+          "y1": 97.7,
+          "x2": 487.2,
+          "y2": 262.3,
+          "className": "s-cob"
+        },
+        {
+          "tag": "line",
+          "x1": 268.9,
+          "y1": 317.9,
+          "x2": 431.1,
+          "y2": 42.1,
+          "className": "s-cob"
+        },
+        {
+          "tag": "line",
+          "x1": 268.9,
+          "y1": 42.1,
+          "x2": 431.1,
+          "y2": 317.9,
+          "className": "s-cob"
+        },
+        {
+          "tag": "circle",
+          "cx": 350,
+          "cy": 180,
+          "r": 4,
+          "className": "s-dot"
+        },
+        {
+          "tag": "text",
+          "x": 497.2,
+          "y": 101.7,
+          "runs": [
+            {
+              "text": "y = Cx"
+            }
+          ],
+          "className": "s-tc"
+        },
+        {
+          "tag": "text",
+          "x": 182,
+          "y": 184,
+          "runs": [
+            {
+              "text": "x² + y² = C"
+            }
+          ],
+          "textAnchor": "end",
+          "className": "s-tb"
+        },
+        {
+          "tag": "text",
+          "x": 24,
+          "y": 336,
+          "runs": [
+            {
+              "text": "y′ = y/x gives y = Cx"
+            }
+          ],
+          "className": "s-tm"
+        },
+        {
+          "tag": "text",
+          "x": 24,
+          "y": 354,
+          "runs": [
+            {
+              "text": "y′ = −x/y gives x² + y² = C"
+            }
+          ],
+          "className": "s-tm"
+        }
+      ]
+    }
+  ],
+  "tablesHeading": "Comparison tables",
+  "tablesTocLabel": "Tables",
+  "tablesLayout": "wide",
+  "tablesWideMinWidth": true,
+  "tables": [
+    {
+      "heading": "First-order forms and their methods",
+      "headers": [
+        "Form",
+        "Pattern",
+        "Method"
+      ],
+      "rows": [
+        {
+          "rowHeader": "Separable",
+          "cells": [
+            {
+              "content": "$\\frac{dy}{dx}=g(x)h(y)$"
+            },
+            {
+              "content": "separate and integrate; test $h(y)=0$ for singular solutions"
+            }
+          ]
+        },
+        {
+          "rowHeader": "Homogeneous",
+          "cells": [
+            {
+              "content": "$\\frac{dy}{dx}=f(y/x)$"
+            },
+            {
+              "content": "set $y=vx$, then separate"
+            }
+          ]
+        },
+        {
+          "rowHeader": "Linear substitution",
+          "cells": [
+            {
+              "content": "$\\frac{dy}{dx}=f(ax+by+c)$"
+            },
+            {
+              "content": "set $v=ax+by+c$, then separate"
+            }
+          ]
+        },
+        {
+          "rowHeader": "Exact",
+          "cells": [
+            {
+              "content": "$M\\,dx+N\\,dy=0,\\ M_y=N_x$"
+            },
+            {
+              "content": "integrate $M$ in $x$, add the terms of $N$ free of $x$"
+            }
+          ]
+        },
+        {
+          "rowHeader": "Linear",
+          "cells": [
+            {
+              "content": "$y'+Py=Q$"
+            },
+            {
+              "content": "$\\mathrm{I.F.}=e^{\\int P\\,dx}$"
+            }
+          ]
+        },
+        {
+          "rowHeader": "Bernoulli",
+          "cells": [
+            {
+              "content": "$y'+Py=Qy^{n}$"
+            },
+            {
+              "content": "$v=y^{1-n}$; $\\mathrm{I.F.}=e^{\\int(1-n)P\\,dx}$"
+            }
+          ]
+        },
+        {
+          "rowHeader": "Missing x (2nd order)",
+          "cells": [
+            {
+              "content": "$y''=f(y,y')$"
+            },
+            {
+              "content": "$y'=p,\\ y''=p\\,dp/dy$"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Solution by root type: constant coefficients and Cauchy–Euler",
+      "headers": [
+        "Roots",
+        "Constant coefficients (in x)",
+        "Cauchy–Euler (indicial roots)"
+      ],
+      "rows": [
+        {
+          "rowHeader": "Real, distinct",
+          "cells": [
+            {
+              "content": "$C_1e^{m_1x}+C_2e^{m_2x}$"
+            },
+            {
+              "content": "$C_1x^{m_1}+C_2x^{m_2}$"
+            }
+          ]
+        },
+        {
+          "rowHeader": "Real, repeated",
+          "cells": [
+            {
+              "content": "$(C_1+C_2x)e^{mx}$"
+            },
+            {
+              "content": "$(C_1+C_2\\ln x)\\,x^{m}$"
+            }
+          ]
+        },
+        {
+          "rowHeader": "Complex $\\alpha\\pm j\\beta$",
+          "cells": [
+            {
+              "content": "$e^{\\alpha x}(C_1\\cos\\beta x+C_2\\sin\\beta x)$"
+            },
+            {
+              "content": "$x^{\\alpha}\\bigl[C_1\\cos(\\beta\\ln x)+C_2\\sin(\\beta\\ln x)\\bigr]$"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Particular integral shortcuts",
+      "headers": [
+        "Right side X",
+        "Shortcut",
+        "When the shortcut fails"
+      ],
+      "rows": [
+        {
+          "rowHeader": "$e^{ax}$",
+          "cells": [
+            {
+              "content": "replace $D\\to a$: $\\frac{e^{ax}}{f(a)}$"
+            },
+            {
+              "content": "$f(a)=0$: use $x\\,\\frac{e^{ax}}{f'(a)}$, repeat if $f'(a)=0$"
+            }
+          ]
+        },
+        {
+          "rowHeader": "$\\sin ax$ or $\\cos ax$",
+          "cells": [
+            {
+              "content": "replace only $D^{2}\\to-a^{2}$; rationalise $p+qD$ if needed"
+            },
+            {
+              "content": "$f(-a^{2})=0$: use $x\\,\\frac{1}{f'(D)}X$"
+            }
+          ]
+        },
+        {
+          "rowHeader": "$x^{m}$",
+          "cells": [
+            {
+              "content": "factor out the lowest power of $D$, write $[1+\\phi(D)]^{-1}$ and expand to $D^{m}$"
+            },
+            {
+              "content": "not applicable"
+            }
+          ]
+        },
+        {
+          "rowHeader": "$e^{ax}V(x)$",
+          "cells": [
+            {
+              "content": "shift: $e^{ax}\\,\\frac{1}{f(D+a)}V(x)$"
+            },
+            {
+              "content": "apply the rule above to $V$ after shifting"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "trapsHeading": "GATE exam traps and edge cases",
+  "trapsTocLabel": "Exam traps",
+  "traps": [
+    {
+      "title": "Bernoulli needs the (1 − n) factor",
+      "body": "The integrating factor is exp(∫(1 − n)P dx), not $e^{\\int P\\,dx}$. For P = 2/x and n = 3 it is $x^{-4}$, not $x^2$."
+    },
+    {
+      "title": "The initial slope of a complex-root solution has two terms",
+      "body": "For y = $e^{\\alpha t}$(C₁ cos βt + C₂ sin βt), y′(0) = αC₁ + βC₂. Dropping αC₁ is the most common calculation error."
+    },
+    {
+      "title": "Check h(y) = 0 before separating",
+      "body": "Dividing by h(y) discards any constant solution where h vanishes. Test it first and add it back if it satisfies the equation."
+    },
+    {
+      "title": "Resonance means multiply by x, not divide by zero",
+      "body": "If f(a) = 0 for $e^{ax}$, or f(−a²) = 0 for sin ax, the right side is part of the complementary function. The particular integral gains a factor x and the denominator is differentiated."
+    },
+    {
+      "title": "Degree is undefined inside transcendental functions",
+      "body": "A derivative inside sin, cos, exponential or log makes the equation non-polynomial in its derivatives. The order is still defined, so (y″)³ + sin(y′) + y = x² has order 2 and no degree."
+    },
+    {
+      "title": "Standard form comes before the integrating factor",
+      "body": "x y′ + 2y = 4x² must be divided by x first. Reading P as 2 instead of 2/x gives the wrong factor."
+    },
+    {
+      "title": "Use only D² → −a² for sine and cosine terms",
+      "body": "Leave single D untouched and rationalise if a factor such as p + qD remains. Replacing D by −a² or by a is wrong."
+    },
+    {
+      "title": "Cauchy–Euler needs x > 0 and uses ln x",
+      "body": "A repeated indicial root gives (C₁ + C₂ ln x)$x^m$. The derivative of the logarithmic term adds C₂x when applying y′(1)."
+    }
+  ],
+  "recallHeading": "Active-recall quick check",
+  "recallTocLabel": "Quick check",
+  "recallItems": [
+    {
+      "number": 1,
+      "question": "State the order and degree of (y‴)² + (y′)⁴ = x.",
+      "answer": "order 3, degree 2",
+      "working": "highest derivative y‴ has power 2"
+    },
+    {
+      "number": 2,
+      "question": "Solve y′ + y = $e^{-x}$ with y(0) = 0 and find y(1).",
+      "answer": "0.37",
+      "working": "y = x $e^{-x}$, so y(1) = $e^{-1}$"
+    },
+    {
+      "number": 3,
+      "question": "Find the particular integral of y″ − 4y = $e^{2x}$.",
+      "answer": "x $e^{2x}$ / 4",
+      "working": "f(2) = 0 and f′(D) = 2D, so divide by 4"
+    },
+    {
+      "number": 4,
+      "question": "Find the indicial roots of x²y″ + xy′ − y = 0.",
+      "answer": "m = 1 and m = −1",
+      "working": "m(m − 1) + m − 1 = m² − 1"
+    }
+  ]
+}

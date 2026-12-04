@@ -45,6 +45,29 @@ describe('Feature Views Integration', () => {
       expect(screen.getByText(/Target Date Settings/i)).toBeInTheDocument();
       expect(screen.getByLabelText(/Official Window Start Date/i)).toBeInTheDocument();
     });
+
+    it('validates #target-date inline with FieldError and clears error on valid date', () => {
+      render(
+        <BrowserRouter>
+          <CountdownView />
+        </BrowserRouter>
+      );
+
+      fireEvent.click(screen.getByRole('button', { name: /Edit Target Date/i }));
+      const targetInput = screen.getByLabelText(/Official Window Start Date/i) as HTMLInputElement;
+      fireEvent.change(targetInput, { target: { value: '' } });
+      fireEvent.click(screen.getByRole('button', { name: /Save Target/i }));
+
+      expect(targetInput).toHaveAttribute('aria-invalid', 'true');
+      const errId = targetInput.getAttribute('aria-describedby');
+      expect(errId).toBeTruthy();
+      expect(document.getElementById(errId!)).toHaveTextContent(/Official window start date is required/i);
+
+      fireEvent.change(targetInput, { target: { value: '2027-02-06' } });
+      expect(targetInput).not.toHaveAttribute('aria-invalid', 'true');
+      fireEvent.click(screen.getByRole('button', { name: /Save Target/i }));
+      expect(screen.queryByLabelText(/Official Window Start Date/i)).toBeNull();
+    });
   });
 
   describe('SkillsView', () => {
@@ -62,6 +85,48 @@ describe('Feature Views Integration', () => {
       // Check level badges (all level 1)
       const levelBadges = screen.getAllByText(/Lvl 1/i);
       expect(levelBadges.length).toBe(6);
+    });
+
+    it('formats recent activity kinds in sentence case', () => {
+      storageAdapter.appendEvent({
+        id: 'ev-sc-1',
+        kind: 'study_day',
+        at: '2026-11-28T10:00:00.000Z',
+        payload: {},
+      });
+      storageAdapter.appendEvent({
+        id: 'ev-sc-2',
+        kind: 'run_finished',
+        at: '2026-11-28T10:05:00.000Z',
+        payload: { outcome: 'beat' },
+      });
+      storageAdapter.appendEvent({
+        id: 'ev-sc-3',
+        kind: 'run_started',
+        at: '2026-11-28T10:10:00.000Z',
+        payload: {},
+      });
+      storageAdapter.appendEvent({
+        id: 'ev-sc-4',
+        kind: 'question_answered',
+        at: '2026-11-28T10:15:00.000Z',
+        payload: { correct: true },
+      });
+      storageAdapter.appendEvent({
+        id: 'ev-sc-5',
+        kind: 'mistake_retried',
+        at: '2026-11-28T10:20:00.000Z',
+        payload: {},
+      });
+
+      render(<SkillsView />);
+
+      expect(screen.getByText('Study day')).toBeInTheDocument();
+      expect(screen.getByText('Run finished')).toBeInTheDocument();
+      expect(screen.getByText('Run started')).toBeInTheDocument();
+      expect(screen.getByText('Question answered')).toBeInTheDocument();
+      expect(screen.getByText('Mistake retried')).toBeInTheDocument();
+      expect(screen.queryByText('STUDY DAY')).toBeNull();
     });
   });
 
@@ -181,6 +246,74 @@ describe('Feature Views Integration', () => {
 
       expect(screen.getByText(/Resumed active timer/i)).toBeInTheDocument();
       expect(screen.getByText(/100% reload-safe/i)).toBeInTheDocument();
+    });
+
+    it('does not open Mission Test Passed dialog when study steps are unchecked even with passing score', () => {
+      storageAdapter.updateProgress('networks-kcl-kvl-theorems', { status: 'in-progress' });
+      storageAdapter.startRun({
+        id: 'run-mission-unchecked',
+        kind: 'mission',
+        topicId: 'networks-kcl-kvl-theorems',
+        startedAt: new Date().toISOString(),
+        deadlineAt: new Date(Date.now() + 60 * 60_000).toISOString(),
+        limitMinutes: 60,
+        awayMs: 0,
+        studyChecklist: {},
+      });
+
+      render(<FocusView />);
+
+      // Default score is 75 (>= passPercent), leave all checkboxes unchecked
+      const finishBtn = screen.getByRole('button', { name: /Finish and Score Session/i });
+      fireEvent.click(finishBtn);
+
+      expect(screen.queryByRole('dialog', { name: /Mission Test Passed!/i })).toBeNull();
+      expect(storageAdapter.getRuns()[0]?.credit).toBe('none');
+      expect(storageAdapter.getProgress('networks-kcl-kvl-theorems')?.status).toBe('in-progress');
+    });
+
+    it('validates #task-minutes and #test-score-input inline with FieldError', () => {
+      const { unmount } = render(<FocusView />);
+
+      const minutesInput = screen.getByLabelText(/Target Time Limit \(Minutes\)/i) as HTMLInputElement;
+      fireEvent.change(minutesInput, { target: { value: '2' } });
+      fireEvent.click(screen.getByRole('button', { name: /Start Focus Session/i }));
+
+      expect(minutesInput).toHaveAttribute('aria-invalid', 'true');
+      const minErrId = minutesInput.getAttribute('aria-describedby');
+      expect(minErrId).toBeTruthy();
+      expect(document.getElementById(minErrId!)).toHaveTextContent(/5 and 240/i);
+      expect(storageAdapter.getActiveRun()).toBeNull();
+
+      fireEvent.change(minutesInput, { target: { value: '30' } });
+      expect(minutesInput).not.toHaveAttribute('aria-invalid', 'true');
+      unmount();
+
+      // Now test #test-score-input during an active mission run
+      storageAdapter.startRun({
+        id: 'run-mission-score-val',
+        kind: 'mission',
+        topicId: 'networks-kcl-kvl-theorems',
+        startedAt: new Date().toISOString(),
+        deadlineAt: new Date(Date.now() + 60 * 60_000).toISOString(),
+        limitMinutes: 60,
+        awayMs: 0,
+        studyChecklist: {},
+      });
+
+      render(<FocusView />);
+      const scoreInput = screen.getByLabelText(/Short Test Score Percent/i) as HTMLInputElement;
+      fireEvent.change(scoreInput, { target: { value: '150' } });
+      fireEvent.click(screen.getByRole('button', { name: /Finish and Score Session/i }));
+
+      expect(scoreInput).toHaveAttribute('aria-invalid', 'true');
+      const scoreErrId = scoreInput.getAttribute('aria-describedby');
+      expect(scoreErrId).toBeTruthy();
+      expect(document.getElementById(scoreErrId!)).toHaveTextContent(/0 and 100/i);
+      expect(storageAdapter.getActiveRun()).not.toBeNull();
+
+      fireEvent.change(scoreInput, { target: { value: '80' } });
+      expect(scoreInput).not.toHaveAttribute('aria-invalid', 'true');
     });
   });
 

@@ -1,5 +1,12 @@
 import type { AttemptScore, Question } from './types';
 
+export function hasResponse(response: string | number | string[] | null | undefined): boolean {
+  if (Array.isArray(response)) {
+    return response.length > 0;
+  }
+  return response !== undefined && response !== null && response !== '';
+}
+
 function arraysEqual(a: string[], b: string[]): boolean {
   if (a.length !== b.length) return false;
   const sortedA = [...a].sort();
@@ -65,13 +72,7 @@ export function scoreAttempt(
     scoredCount++;
     maxScoredMarks += question.marks.correct;
 
-    const isUnanswered =
-      userResp === undefined ||
-      userResp === null ||
-      userResp === '' ||
-      (Array.isArray(userResp) && userResp.length === 0);
-
-    if (isUnanswered) {
+    if (!hasResponse(userResp)) {
       unansweredCount++;
       return {
         questionId: question.id,

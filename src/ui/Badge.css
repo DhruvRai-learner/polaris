@@ -1,0 +1,79 @@
+.polaris-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  font-size: var(--font-label-size);
+  line-height: var(--font-label-line);
+  font-weight: 500;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.polaris-badge-draft {
+  background-color: var(--surface);
+  color: var(--review-text);
+  border-color: var(--review);
+}
+
+.polaris-badge-verified {
+  background-color: var(--sage);
+  color: var(--correct-text);
+  border-color: var(--correct);
+}
+
+.polaris-badge-source-key {
+  background-color: var(--surface);
+  color: var(--muted);
+  border-color: var(--line);
+}
+
+.polaris-badge-needs-review {
+  background-color: var(--surface);
+  color: var(--review-text);
+  border-color: var(--review);
+}
+
+.polaris-badge-none {
+  background-color: var(--surface);
+  color: var(--wrong-text);
+  border-color: var(--wrong);
+}
+
+.polaris-badge-gold {
+  background-color: var(--surface);
+  color: var(--gold-text);
+  border-color: var(--gold);
+}
+
+.polaris-badge-status,
+.polaris-badge-default {
+  background-color: var(--sage);
+  color: var(--ink);
+  border-color: var(--line);
+}
+
+.polaris-badge-permanent {
+  background-color: var(--sage);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.polaris-badge-literature {
+  background-color: var(--surface);
+  color: var(--ink);
+  border-color: var(--border-interactive);
+}
+
+.polaris-badge-mistake-trap {
+  background-color: var(--surface);
+  color: var(--wrong-text);
+  border-color: var(--wrong);
+}
+
+.polaris-badge-rapid-revision {
+  background-color: var(--surface);
+  color: var(--gold-text);
+  border-color: var(--gold);
+}

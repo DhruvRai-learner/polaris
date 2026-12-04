@@ -1,0 +1,59 @@
+.polaris-callout {
+  background-color: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+}
+
+.polaris-callout--feynman,
+.polaris-callout--summary {
+  border-left-color: var(--accent);
+}
+
+.polaris-callout--trap {
+  border-left-color: var(--wrong);
+}
+
+.polaris-callout--soi {
+  border-left-color: var(--gold);
+}
+
+.polaris-callout-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.polaris-callout-title {
+  font-family: var(--font-heading);
+  font-size: var(--font-small-size);
+  line-height: var(--font-small-line);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.polaris-callout--trap .polaris-callout-title {
+  color: var(--wrong-text);
+}
+
+.polaris-callout--soi .polaris-callout-title {
+  color: var(--gold-text);
+}
+
+.polaris-callout-badge {
+  display: inline-flex;
+  align-items: center;
+}
+
+.polaris-callout-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  font-size: var(--font-small-size);
+  line-height: var(--font-small-line);
+  color: var(--ink);
+}

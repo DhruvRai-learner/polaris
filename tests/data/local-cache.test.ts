@@ -2,8 +2,11 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import {
   USER_CACHE_KEYS,
   DEVICE_CACHE_KEYS,
+  DEVICE_LAYOUT_KEY,
   clearUserLocalCaches,
+  getStoredDeviceLayout,
   getStoredDeviceTheme,
+  setStoredDeviceLayout,
   setStoredDeviceTheme,
 } from '@/data/firestore/local-cache';
 import { storageAdapter } from '@/data/firestore/storage-adapter';
@@ -100,5 +103,30 @@ describe('Local Cache Isolation (R1)', () => {
     expect(profileData.displayName).toBe('Test Aspirant');
     expect(localStorage.getItem('polaris.theme.v1')).toBe('dark');
     expect(localStorage.getItem('polaris.targets.v1')).not.toBeNull();
+  });
+
+  it('getStoredDeviceLayout and setStoredDeviceLayout persist polaris.layout.v1 outside DEVICE_CACHE_KEYS and survive clearUserLocalCaches', () => {
+    expect(DEVICE_LAYOUT_KEY).toBe('polaris.layout.v1');
+    expect(getStoredDeviceLayout()).toBeNull();
+
+    localStorage.setItem(DEVICE_LAYOUT_KEY, 'invalid-layout');
+    expect(getStoredDeviceLayout()).toBeNull();
+
+    setStoredDeviceLayout('card');
+    expect(localStorage.getItem(DEVICE_LAYOUT_KEY)).toBe('card');
+    expect(getStoredDeviceLayout()).toBe('card');
+
+    for (const key of USER_CACHE_KEYS) {
+      localStorage.setItem(key, JSON.stringify({ key }));
+    }
+    setStoredDeviceTheme('carbon-obsidian');
+
+    clearUserLocalCaches();
+    expect(getStoredDeviceLayout()).toBe('card');
+    expect(getStoredDeviceTheme()).toBe('carbon-obsidian');
+
+    storageAdapter.deleteAccountData();
+    expect(getStoredDeviceLayout()).toBe('card');
+    expect(getStoredDeviceTheme()).toBe('carbon-obsidian');
   });
 });

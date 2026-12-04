@@ -1,14 +1,24 @@
 import type {
   BlunderErrorType,
+  ExamTracksCatalog,
   FormulaStatus,
   PolarisExportData,
+  PolarisV2BackupData,
   SkillEvent,
   SprintStatus,
   SprintTier,
   TestSeriesCategory,
   TestSeriesProvider,
   TestSeriesStatus,
+  TrackStudyEvent,
 } from './types';
+import {
+  isValidExamTrackId,
+  toTrackId,
+  topicStatusToSharedState,
+} from './exam-tracks';
+import { isValidNoteTier } from './smart-notes';
+import { PolarisV2BackupSchema } from '../data/content/schemas';
 
 export const CURRENT_SCHEMA_VERSION = 1;
 export const MAX_BACKUP_BYTES = 5 * 1024 * 1024;
@@ -229,26 +239,187 @@ function validateCustomBlundersArray(items: unknown[]): string | null {
     ) {
       return `Invalid customBlunders[${i}] metadata.`;
     }
+    if (item['noteTier'] !== undefined && !isValidNoteTier(item['noteTier'])) {
+      return `Invalid customBlunders[${i}].noteTier.`;
+    }
+    if (item['fixHeuristic'] !== undefined && typeof item['fixHeuristic'] !== 'string') {
+      return `Invalid customBlunders[${i}].fixHeuristic.`;
+    }
+    if (item['rederivationPrompt'] !== undefined && typeof item['rederivationPrompt'] !== 'string') {
+      return `Invalid customBlunders[${i}].rederivationPrompt.`;
+    }
   }
   return null;
 }
 
-export interface BackupValidationResult {
-  ok: true;
-  bundle: PolarisExportData;
-  summary: {
-    targets: number;
-    topics: number;
-    mocks: number;
-    attempts: number;
-    runs: number;
-    events: number;
-  };
+function validateTopicProgressMap(rawMap: Record<string, unknown>): string | null {
+  for (const [key, entry] of Object.entries(rawMap)) {
+    if (!isPlainObject(entry)) {
+      return `Invalid topicProgress["${key}"]: expected object.`;
+    }
+    if (entry['noteTier'] !== undefined && !isValidNoteTier(entry['noteTier'])) {
+      return `Invalid topicProgress["${key}"].noteTier.`;
+    }
+    for (const field of ['coreClaim', 'feynmanNote', 'boundaryConditions', 'connectedConcepts'] as const) {
+      if (entry[field] !== undefined && typeof entry[field] !== 'string') {
+        return `Invalid topicProgress["${key}"].${field}.`;
+      }
+    }
+    if (entry['recallPrompts'] !== undefined) {
+      if (!Array.isArray(entry['recallPrompts'])) {
+        return `Invalid topicProgress["${key}"].recallPrompts.`;
+      }
+      for (let i = 0; i < entry['recallPrompts'].length; i++) {
+        const rp = entry['recallPrompts'][i];
+        if (
+          !isPlainObject(rp) ||
+          typeof rp['prompt'] !== 'string' ||
+          rp['prompt'].trim().length === 0 ||
+          typeof rp['answer'] !== 'string' ||
+          rp['answer'].trim().length === 0
+        ) {
+          return `Invalid topicProgress["${key}"].recallPrompts[${i}].`;
+        }
+      }
+    }
+  }
+  return null;
 }
+
+export interface BackupValidationSummary {
+  targets: number;
+  topics: number;
+  mocks: number;
+  attempts: number;
+  runs: number;
+  events: number;
+  trackEvents?: number;
+  habits?: number;
+}
+
+export interface BackupValidationV1Result {
+  ok: true;
+  schemaVersion: 1;
+  bundle: PolarisExportData;
+  summary: BackupValidationSummary;
+}
+
+export interface BackupValidationV2Result {
+  ok: true;
+  schemaVersion: 2;
+  v2Bundle: PolarisV2BackupData;
+  summary: BackupValidationSummary;
+}
+
+export type BackupValidationResult = BackupValidationV1Result | BackupValidationV2Result;
 
 export interface BackupValidationError {
   ok: false;
   error: string;
+}
+
+export function hashDeterministicKey(input: string): string {
+  // Dual 32-bit FNV-1a hash producing a fixed 16-hex deterministic suffix without async crypto.
+  let h1 = 0x811c9dc5;
+  let h2 = 0x9e3779b9;
+  for (let i = 0; i < input.length; i++) {
+    const code = input.charCodeAt(i);
+    h1 ^= code;
+    h1 = Math.imul(h1, 0x01000193);
+    h2 ^= code + (i & 0xff);
+    h2 = Math.imul(h2, 0x85ebca6b);
+  }
+  return (h1 >>> 0).toString(16).padStart(8, '0') + (h2 >>> 0).toString(16).padStart(8, '0');
+}
+
+export function mergeTrackEventsById(
+  existing: readonly TrackStudyEvent[],
+  incoming: readonly TrackStudyEvent[],
+): TrackStudyEvent[] {
+  const seen = new Set(existing.map((ev) => ev.id));
+  const merged = [...existing];
+  for (const item of incoming) {
+    if (!seen.has(item.id)) {
+      seen.add(item.id);
+      merged.push(item);
+    }
+  }
+  return merged;
+}
+
+/**
+ * Extracts deterministic archive events ("Original records from earlier Polaris versions")
+ * and baseline 7-track projections from an imported schemaVersion 1 backup when trackEvents are absent.
+ */
+export function convertV1ToTrackEvents(
+  v1: PolarisExportData,
+  catalog: ExamTracksCatalog,
+): TrackStudyEvent[] {
+  const out: TrackStudyEvent[] = [];
+  const baseAt = '1970-01-01T00:00:00.000Z';
+  const push = (key: string, change: TrackStudyEvent['change'], at = baseAt) => {
+    out.push({
+      id: `v1-${hashDeterministicKey(key)}`,
+      at,
+      change,
+    });
+  };
+
+  for (const examId of v1.profile?.activeExamIds ?? []) {
+    const trackId = toTrackId(examId);
+    if (trackId) {
+      push(`selected/${trackId}`, { kind: 'select', exam: trackId, active: true });
+    }
+  }
+
+  for (const [gateId, prog] of Object.entries(v1.topicProgress ?? {})) {
+    if (!isPlainObject(prog)) continue;
+    const mapped = catalog.gateTopicCrosswalk[gateId];
+    if (mapped) {
+      if (prog.status) {
+        push(`study/${gateId}`, {
+          kind: 'study',
+          topic: mapped,
+          state: topicStatusToSharedState(prog.status),
+        });
+      }
+      if ((prog.externalPyqAttempted ?? 0) > 0 || (prog.externalPyqCorrect ?? 0) > 0) {
+        push(`outside/${gateId}`, {
+          kind: 'practice',
+          type: 'Questions',
+          exam: 'gate-ec',
+          stage: '',
+          topic: mapped,
+          label: `Outside practice · ${gateId.replace(/[-_]/g, ' ')}`,
+          date: typeof prog.updatedAt === 'string' ? prog.updatedAt.slice(0, 10) : '',
+          count: prog.externalPyqAttempted ?? 0,
+          correct: prog.externalPyqCorrect ?? 0,
+        });
+      }
+    }
+  }
+
+  for (const [field, value] of Object.entries(v1 as unknown as Record<string, unknown>)) {
+    if (value === undefined || ['schemaVersion', 'exportedAt', 'lastExportedAt', 'trackEvents'].includes(field)) {
+      continue;
+    }
+    const serialized = JSON.stringify(value);
+    if (!serialized || serialized === '[]' || serialized === '{}') continue;
+    const fieldKey = `${field} / ${hashDeterministicKey(serialized).slice(0, 12)}`;
+    const chunkSize = 40000;
+    for (let offset = 0; offset < serialized.length; offset += chunkSize) {
+      const part = Math.floor(offset / chunkSize);
+      if (part > 512) break;
+      push(`legacy/${fieldKey}/${part}`, {
+        kind: 'legacy',
+        field: fieldKey,
+        part,
+        value: serialized.slice(offset, offset + chunkSize),
+      });
+    }
+  }
+
+  return out;
 }
 
 export function validateBackupJson(
@@ -261,17 +432,56 @@ export function validateBackupJson(
   try {
     parsed = JSON.parse(rawText);
   } catch {
-    return { ok: false, error: 'File is not valid JSON. Existing data was not changed.' };
+    return { ok: false, error: 'Malformed JSON: File is not valid JSON. Existing data was not changed.' };
   }
 
   if (!isPlainObject(parsed)) {
     return { ok: false, error: 'Backup root must be a JSON object.' };
   }
   const obj = parsed;
+
+  if (obj['schemaVersion'] === 2) {
+    const v2 = PolarisV2BackupSchema.safeParse(obj);
+    if (!v2.success) {
+      const issue = v2.error.issues[0];
+      return {
+        ok: false,
+        error: `Unsupported or invalid backup schema version 2 (${issue?.path.join('.') || 'root'} ${issue?.message ?? 'validation failed'}).`,
+      };
+    }
+    const studyTopicIds = new Set<string>();
+    const habitIds = new Set<string>();
+    let practiceCount = 0;
+    for (const ev of v2.data.events) {
+      if (ev.change.kind === 'study') {
+        studyTopicIds.add(ev.change.topic);
+      } else if (ev.change.kind === 'practice') {
+        practiceCount += 1;
+      } else if (ev.change.kind === 'habitCreate') {
+        habitIds.add(ev.change.habitId);
+      }
+    }
+    return {
+      ok: true,
+      schemaVersion: 2,
+      v2Bundle: v2.data,
+      summary: {
+        targets: 0,
+        topics: studyTopicIds.size,
+        mocks: practiceCount,
+        attempts: 0,
+        runs: 0,
+        events: v2.data.events.length,
+        trackEvents: v2.data.events.length,
+        ...(habitIds.size > 0 ? { habits: habitIds.size } : {}),
+      },
+    };
+  }
+
   if (obj['schemaVersion'] !== CURRENT_SCHEMA_VERSION) {
     return {
       ok: false,
-      error: `Unsupported schemaVersion (${String(obj['schemaVersion'])}). Expected ${CURRENT_SCHEMA_VERSION}.`,
+      error: `Unsupported or invalid backup schema version (${String(obj['schemaVersion'])}). Expected ${CURRENT_SCHEMA_VERSION} or 2.`,
     };
   }
   if (
@@ -284,7 +494,9 @@ export function validateBackupJson(
     (obj['sprintTopics'] !== undefined && !Array.isArray(obj['sprintTopics'])) ||
     (obj['testSeries'] !== undefined && !Array.isArray(obj['testSeries'])) ||
     (obj['customBlunders'] !== undefined && !Array.isArray(obj['customBlunders'])) ||
-    (obj['resolvedBlunderIds'] !== undefined && !Array.isArray(obj['resolvedBlunderIds']))
+    (obj['resolvedBlunderIds'] !== undefined && !Array.isArray(obj['resolvedBlunderIds'])) ||
+    (obj['selectedTrackIds'] !== undefined && !Array.isArray(obj['selectedTrackIds'])) ||
+    (obj['trackEvents'] !== undefined && !Array.isArray(obj['trackEvents']))
   ) {
     return {
       ok: false,
@@ -292,6 +504,30 @@ export function validateBackupJson(
     };
   }
 
+  if (Array.isArray(obj['selectedTrackIds'])) {
+    for (let i = 0; i < obj['selectedTrackIds'].length; i++) {
+      if (!isValidExamTrackId(obj['selectedTrackIds'][i])) {
+        return {
+          ok: false,
+          error: `Invalid selectedTrackIds[${i}]: expected known exam track id.`,
+        };
+      }
+    }
+  }
+  if (Array.isArray(obj['trackEvents'])) {
+    const evCheck = PolarisV2BackupSchema.shape.events.safeParse(obj['trackEvents']);
+    if (!evCheck.success) {
+      return {
+        ok: false,
+        error: `Invalid trackEvents: ${evCheck.error.issues[0]?.message ?? 'invalid entry'}.`,
+      };
+    }
+  }
+
+  if (isPlainObject(obj['topicProgress'])) {
+    const err = validateTopicProgressMap(obj['topicProgress']);
+    if (err) return { ok: false, error: err };
+  }
   if (Array.isArray(obj['sprintTopics'])) {
     const err = validateSprintTopicsArray(obj['sprintTopics']);
     if (err) return { ok: false, error: err };
@@ -316,8 +552,15 @@ export function validateBackupJson(
   }
 
   const bundle = parsed as unknown as PolarisExportData;
+  const v1HabitIds = new Set<string>();
+  for (const ev of bundle.trackEvents ?? []) {
+    if (ev.change.kind === 'habitCreate') {
+      v1HabitIds.add(ev.change.habitId);
+    }
+  }
   return {
     ok: true,
+    schemaVersion: 1,
     bundle,
     summary: {
       targets: Object.keys(bundle.targets || {}).length,
@@ -326,6 +569,10 @@ export function validateBackupJson(
       attempts: (bundle.attempts || []).length,
       runs: (bundle.runs || []).length,
       events: (bundle.events || []).length,
+      ...(Array.isArray(bundle.trackEvents)
+        ? { trackEvents: bundle.trackEvents.length }
+        : {}),
+      ...(v1HabitIds.size > 0 ? { habits: v1HabitIds.size } : {}),
     },
   };
 }

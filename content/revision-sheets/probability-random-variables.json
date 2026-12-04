@@ -1,0 +1,1210 @@
+{
+  "id": "probability-random-variables",
+  "title": "Probability & Random Variables",
+  "subjectId": "engineering-mathematics",
+  "relatedTopicIds": [
+    "eng-math-probability-statistics"
+  ],
+  "heroHeadline": "Multiply down the tree, add across it, divide to reverse it.",
+  "lede": "A random variable then attaches a number to each leaf of that tree, and the CDF, the mean and the variance are the three ways GATE asks you to read the result.",
+  "mentalModel": "Probability is bookkeeping on a tree. Multiplying along a branch prices a joint outcome, adding the branches that end in the same observation gives its total, and dividing one joint by that total reverses the direction of conditioning.",
+  "specStrip": [
+    {
+      "label": "Key formula",
+      "content": "$P(B_k \\mid A) = P(B_k) \\cdot P(A \\mid B_k) / P(A)$"
+    },
+    {
+      "label": "Units and dimensions",
+      "content": "P is dimensionless in [0, 1]. E[X] and σ carry the units of X, Var(X) and E[X²] carry units², and a PDF carries 1/units."
+    },
+    {
+      "label": "Typical GATE weight",
+      "content": "About 3–4 marks in Engineering Maths. Bayes is a frequent 2-mark NAT; moments and CDF reading appear as 1-mark NAT or MCQ."
+    },
+    {
+      "label": "#1 common mistake",
+      "content": "Calling disjoint events independent. With P(A) > 0 and P(B) > 0, disjoint forces P(A ∩ B) = 0, which differs from P(A)·P(B)."
+    }
+  ],
+  "sections": [
+    {
+      "id": "conditioning",
+      "tocLabel": "Conditioning and Bayes",
+      "heading": "Conditioning shrinks the sample space; Bayes swaps what you condition on",
+      "blocks": [
+        {
+          "kind": "prose",
+          "content": "Conditioning on B restricts the sample space to B and rescales by P(B) so the new total is 1. The definition says only that, and every rule below follows from it."
+        },
+        {
+          "kind": "equations",
+          "variant": "standard",
+          "lines": [
+            "P(A\\mid B)=\\dfrac{P(A\\cap B)}{P(B)},\\quad P(B)>0",
+            "P(A\\cap B)=P(B)\\,P(A\\mid B)=P(A)\\,P(B\\mid A)"
+          ]
+        },
+        {
+          "kind": "prose",
+          "content": "For a union, subtract the overlap that was counted twice. For \"at least one\", complement the case where nothing happens."
+        },
+        {
+          "kind": "equations",
+          "variant": "standard",
+          "lines": [
+            "P(A\\cup B)=P(A)+P(B)-P(A\\cap B)",
+            "P(A'\\cap B')=1-P(A\\cup B)",
+            "P(\\text{at least one})=1-P(\\text{none})"
+          ]
+        },
+        {
+          "kind": "prose",
+          "content": "If $B_1$, …, $B_n$ are mutually exclusive and cover S, every outcome of A lies in exactly one $B_i$. A therefore splits into the pieces A ∩ $B_i$, and the multiplication rule prices each piece."
+        },
+        {
+          "kind": "equations",
+          "variant": "standard",
+          "lines": [
+            "P(A)=\\sum_i P(B_i)\\,P(A\\mid B_i)"
+          ]
+        },
+        {
+          "kind": "prose",
+          "content": "Write P(A ∩ $B_k$) both ways, P($B_k$)·P(A | $B_k$) = P(A)·P($B_k$ | A), then divide by P(A) expanded by total probability."
+        },
+        {
+          "kind": "equations",
+          "variant": "key",
+          "lines": [
+            "P(B_k\\mid A)=\\dfrac{P(B_k)\\,P(A\\mid B_k)}{\\sum_i P(B_i)\\,P(A\\mid B_i)}"
+          ]
+        },
+        {
+          "kind": "shortcut",
+          "content": "**Shortcut.** The cue is a question that gives forward probabilities and asks you to work back from an observation. Draw the tree, multiply down each branch, add the branches that end at the observation, then divide."
+        },
+        {
+          "kind": "prose",
+          "content": "The independence assumption breaks when sampling without replacement, because the second draw depends on the first. Multiply step-by-step conditionals there. Independence means P(A | B) = P(A), and it is checked with numbers, never read off the story."
+        }
+      ]
+    },
+    {
+      "id": "random-variables",
+      "tocLabel": "Random variables",
+      "heading": "A random variable puts a number on each outcome; moments say where it sits and how far it spreads",
+      "blocks": [
+        {
+          "kind": "prose",
+          "content": "The CDF F(x) = P(X ≤ x) is the one object that serves discrete, continuous and mixed variables. It never decreases, is right-continuous and runs from 0 to 1, so an interval costs one subtraction."
+        },
+        {
+          "kind": "equations",
+          "variant": "key",
+          "lines": [
+            "P(a<X\\le b)=F(b)-F(a)",
+            "P(X=x_0)=F(x_0)-F(x_0^{-})",
+            "\\text{jump height = point mass}"
+          ]
+        },
+        {
+          "kind": "prose",
+          "content": "For continuous X the density is f = dF/dx and a single point carries zero probability, so strict or non-strict inequalities give the same answer. Normalise before anything else, because the constant in a given density is fixed by total area 1."
+        },
+        {
+          "kind": "equations",
+          "variant": "worked",
+          "lines": [
+            "\\int_0^2 k x^2\\,dx=\\dfrac{8k}{3}=1\\;\\Rightarrow\\;k=\\dfrac38",
+            "E[X]=\\dfrac38\\int_0^2 x^3\\,dx=\\dfrac38\\cdot4=\\dfrac32"
+          ]
+        },
+        {
+          "kind": "prose",
+          "content": "The mean is the balance point and the variance averages squared distance from it. Expanding the square shows why the shortcut form works. In signal terms μ is the DC level, σ² the AC power and E[X²] = σ² + μ² the total power."
+        },
+        {
+          "kind": "equations",
+          "variant": "key",
+          "lines": [
+            "\\mathrm{Var}(X)=E[(X-\\mu)^2]=E[X^2]-2\\mu E[X]+\\mu^2",
+            "\\mathrm{Var}(X)=E[X^2]-\\mu^2",
+            "E[g(X)]=\\int g(x)\\,f(x)\\,dx",
+            "\\text{no new PDF needed}"
+          ]
+        },
+        {
+          "kind": "prose",
+          "content": "Expectation is linear always, even for dependent variables. Variance is not: the shift drops out, the scale squares, and a cross term appears for two variables."
+        },
+        {
+          "kind": "equations",
+          "variant": "standard",
+          "lines": [
+            "E[aX+b]=aE[X]+b",
+            "\\mathrm{Var}(aX+b)=a^2\\,\\mathrm{Var}(X)",
+            "\\mathrm{Var}(aX\\pm bY)=a^2\\,\\mathrm{Var}(X)+b^2\\,\\mathrm{Var}(Y)",
+            "\\phantom{\\mathrm{Var}(aX\\pm bY)}\\;\\pm\\,2ab\\,\\mathrm{Cov}(X,Y)"
+          ]
+        },
+        {
+          "kind": "prose",
+          "content": "The cross term is E[(X − $\\mu_X$)(Y − $\\mu_Y$)]. It vanishes for uncorrelated variables, so variances add even when the combination subtracts."
+        },
+        {
+          "kind": "worked-prose",
+          "content": "Take Z = 2X − 3Y + 5 with independent X and Y, E[X] = 2, Var(X) = 3, E[Y] = 4, Var(Y) = 1. Then E[Z] = 4 − 12 + 5 = −3, Var(Z) = 4·3 + 9·1 = 21, and E[Z²] = 21 + (−3)² = 30."
+        },
+        {
+          "kind": "equations",
+          "variant": "standard",
+          "lines": [
+            "\\mathrm{Cov}(X,Y)=E[XY]-E[X]E[Y]",
+            "\\rho=\\dfrac{\\mathrm{Cov}(X,Y)}{\\sigma_X\\sigma_Y},\\quad -1\\le\\rho\\le1",
+            "Y=g(X):\\quad f_Y(y)=\\sum_i\\dfrac{f_X(x_i)}{|g'(x_i)|}",
+            "x_i\\text{ = real roots of }g(x)=y",
+            "Y=aX+b:\\quad f_Y(y)=\\dfrac1{|a|}\\,f_X\\!\\left(\\dfrac{y-b}{a}\\right)"
+          ]
+        },
+        {
+          "kind": "prose",
+          "content": "The division by |g′| keeps mass conserved: the probability in dx must equal the probability in dy, and dy = |g′|·dx."
+        }
+      ]
+    }
+  ],
+  "diagramsHeading": "Visual intuition",
+  "diagramsTocLabel": "Diagrams",
+  "diagrams": [
+    {
+      "id": "f1",
+      "headline": "A received 0 came from a transmitted 0 with probability 0.87, not 0.9.",
+      "title": "Probability tree for a binary channel",
+      "desc": "Bit 0 is sent with probability 0.6 and bit 1 with 0.4. A sent 0 is received as 0 with probability 0.9 and a sent 1 as 1 with 0.8. The two paths ending in a received 0 have joint probabilities 0.54 and 0.08, total 0.62, so the posterior of a sent 0 is 0.54 over 0.62, about 0.87.",
+      "caption": "The received 1 correct with probability 0.8 means P($R_0$ | $T_1$) = 0.2, the complement. The denominator adds every path that ends at the observed $R_0$.",
+      "viewBox": "0 0 700 360",
+      "markers": [],
+      "elements": [
+        {
+          "tag": "text",
+          "x": 230,
+          "y": 24,
+          "runs": [
+            {
+              "text": "TRANSMITTED"
+            }
+          ],
+          "textAnchor": "middle",
+          "className": "s-tm"
+        },
+        {
+          "tag": "text",
+          "x": 470,
+          "y": 24,
+          "runs": [
+            {
+              "text": "RECEIVED"
+            }
+          ],
+          "textAnchor": "middle",
+          "className": "s-tm"
+        },
+        {
+          "tag": "text",
+          "x": 530,
+          "y": 24,
+          "runs": [
+            {
+              "text": "JOINT = PRODUCT"
+            }
+          ],
+          "className": "s-tm"
+        },
+        {
+          "tag": "line",
+          "x1": 80,
+          "y1": 180,
+          "x2": 230,
+          "y2": 260,
+          "className": "s-dim"
+        },
+        {
+          "tag": "line",
+          "x1": 230,
+          "y1": 100,
+          "x2": 470,
+          "y2": 140,
+          "className": "s-dim"
+        },
+        {
+          "tag": "line",
+          "x1": 230,
+          "y1": 260,
+          "x2": 470,
+          "y2": 220,
+          "className": "s-dim"
+        },
+        {
+          "tag": "line",
+          "x1": 230,
+          "y1": 260,
+          "x2": 470,
+          "y2": 300,
+          "className": "s-dim"
+        },
+        {
+          "tag": "line",
+          "x1": 80,
+          "y1": 180,
+          "x2": 230,
+          "y2": 100,
+          "className": "s-cob"
+        },
+        {
+          "tag": "line",
+          "x1": 230,
+          "y1": 100,
+          "x2": 470,
+          "y2": 60,
+          "className": "s-cob"
+        },
+        {
+          "tag": "text",
+          "x": 125,
+          "y": 132,
+          "runs": [
+            {
+              "text": "0.6"
+            }
+          ],
+          "textAnchor": "middle",
+          "className": "s-t"
+        },
+        {
+          "tag": "text",
+          "x": 125,
+          "y": 236,
+          "runs": [
+            {
+              "text": "0.4"
+            }
+          ],
+          "textAnchor": "middle",
+          "className": "s-t"
+        },
+        {
+          "tag": "text",
+          "x": 350,
+          "y": 66,
+          "runs": [
+            {
+              "text": "0.9"
+            }
+          ],
+          "textAnchor": "middle",
+          "className": "s-t"
+        },
+        {
+          "tag": "text",
+          "x": 350,
+          "y": 142,
+          "runs": [
+            {
+              "text": "0.1"
+            }
+          ],
+          "textAnchor": "middle",
+          "className": "s-t"
+        },
+        {
+          "tag": "text",
+          "x": 350,
+          "y": 226,
+          "runs": [
+            {
+              "text": "0.2"
+            }
+          ],
+          "textAnchor": "middle",
+          "className": "s-t"
+        },
+        {
+          "tag": "text",
+          "x": 350,
+          "y": 302,
+          "runs": [
+            {
+              "text": "0.8"
+            }
+          ],
+          "textAnchor": "middle",
+          "className": "s-t"
+        },
+        {
+          "tag": "circle",
+          "cx": 80,
+          "cy": 180,
+          "r": 5,
+          "className": "s-node"
+        },
+        {
+          "tag": "circle",
+          "cx": 230,
+          "cy": 100,
+          "r": 5,
+          "className": "s-node"
+        },
+        {
+          "tag": "circle",
+          "cx": 230,
+          "cy": 260,
+          "r": 5,
+          "className": "s-node"
+        },
+        {
+          "tag": "text",
+          "x": 64,
+          "y": 184,
+          "runs": [
+            {
+              "text": "S"
+            }
+          ],
+          "textAnchor": "end",
+          "className": "s-tb"
+        },
+        {
+          "tag": "text",
+          "x": 230,
+          "y": 84,
+          "runs": [
+            {
+              "text": "T"
+            },
+            {
+              "text": "0",
+              "dy": 4,
+              "fontSize": 10
+            }
+          ],
+          "textAnchor": "middle",
+          "className": "s-tb"
+        },
+        {
+          "tag": "text",
+          "x": 230,
+          "y": 284,
+          "runs": [
+            {
+              "text": "T"
+            },
+            {
+              "text": "1",
+              "dy": 4,
+              "fontSize": 10
+            }
+          ],
+          "textAnchor": "middle",
+          "className": "s-tb"
+        },
+        {
+          "tag": "circle",
+          "cx": 470,
+          "cy": 60,
+          "r": 5,
+          "className": "s-leaf-hot"
+        },
+        {
+          "tag": "circle",
+          "cx": 470,
+          "cy": 140,
+          "r": 5,
+          "className": "s-leaf"
+        },
+        {
+          "tag": "circle",
+          "cx": 470,
+          "cy": 220,
+          "r": 5,
+          "className": "s-leaf-hot"
+        },
+        {
+          "tag": "circle",
+          "cx": 470,
+          "cy": 300,
+          "r": 5,
+          "className": "s-leaf"
+        },
+        {
+          "tag": "text",
+          "x": 486,
+          "y": 64,
+          "runs": [
+            {
+              "text": "R"
+            },
+            {
+              "text": "0",
+              "dy": 4,
+              "fontSize": 10
+            }
+          ],
+          "className": "s-tc"
+        },
+        {
+          "tag": "text",
+          "x": 486,
+          "y": 144,
+          "runs": [
+            {
+              "text": "R"
+            },
+            {
+              "text": "1",
+              "dy": 4,
+              "fontSize": 10
+            }
+          ],
+          "className": "s-tm"
+        },
+        {
+          "tag": "text",
+          "x": 486,
+          "y": 224,
+          "runs": [
+            {
+              "text": "R"
+            },
+            {
+              "text": "0",
+              "dy": 4,
+              "fontSize": 10
+            }
+          ],
+          "className": "s-tc"
+        },
+        {
+          "tag": "text",
+          "x": 486,
+          "y": 304,
+          "runs": [
+            {
+              "text": "R"
+            },
+            {
+              "text": "1",
+              "dy": 4,
+              "fontSize": 10
+            }
+          ],
+          "className": "s-tm"
+        },
+        {
+          "tag": "text",
+          "x": 530,
+          "y": 64,
+          "runs": [
+            {
+              "text": "0.6 × 0.9 = 0.54"
+            }
+          ],
+          "className": "s-tc"
+        },
+        {
+          "tag": "text",
+          "x": 530,
+          "y": 144,
+          "runs": [
+            {
+              "text": "0.6 × 0.1 = 0.06"
+            }
+          ],
+          "className": "s-tm"
+        },
+        {
+          "tag": "text",
+          "x": 530,
+          "y": 224,
+          "runs": [
+            {
+              "text": "0.4 × 0.2 = 0.08"
+            }
+          ],
+          "className": "s-tc"
+        },
+        {
+          "tag": "text",
+          "x": 530,
+          "y": 304,
+          "runs": [
+            {
+              "text": "0.4 × 0.8 = 0.32"
+            }
+          ],
+          "className": "s-tm"
+        },
+        {
+          "tag": "text",
+          "x": 60,
+          "y": 330,
+          "runs": [
+            {
+              "text": "P(R"
+            },
+            {
+              "text": "0",
+              "dy": 4,
+              "fontSize": 10
+            },
+            {
+              "text": ") = 0.54 + 0.08 = 0.62",
+              "dy": -4
+            }
+          ],
+          "className": "s-t"
+        },
+        {
+          "tag": "text",
+          "x": 60,
+          "y": 348,
+          "runs": [
+            {
+              "text": "P(T"
+            },
+            {
+              "text": "0",
+              "dy": 4,
+              "fontSize": 10
+            },
+            {
+              "text": " | R",
+              "dy": -4
+            },
+            {
+              "text": "0",
+              "dy": 4,
+              "fontSize": 10
+            },
+            {
+              "text": ") = 0.54 / 0.62 = 27/31 ≈ 0.87",
+              "dy": -4
+            }
+          ],
+          "className": "s-tc"
+        }
+      ]
+    },
+    {
+      "id": "f2",
+      "headline": "A vertical jump of 0.2 at x = 0 is a point mass, and the CDF is continuous at x = 2.",
+      "title": "Mixed-variable CDF with a jump at zero",
+      "desc": "F(x) is 0 for x below 0, jumps to 0.2 at x = 0, rises linearly with slope 0.4 to reach 1 at x = 2, then stays at 1. F(1) is 0.6, so P(1 < X ≤ 2) = 1 − 0.6 = 0.4.",
+      "caption": "F(0) = 0.2 includes the mass at 0, which is what right-continuity means. The slope on (0, 2) is 0.4, so the continuous part carries 0.4 × 2 = 0.8, and with the 0.2 point mass the total is 1. F(2⁻) already equals 1, so x = 2 carries no mass.",
+      "viewBox": "0 0 700 360",
+      "markers": [],
+      "elements": [
+        {
+          "tag": "text",
+          "x": 90,
+          "y": 34,
+          "runs": [
+            {
+              "text": "F(x)"
+            }
+          ],
+          "className": "s-tm"
+        },
+        {
+          "tag": "text",
+          "x": 652,
+          "y": 304,
+          "runs": [
+            {
+              "text": "x"
+            }
+          ],
+          "className": "s-tm"
+        },
+        {
+          "tag": "line",
+          "x1": 90,
+          "y1": 60,
+          "x2": 640,
+          "y2": 60,
+          "className": "s-grid"
+        },
+        {
+          "tag": "line",
+          "x1": 90,
+          "y1": 156,
+          "x2": 560,
+          "y2": 156,
+          "className": "s-guide"
+        },
+        {
+          "tag": "line",
+          "x1": 365,
+          "y1": 156,
+          "x2": 365,
+          "y2": 300,
+          "className": "s-guide"
+        },
+        {
+          "tag": "line",
+          "x1": 90,
+          "y1": 52,
+          "x2": 90,
+          "y2": 300,
+          "className": "s-ax"
+        },
+        {
+          "tag": "line",
+          "x1": 90,
+          "y1": 300,
+          "x2": 640,
+          "y2": 300,
+          "className": "s-ax"
+        },
+        {
+          "tag": "line",
+          "x1": 84,
+          "y1": 300,
+          "x2": 90,
+          "y2": 300,
+          "className": "s-ax"
+        },
+        {
+          "tag": "line",
+          "x1": 84,
+          "y1": 252,
+          "x2": 90,
+          "y2": 252,
+          "className": "s-ax"
+        },
+        {
+          "tag": "line",
+          "x1": 84,
+          "y1": 156,
+          "x2": 90,
+          "y2": 156,
+          "className": "s-ax"
+        },
+        {
+          "tag": "line",
+          "x1": 84,
+          "y1": 60,
+          "x2": 90,
+          "y2": 60,
+          "className": "s-ax"
+        },
+        {
+          "tag": "text",
+          "x": 78,
+          "y": 304,
+          "runs": [
+            {
+              "text": "0"
+            }
+          ],
+          "textAnchor": "end",
+          "className": "s-tm"
+        },
+        {
+          "tag": "text",
+          "x": 78,
+          "y": 256,
+          "runs": [
+            {
+              "text": "0.2"
+            }
+          ],
+          "textAnchor": "end",
+          "className": "s-tm"
+        },
+        {
+          "tag": "text",
+          "x": 78,
+          "y": 160,
+          "runs": [
+            {
+              "text": "0.6"
+            }
+          ],
+          "textAnchor": "end",
+          "className": "s-tm"
+        },
+        {
+          "tag": "text",
+          "x": 78,
+          "y": 64,
+          "runs": [
+            {
+              "text": "1"
+            }
+          ],
+          "textAnchor": "end",
+          "className": "s-tm"
+        },
+        {
+          "tag": "line",
+          "x1": 90,
+          "y1": 300,
+          "x2": 90,
+          "y2": 306,
+          "className": "s-ax"
+        },
+        {
+          "tag": "line",
+          "x1": 227.5,
+          "y1": 300,
+          "x2": 227.5,
+          "y2": 306,
+          "className": "s-ax"
+        },
+        {
+          "tag": "line",
+          "x1": 365,
+          "y1": 300,
+          "x2": 365,
+          "y2": 306,
+          "className": "s-ax"
+        },
+        {
+          "tag": "line",
+          "x1": 502.5,
+          "y1": 300,
+          "x2": 502.5,
+          "y2": 306,
+          "className": "s-ax"
+        },
+        {
+          "tag": "line",
+          "x1": 640,
+          "y1": 300,
+          "x2": 640,
+          "y2": 306,
+          "className": "s-ax"
+        },
+        {
+          "tag": "text",
+          "x": 90,
+          "y": 322,
+          "runs": [
+            {
+              "text": "−1"
+            }
+          ],
+          "textAnchor": "middle",
+          "className": "s-tm"
+        },
+        {
+          "tag": "text",
+          "x": 227.5,
+          "y": 322,
+          "runs": [
+            {
+              "text": "0"
+            }
+          ],
+          "textAnchor": "middle",
+          "className": "s-tm"
+        },
+        {
+          "tag": "text",
+          "x": 365,
+          "y": 322,
+          "runs": [
+            {
+              "text": "1"
+            }
+          ],
+          "textAnchor": "middle",
+          "className": "s-tm"
+        },
+        {
+          "tag": "text",
+          "x": 502.5,
+          "y": 322,
+          "runs": [
+            {
+              "text": "2"
+            }
+          ],
+          "textAnchor": "middle",
+          "className": "s-tm"
+        },
+        {
+          "tag": "text",
+          "x": 640,
+          "y": 322,
+          "runs": [
+            {
+              "text": "3"
+            }
+          ],
+          "textAnchor": "middle",
+          "className": "s-tm"
+        },
+        {
+          "tag": "path",
+          "d": "M90 300 H227.5 M227.5 252 L502.5 60 H640",
+          "className": "s-cob"
+        },
+        {
+          "tag": "line",
+          "x1": 227.5,
+          "y1": 300,
+          "x2": 227.5,
+          "y2": 252,
+          "className": "s-jump"
+        },
+        {
+          "tag": "circle",
+          "cx": 227.5,
+          "cy": 300,
+          "r": 4.5,
+          "className": "s-open"
+        },
+        {
+          "tag": "circle",
+          "cx": 227.5,
+          "cy": 252,
+          "r": 4.5,
+          "className": "s-dot"
+        },
+        {
+          "tag": "circle",
+          "cx": 365,
+          "cy": 156,
+          "r": 4,
+          "className": "s-dot"
+        },
+        {
+          "tag": "text",
+          "x": 214,
+          "y": 278,
+          "runs": [
+            {
+              "text": "P(X = 0) = 0.2"
+            }
+          ],
+          "textAnchor": "end",
+          "className": "s-tc"
+        },
+        {
+          "tag": "line",
+          "x1": 560,
+          "y1": 60,
+          "x2": 560,
+          "y2": 156,
+          "className": "s-ax-accent"
+        },
+        {
+          "tag": "polygon",
+          "points": "560,60 555,71 565,71",
+          "className": "s-arrow"
+        },
+        {
+          "tag": "polygon",
+          "points": "560,156 555,145 565,145",
+          "className": "s-arrow"
+        },
+        {
+          "tag": "text",
+          "x": 574,
+          "y": 104,
+          "runs": [
+            {
+              "text": "ΔF = 0.4"
+            }
+          ],
+          "className": "s-tc"
+        },
+        {
+          "tag": "text",
+          "x": 574,
+          "y": 122,
+          "runs": [
+            {
+              "text": "= P(1 < X ≤ 2)"
+            }
+          ],
+          "className": "s-tc"
+        }
+      ]
+    }
+  ],
+  "tablesHeading": "Comparison matrices",
+  "tablesTocLabel": "Matrices",
+  "tablesLayout": "split",
+  "tablesWideMinWidth": false,
+  "tables": [
+    {
+      "heading": "Mutually exclusive versus independent",
+      "headers": [
+        "Property",
+        "Mutually exclusive",
+        "Independent"
+      ],
+      "rows": [
+        {
+          "rowHeader": "Meaning",
+          "cells": [
+            {
+              "content": "A ∩ B = ∅"
+            },
+            {
+              "content": "one event leaves the other's probability unchanged"
+            }
+          ]
+        },
+        {
+          "rowHeader": "P(A ∩ B)",
+          "cells": [
+            {
+              "content": "0",
+              "nowrap": true
+            },
+            {
+              "content": "P(A)·P(B)",
+              "hot": true,
+              "nowrap": true
+            }
+          ]
+        },
+        {
+          "rowHeader": "P(A ∪ B)",
+          "cells": [
+            {
+              "content": "P(A) + P(B)",
+              "nowrap": true
+            },
+            {
+              "content": "P(A) + P(B) − P(A)P(B)",
+              "nowrap": true
+            }
+          ]
+        },
+        {
+          "rowHeader": "P(A | B)",
+          "cells": [
+            {
+              "content": "0",
+              "nowrap": true
+            },
+            {
+              "content": "P(A)",
+              "nowrap": true
+            }
+          ]
+        },
+        {
+          "rowHeader": "Complements",
+          "cells": [
+            {
+              "content": "no such property"
+            },
+            {
+              "content": "(A, B′), (A′, B), (A′, B′) are independent too"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Discrete versus continuous random variables",
+      "headers": [
+        "Quantity",
+        "Discrete X",
+        "Continuous X"
+      ],
+      "rows": [
+        {
+          "rowHeader": "Mass or density",
+          "cells": [
+            {
+              "content": "p(x) = P(X = x)",
+              "nowrap": true
+            },
+            {
+              "content": "f(x) = dF/dx",
+              "nowrap": true
+            }
+          ]
+        },
+        {
+          "rowHeader": "Interval",
+          "cells": [
+            {
+              "content": "Σ p(x) over a < x ≤ b",
+              "nowrap": true
+            },
+            {
+              "content": "$\\int_a^b$ f(x) dx",
+              "nowrap": true
+            }
+          ]
+        },
+        {
+          "rowHeader": "Single point",
+          "cells": [
+            {
+              "content": "p(c) ≥ 0 (can be positive on the support)"
+            },
+            {
+              "content": "P(X = c) = 0",
+              "nowrap": true
+            }
+          ]
+        },
+        {
+          "rowHeader": "CDF",
+          "cells": [
+            {
+              "content": "$\\sum_{k \\le x}$ p(k)",
+              "nowrap": true
+            },
+            {
+              "content": "$\\int_{-\\infty}^x$ f(u) du",
+              "nowrap": true
+            }
+          ]
+        },
+        {
+          "rowHeader": "Normalisation",
+          "cells": [
+            {
+              "content": "Σ p = 1",
+              "nowrap": true
+            },
+            {
+              "content": "∫ f dx = 1",
+              "nowrap": true
+            }
+          ]
+        },
+        {
+          "rowHeader": "E[g(X)]",
+          "cells": [
+            {
+              "content": "Σ g(x)·p(x)",
+              "nowrap": true
+            },
+            {
+              "content": "∫ g(x)·f(x) dx",
+              "hot": true,
+              "nowrap": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Independent, uncorrelated, orthogonal",
+      "headers": [
+        "Condition",
+        "Definition",
+        "What it implies"
+      ],
+      "rows": [
+        {
+          "rowHeader": "Independent",
+          "cells": [
+            {
+              "content": "f(x, y) = f(x)·f(y)"
+            },
+            {
+              "content": "uncorrelated, always"
+            }
+          ]
+        },
+        {
+          "rowHeader": "Uncorrelated",
+          "cells": [
+            {
+              "content": "Cov(X, Y) = 0, i.e. E[XY] = E[X]·E[Y]"
+            },
+            {
+              "content": "does not imply independence in general (key GATE exception: jointly Gaussian X, Y)"
+            }
+          ]
+        },
+        {
+          "rowHeader": "Orthogonal",
+          "cells": [
+            {
+              "content": "E[XY] = 0"
+            },
+            {
+              "content": "equals uncorrelated only if E[X] = 0 or E[Y] = 0"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "trapsHeading": "GATE exam traps and edge cases",
+  "trapsTocLabel": "Exam traps",
+  "traps": [
+    {
+      "title": "Disjoint is maximal dependence",
+      "body": "Once A has occurred, a disjoint B is impossible, so P(B | A) = 0. An option that calls two positive-probability events both mutually exclusive and independent is always wrong."
+    },
+    {
+      "title": "Endpoints and jumps matter off the continuous case",
+      "body": "P(a ≤ X ≤ b) = F(b) − F(a⁻) adds the mass at a, so it exceeds F(b) − F(a) whenever F jumps at a. Read a point probability from the jump height, and check that area plus all masses totals 1."
+    },
+    {
+      "title": "Variances add, never subtract",
+      "body": "For uncorrelated X and Y, Var(X − Y) = Var(X) + Var(Y). A constant shift contributes nothing, and a scale factor enters squared."
+    },
+    {
+      "title": "Uncorrelated is weaker than independent",
+      "body": "Take X standard normal and Y = X². Then E[XY] = E[X³] = 0 and E[X] = 0, so Cov = 0, yet Y is fully determined by X."
+    },
+    {
+      "title": "Answer with the quantity asked for",
+      "body": "E[Z²] = Var(Z) + (E[Z])². In the worked example the variance is 21 but the requested second moment is 30."
+    },
+    {
+      "title": "Invert Bayes with the full denominator",
+      "body": "The denominator sums every path to the observation, here 0.62. Answering with 0.9, or dividing by P($T_0$) alone, are the standard distractors. Complements matter too: a transmitted 1 received correctly with 0.8 leaves 0.2 for a received 0."
+    },
+    {
+      "title": "Without replacement means conditional factors",
+      "body": "Two draws from 5 red and 3 blue balls give P(both red) = 5/8 · 4/7 = 5/14, not (5/8)²."
+    },
+    {
+      "title": "Normalise before computing",
+      "body": "A density with an unknown constant gives a wrong mean until total area is set to 1. For f = kx² on [0, 2], E[X] = 3/2 only after k = 3/8."
+    }
+  ],
+  "recallHeading": "Active-recall quick check",
+  "recallTocLabel": "Quick check",
+  "recallItems": [
+    {
+      "number": 1,
+      "question": "A defect occurs in 2% of chips. A tester flags 95% of defective chips and 10% of good chips. A chip is flagged. Find P(defective | flagged) to two decimals.",
+      "answer": "0.16",
+      "working": "0.019 / (0.019 + 0.098) = 0.019 / 0.117"
+    },
+    {
+      "number": 2,
+      "question": "P(A) = 0.5 and P(B) = 0.4. Find P(A ∪ B) if A and B are (i) mutually exclusive, (ii) independent.",
+      "answer": "0.9, 0.7",
+      "working": "0.5 + 0.4; 0.5 + 0.4 − 0.2"
+    },
+    {
+      "number": 3,
+      "question": "E[X] = 3 and Var(X) = 4. Find E[X²] and Var(1 − 2X).",
+      "answer": "13, 16",
+      "working": "4 + 3²; (−2)²·4"
+    },
+    {
+      "number": 4,
+      "question": "A discrete X has CDF 0 for x < 1, 0.3 for 1 ≤ x < 2, and 1 for x ≥ 2. Find E[X].",
+      "answer": "1.7",
+      "working": "P(X=1) = 0.3, P(X=2) = 0.7: 0.3 + 1.4"
+    }
+  ]
+}

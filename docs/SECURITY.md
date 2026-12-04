@@ -84,3 +84,11 @@ The real file adds per-collection validation, the `isAllowlisted()` helper and t
 
 - Security-relevant changes (rules, auth, CSP, import code) need a second reading before merge.
 - Run the antislop Delivery Gate and the checks in TESTING.md before every release.
+
+## 10. Optional Multi-Track Cloud Sync & Guest-Consent Isolation
+
+- Cloud sync (`firebase-client.ts` & `cloud-sync.ts`) stays inert (`hasFirebaseConfig() === false`) unless `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, and `VITE_FIREBASE_APP_ID` are provided. `.env.example` documents empty keys; `.env` and `*.local` stay gitignored.
+- Firestore rules enforce `match /users/{uid}/studyEvents/{eventId}` owner-only reads and append-only creation (`allow create` validating `request.resource.data.id == eventId` and `body` size <= 64 KB; `allow update: if false`).
+- Signed-in sessions never auto-upload pre-existing signed-out guest events without explicit user choice (`Add to account` vs `Leave on device`); when a guest later flags a question on a previously declined mock, sign-in groups `[parentMock, flag]` as one scoped pair (`Add pair to account` vs `Leave pair on device`) without uploading orphaned flags or pulling unrelated declined guest items.
+- `clearUserLocalCaches()` clears all user study keys as well as `polaris.consent.account.*`, `polaris.accountKnownIds.*`, and `polaris.accountDeclinedIds.*` keys while preserving device theme (`polaris.theme.v1`) and layout (`polaris.layout.v1`).
+- `npm run check:public` (`scripts/check-public-bundle.ts`) scans built `dist/` artifacts before release for personal email addresses, local paths, `polaris-archive/`, private keys/service accounts, private workbook dumps, and embedded Firebase config when `.env` vars are absent.

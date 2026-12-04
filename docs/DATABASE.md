@@ -44,6 +44,10 @@ image         optional asset path for figures
 imageAlt      text description of the figure; required whenever image is set
 sourceRef     { page, note }
 reviewNotes   free text; mandatory when status is needs-review
+noteTier      optional Ahrens+PARA tier (permanent, literature, mistake-trap, rapid-revision)
+feynmanIntuition  optional plain-intuition check (excluded from contentHash)
+trapNote      optional mistake/trap warning (excluded from contentHash)
+recallPrompts optional [{ prompt, answer }] closed-book active recall items (excluded from contentHash)
 ```
 
 Rules enforced by the content check:
@@ -54,7 +58,7 @@ Rules enforced by the content check:
 - If a verified question's stem, options or answer changes, its hash no longer matches and the check fails until the owner verifies it again.
 
 ### Mission
-`id` (`<topicId>`), `topicId`, `reviewStatus` (`draft`, `reviewed`), `why`, `scope` (in, out), `startHere`, `studySteps` [{ title, body, estimateMinutes }], `practice` ({ topicId filter, questionCount, secondsPerQuestion }), `outcome`, `test` ({ questionCount, secondsPerQuestion, passPercent }), `source` (who wrote it), `parMinutes` (derived).
+`id` (`<topicId>`), `topicId`, `reviewStatus` (`draft`, `reviewed`), `why`, `scope` (in, out), `startHere`, `studySteps` [{ title, body, estimateMinutes }], `practice` ({ topicId filter, questionCount, secondsPerQuestion }), `outcome`, `test` ({ questionCount, secondsPerQuestion, passPercent }), `source` (who wrote it), `parMinutes` (derived), plus optional Smart-Notes fields: `noteTier` (`permanent`, `literature`, `mistake-trap`, `rapid-revision`), `feynmanIntuition`, `commonTraps` (string[]), `recallPrompts` ([{ prompt, answer }]), and `soiSummary` ({ coreClaim, boundaryConditions, connectedConcepts }).
 
 `parMinutes` = sum of study step estimates + practice `questionCount` x practice `secondsPerQuestion` / 60 + test `questionCount` x test `secondsPerQuestion` / 60, rounded up to 5 minutes. The formula lives in `domain/missions` and is unit tested. Step estimates are estimates and are labelled as such in the UI.
 
@@ -70,14 +74,15 @@ All paths sit under `users/{uid}`. Only the signed-in owner of the uid can read 
 
 | Path | Fields |
 |---|---|
-| `profile/main` (doc) | `displayName`, `createdAt`, `theme` (`system`, `light`, `dark`), `activeExamIds`, `deletionRequested` (boolean, set only by the delete-account flow), `schemaVersion` |
+| `profile/main` (doc) | `displayName`, `createdAt`, `theme` (`system`, `light`, `dark`, `swiss-tear-sheet`, `vintage-engineering`, `carbon-obsidian`, `editorial-ivory`, `bipolar-monochrome`, `fountain-pen`), optional `layoutMode` (`hairline`, `card`), `activeExamIds`, `deletionRequested` (boolean, set only by the delete-account flow), `schemaVersion` |
 | `targets/{examId}` | `date` (YYYY-MM-DD), `label`, `source` (`official`, `student`), `paperDay` (optional), `updatedAt`. The countdown uses `paperDay` when set, otherwise `date`. |
-| `topicProgress/{topicId}` | Typed by the student: `lecturesDone`, `revisions` (r1, r2, r3 booleans), `formulaStatus`, `confidence`, `status` (`not-started`, `in-progress`, `mastered`), `notes`, `externalPyqAttempted`, `externalPyqCorrect` (work done outside Polaris, as in the workbook), `updatedAt`. Derived, never stored: PYQs attempted and correct inside Polaris, counted from `attempts` on verified questions only. The tracker shows the sum and labels the parts. Status changes only when the student changes it. |
+| `topicProgress/{topicId}` | Typed by the student: `lecturesDone`, `revisions` (r1, r2, r3 booleans), `formulaStatus`, `confidence`, `status` (`not-started`, `in-progress`, `mastered`), `notes`, `externalPyqAttempted`, `externalPyqCorrect` (work done outside Polaris, as in the workbook), `updatedAt`, plus optional Smart-Notes fields: `noteTier`, `feynmanNote`, `boundaryConditions`, `recallPrompts` ([{ prompt, answer }]). Derived, never stored: PYQs attempted and correct inside Polaris, counted from `attempts` on verified questions only. The tracker shows the sum and labels the parts. Status changes only when the student changes it. |
 | `mocks/{id}` | `label`, `date`, `score`, `maxScore`, `minutes`, `sillyMistakes`, `conceptMistakes`, `action` |
 | `attempts/{id}` | `examId`, `paperId` or `topicId`, `mode` (`exam`, `practice`), `contentVersion`, `startedAt`, `submittedAt`, `answers` [{ questionId, response, timeSpentSeconds, markedForReview }], `scoredCount`, `scoredTotal`, `unscoredCount` |
 | `runs/{id}` | One timer feature, two kinds. `kind` (`mission` or `free`), `topicId` (mission only), `taskLabel` (free only), `startedAt`, `deadlineAt`, `finishedAt`, `limitMinutes`, `parMinutes` (mission only), `outcome` (`beat`, `met`, `missed`, `abandoned`), `credit` (`full` or `none`), `studyChecklist`, `practiceAttemptId`, `testAttemptId`, `awayMs` |
 | `events/{id}` | `kind`, `at`, `payload`; append-only log that feeds skills. Create-only for the client, except delete while `profile/main.deletionRequested` is true. |
 | `bookmarks/{questionId}` | `createdAt` |
+| `customBlunders/{id}` | Tracker blunder entries (`id`, `source`, `sourceId`, `subject`, `errorType`, `title`, `note`, `resolved`, `canDelete`, `createdAt`), plus optional Smart-Notes fields: `noteTier` (`mistake-trap` default), `fixHeuristic`, and `rederivationPrompt`. |
 
 Derived values (not the source of truth, rebuildable): skill levels, topic accuracy, study-day counts. They may be cached in `derived/skills` with a `computedFrom` event count.
 
@@ -116,3 +121,9 @@ Defined in `firestore.indexes.json`. Expected: `events` by `kind` and `at`; `att
 | `GATEECESyllabusTracker.xlsx` | `scripts/import-workbook.ts` | Writes the syllabus seed into `content/`. Keeps source sheet and row on each record and the printed totals in `sourceTotals`. The owner's personal progress is written to a file in the export format, which the owner loads through Settings, Import. No admin credentials and no personal data in the repo. |
 | Old Polaris question bank (700 RRB JE questions) | `scripts/import-papers.ts` | Imports with `answer.status = source-key` at best. The old file's "verified" wording is not evidence. |
 | Owner-supplied GATE papers and keys | `scripts/import-papers.ts` | Imports as `source-key`. The owner then runs `scripts/verify-questions` per paper. |
+
+## 9. Multi-Track Taxonomy & `schemaVersion: 2` Event Stream
+
+- **Static taxonomy (`content/exam-tracks.json`):** Defines the 7 tracks (`gate-ec`, `rrb-je`, `upsc-ese`, `ssc-telecom`, `isro-sc`, `drdo-b`, `barc`), 83 canonical ECE topics (55 marked `starter: true`), exam stages, verified official source links, and 39 `gateTopicCrosswalk` entries mapping GATE EC syllabus IDs bidirectionally to shared ECE topic IDs.
+- **Append-only `TrackStudyEvent` (`v2`) stream (`users/{uid}/studyEvents/{eventId}` & local `trackEvents`):** Event kinds: `select`, `study`, `revision`, `revisionUndo` (`targetEventId`), `topic` (custom add/rename/split), `hide`, `practice` (`Questions | Mock | Interview | Attempt`, optional `topic`, `isRetry`, `retryOfFlagId`), `assign` (`record` -> `exam`), `flag` (`sourceKind`: `outside-practice | mock-log | question`, `sourceId`, `questionRef`), `flagReview` (`flagId`, `reviewed`), `milestone`, `milestoneRemove`, `availability`, `booking`, `bookingAction` (`accept_catchup | decline_catchup | keep_conflict | move_conflict`), `studySession` (idempotent `runId` minute ledger), and chunked `legacy` archives (`<= 40000` chars/part) reconstructed read-only under `"Original records from earlier Polaris versions"` in Settings.
+- **Compatibility:** Both `schemaVersion: 1` (with optional `selectedTrackIds`, `trackEvents`, `MockLogEntry.exam`, auto-converting historical pre-v2 snapshots non-destructively via `convertV1ToTrackEvents` and `parseTrackEventsResilient` even when `practice.topic` or `mock.exam` are omitted) and `schemaVersion: 2` (`{ schemaVersion: 2, events }`) validate cleanly and merge append-only by ID.

@@ -1,0 +1,1401 @@
+{
+  "schemaVersion": 1,
+  "tracks": [
+    {
+      "id": "gate-ec",
+      "legacyExamId": "gate-ece",
+      "name": "GATE EC",
+      "title": "Electronics and Communication Engineering",
+      "cycle": "2027",
+      "note": "Technical topics and General Aptitude both contribute to the paper.",
+      "sources": [
+        {
+          "label": "EC syllabus",
+          "url": "https://gate2027.iitm.ac.in/static/doc/GATE2027_Syllabus/EC_GATE2027_Syllabus.pdf"
+        },
+        {
+          "label": "General Aptitude syllabus",
+          "url": "https://gate2027.iitm.ac.in/exam_papers_and_syllabus"
+        }
+      ],
+      "stages": [
+        {
+          "name": "EC paper",
+          "topics": [
+            "algebra",
+            "calculus",
+            "vectors",
+            "differential",
+            "complex",
+            "probability",
+            "elements",
+            "theorems",
+            "transients",
+            "resonance",
+            "twoport",
+            "filters",
+            "signals",
+            "lti",
+            "fourier",
+            "laplace",
+            "ztransform",
+            "sampling",
+            "semiconductor",
+            "diode",
+            "bjt",
+            "mosfet",
+            "special",
+            "rectifiers",
+            "bias",
+            "mosamps",
+            "frequency",
+            "opamps",
+            "feedback",
+            "oscillators",
+            "boolean",
+            "combinational",
+            "sequential",
+            "memories",
+            "converters",
+            "processors",
+            "control",
+            "stability",
+            "locus",
+            "bode",
+            "state",
+            "am",
+            "dm",
+            "pcm",
+            "information",
+            "coding",
+            "fields",
+            "maxwell",
+            "lines",
+            "waves",
+            "antennas",
+            "dsp",
+            "noise",
+            "cpu",
+            "fiber"
+          ]
+        },
+        {
+          "name": "General Aptitude",
+          "topics": [
+            "verbal",
+            "quantitative",
+            "reasoning",
+            "spatial"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rrb-je",
+      "legacyExamId": "rrb-je-ece",
+      "name": "RRB JE",
+      "title": "Electronics & Allied Engineering",
+      "cycle": "CEN 04/2026",
+      "note": "Start with the common CBT-1 subjects. CBT-2 adds technical abilities and common subjects.",
+      "sources": [
+        {
+          "label": "Recruitment notice and annexures",
+          "url": "https://rrbsecunderabad.gov.in/advertisement_category/cen-04-2026-je-dms/"
+        }
+      ],
+      "stages": [
+        {
+          "name": "CBT-1",
+          "topics": [
+            "quantitative",
+            "reasoning",
+            "awareness",
+            "science"
+          ]
+        },
+        {
+          "name": "CBT-2",
+          "topics": [
+            "semiconductor",
+            "diode",
+            "bjt",
+            "mosfet",
+            "special",
+            "boolean",
+            "combinational",
+            "sequential",
+            "memories",
+            "converters",
+            "processors",
+            "rectifiers",
+            "bias",
+            "mosamps",
+            "frequency",
+            "opamps",
+            "feedback",
+            "oscillators",
+            "materials",
+            "embedded",
+            "power",
+            "elements",
+            "theorems",
+            "resonance",
+            "electrical",
+            "measurements",
+            "am",
+            "dm",
+            "pcm",
+            "waves",
+            "lines",
+            "fiber",
+            "advanced",
+            "programming",
+            "ict",
+            "awareness",
+            "physics",
+            "computers",
+            "environment"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "upsc-ese",
+      "name": "UPSC ESE",
+      "title": "Electronics & Telecommunication Engineering",
+      "cycle": "2027",
+      "note": "Prelims includes general studies and engineering aptitude. Mains has two engineering papers, followed by the personality test.",
+      "sources": [
+        {
+          "label": "ESE notification and syllabus",
+          "url": "https://www.upsc.gov.in/uploads/2026/09/Notif-ESEP-2027-Engl-160926.pdf"
+        }
+      ],
+      "stages": [
+        {
+          "name": "Prelims - General studies",
+          "topics": [
+            "awareness",
+            "reasoning",
+            "algebra",
+            "calculus",
+            "vectors",
+            "differential",
+            "complex",
+            "probability",
+            "numerical",
+            "design",
+            "quality",
+            "energy",
+            "projects",
+            "materials",
+            "ict",
+            "ethics"
+          ]
+        },
+        {
+          "name": "Prelims - Technical",
+          "topics": [
+            "materials",
+            "electrical",
+            "semiconductor",
+            "diode",
+            "bjt",
+            "mosfet",
+            "special",
+            "elements",
+            "theorems",
+            "transients",
+            "resonance",
+            "twoport",
+            "filters",
+            "rectifiers",
+            "bias",
+            "mosamps",
+            "frequency",
+            "opamps",
+            "feedback",
+            "oscillators",
+            "boolean",
+            "combinational",
+            "sequential",
+            "memories",
+            "converters",
+            "processors",
+            "laplace",
+            "measurements",
+            "control",
+            "stability",
+            "locus",
+            "bode",
+            "state",
+            "signals",
+            "lti",
+            "fourier",
+            "ztransform",
+            "sampling",
+            "am",
+            "dm",
+            "pcm",
+            "information",
+            "coding",
+            "fields",
+            "maxwell",
+            "lines",
+            "waves",
+            "antennas",
+            "cpu",
+            "programming",
+            "advanced",
+            "microwave",
+            "fiber",
+            "ict",
+            "vlsi",
+            "embedded",
+            "dsp",
+            "noise"
+          ]
+        },
+        {
+          "name": "Mains - Paper I",
+          "topics": [
+            "materials",
+            "electrical",
+            "semiconductor",
+            "diode",
+            "bjt",
+            "mosfet",
+            "special",
+            "elements",
+            "theorems",
+            "transients",
+            "resonance",
+            "twoport",
+            "filters",
+            "rectifiers",
+            "bias",
+            "mosamps",
+            "frequency",
+            "opamps",
+            "feedback",
+            "oscillators",
+            "boolean",
+            "combinational",
+            "sequential",
+            "memories",
+            "converters",
+            "processors",
+            "laplace",
+            "measurements"
+          ]
+        },
+        {
+          "name": "Mains - Paper II",
+          "topics": [
+            "control",
+            "stability",
+            "locus",
+            "bode",
+            "state",
+            "signals",
+            "lti",
+            "fourier",
+            "laplace",
+            "ztransform",
+            "sampling",
+            "am",
+            "dm",
+            "pcm",
+            "information",
+            "coding",
+            "fields",
+            "maxwell",
+            "lines",
+            "waves",
+            "antennas",
+            "cpu",
+            "programming",
+            "processors",
+            "advanced",
+            "microwave",
+            "fiber",
+            "ict",
+            "vlsi",
+            "embedded",
+            "dsp",
+            "noise"
+          ]
+        },
+        {
+          "name": "Personality test",
+          "topics": [
+            "interview",
+            "project"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ssc-telecom",
+      "legacyExamId": "ssc-je",
+      "name": "SSC JE Telecom",
+      "title": "Department of Telecommunications",
+      "cycle": "2026",
+      "note": "Paper I includes reasoning, awareness and Part G. Paper II covers Part G Telecommunication.",
+      "sources": [
+        {
+          "label": "Exam scheme and Part G syllabus",
+          "url": "https://ssc.gov.in/api/attachment/uploads/masterData/NoticeBoards/Notice_of_adv_je_2026.pdf#page=20"
+        }
+      ],
+      "stages": [
+        {
+          "name": "Paper I",
+          "topics": [
+            "reasoning",
+            "awareness",
+            "algebra",
+            "calculus",
+            "vectors",
+            "differential",
+            "complex",
+            "probability",
+            "elements",
+            "theorems",
+            "transients",
+            "resonance",
+            "twoport",
+            "filters",
+            "signals",
+            "lti",
+            "fourier",
+            "laplace",
+            "ztransform",
+            "sampling",
+            "semiconductor",
+            "diode",
+            "bjt",
+            "mosfet",
+            "special",
+            "rectifiers",
+            "bias",
+            "mosamps",
+            "frequency",
+            "opamps",
+            "feedback",
+            "oscillators",
+            "boolean",
+            "combinational",
+            "sequential",
+            "memories",
+            "converters",
+            "processors",
+            "control",
+            "stability",
+            "locus",
+            "bode",
+            "state",
+            "am",
+            "dm",
+            "pcm",
+            "information",
+            "coding",
+            "fields",
+            "maxwell",
+            "lines",
+            "waves",
+            "antennas",
+            "cpu",
+            "noise",
+            "fiber"
+          ]
+        },
+        {
+          "name": "Paper II",
+          "topics": [
+            "algebra",
+            "calculus",
+            "vectors",
+            "differential",
+            "complex",
+            "probability",
+            "elements",
+            "theorems",
+            "transients",
+            "resonance",
+            "twoport",
+            "filters",
+            "signals",
+            "lti",
+            "fourier",
+            "laplace",
+            "ztransform",
+            "sampling",
+            "semiconductor",
+            "diode",
+            "bjt",
+            "mosfet",
+            "special",
+            "rectifiers",
+            "bias",
+            "mosamps",
+            "frequency",
+            "opamps",
+            "feedback",
+            "oscillators",
+            "boolean",
+            "combinational",
+            "sequential",
+            "memories",
+            "converters",
+            "processors",
+            "control",
+            "stability",
+            "locus",
+            "bode",
+            "state",
+            "am",
+            "dm",
+            "pcm",
+            "information",
+            "coding",
+            "fields",
+            "maxwell",
+            "lines",
+            "waves",
+            "antennas",
+            "cpu",
+            "noise",
+            "fiber"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "isro-sc",
+      "name": "ISRO ICRB",
+      "title": "Scientist/Engineer SC - Electronics",
+      "cycle": "2026 - EMC",
+      "note": "Choose the route in your advertisement. The technical and interview topics below are suggested preparation.",
+      "sources": [
+        {
+          "label": "GATE recruitment notice",
+          "url": "https://www.isro.gov.in/ICRB_Recruitment12.html"
+        },
+        {
+          "label": "Written-test recruitment notice",
+          "url": "https://www.isro.gov.in/ICRB_Recruitment13.html"
+        }
+      ],
+      "stages": [
+        {
+          "name": "GATE screening",
+          "topics": [
+            "algebra",
+            "calculus",
+            "vectors",
+            "differential",
+            "complex",
+            "probability",
+            "elements",
+            "theorems",
+            "transients",
+            "resonance",
+            "twoport",
+            "filters",
+            "signals",
+            "lti",
+            "fourier",
+            "laplace",
+            "ztransform",
+            "sampling",
+            "semiconductor",
+            "diode",
+            "bjt",
+            "mosfet",
+            "special",
+            "rectifiers",
+            "bias",
+            "mosamps",
+            "frequency",
+            "opamps",
+            "feedback",
+            "oscillators",
+            "boolean",
+            "combinational",
+            "sequential",
+            "memories",
+            "converters",
+            "processors",
+            "control",
+            "stability",
+            "locus",
+            "bode",
+            "state",
+            "am",
+            "dm",
+            "pcm",
+            "information",
+            "coding",
+            "fields",
+            "maxwell",
+            "lines",
+            "waves",
+            "antennas",
+            "dsp",
+            "noise",
+            "cpu",
+            "fiber",
+            "verbal",
+            "quantitative",
+            "reasoning",
+            "spatial"
+          ]
+        },
+        {
+          "name": "Written test",
+          "topics": [
+            "algebra",
+            "calculus",
+            "vectors",
+            "differential",
+            "complex",
+            "probability",
+            "elements",
+            "theorems",
+            "transients",
+            "resonance",
+            "twoport",
+            "filters",
+            "signals",
+            "lti",
+            "fourier",
+            "laplace",
+            "ztransform",
+            "sampling",
+            "semiconductor",
+            "diode",
+            "bjt",
+            "mosfet",
+            "special",
+            "rectifiers",
+            "bias",
+            "mosamps",
+            "frequency",
+            "opamps",
+            "feedback",
+            "oscillators",
+            "boolean",
+            "combinational",
+            "sequential",
+            "memories",
+            "converters",
+            "processors",
+            "control",
+            "stability",
+            "locus",
+            "bode",
+            "state",
+            "am",
+            "dm",
+            "pcm",
+            "information",
+            "coding",
+            "fields",
+            "maxwell",
+            "lines",
+            "waves",
+            "antennas",
+            "noise",
+            "cpu",
+            "verbal",
+            "quantitative",
+            "reasoning",
+            "spatial"
+          ]
+        },
+        {
+          "name": "Interview",
+          "topics": [
+            "interview",
+            "project"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "drdo-b",
+      "name": "DRDO RAC",
+      "title": "Scientist B - Electronics and Communication",
+      "cycle": "Advertisement 156 - 2025",
+      "note": "This recruitment uses the GATE EC score and a personal interview. Interview topics are suggested preparation.",
+      "sources": [
+        {
+          "label": "RAC advertisement 156",
+          "url": "https://rac.gov.in/download/advt_156_v2.pdf"
+        }
+      ],
+      "stages": [
+        {
+          "name": "GATE screening",
+          "topics": [
+            "algebra",
+            "calculus",
+            "vectors",
+            "differential",
+            "complex",
+            "probability",
+            "elements",
+            "theorems",
+            "transients",
+            "resonance",
+            "twoport",
+            "filters",
+            "signals",
+            "lti",
+            "fourier",
+            "laplace",
+            "ztransform",
+            "sampling",
+            "semiconductor",
+            "diode",
+            "bjt",
+            "mosfet",
+            "special",
+            "rectifiers",
+            "bias",
+            "mosamps",
+            "frequency",
+            "opamps",
+            "feedback",
+            "oscillators",
+            "boolean",
+            "combinational",
+            "sequential",
+            "memories",
+            "converters",
+            "processors",
+            "control",
+            "stability",
+            "locus",
+            "bode",
+            "state",
+            "am",
+            "dm",
+            "pcm",
+            "information",
+            "coding",
+            "fields",
+            "maxwell",
+            "lines",
+            "waves",
+            "antennas",
+            "dsp",
+            "noise",
+            "cpu",
+            "fiber",
+            "verbal",
+            "quantitative",
+            "reasoning",
+            "spatial"
+          ]
+        },
+        {
+          "name": "Personal interview",
+          "topics": [
+            "interview",
+            "project"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "barc",
+      "name": "BARC",
+      "title": "OCES/DGFS - Electronics Engineering",
+      "cycle": "2026",
+      "note": "Screening can use the BARC online test, GATE, or both. Online-test and interview topics are suggested preparation.",
+      "sources": [
+        {
+          "label": "OCES/DGFS brochure",
+          "url": "https://www.barc.gov.in/careers/barc_ts_OCES_DGFS_brochure.pdf#page=9"
+        }
+      ],
+      "stages": [
+        {
+          "name": "BARC online test",
+          "topics": [
+            "algebra",
+            "calculus",
+            "vectors",
+            "differential",
+            "complex",
+            "probability",
+            "numerical",
+            "elements",
+            "theorems",
+            "transients",
+            "resonance",
+            "twoport",
+            "filters",
+            "signals",
+            "lti",
+            "fourier",
+            "laplace",
+            "ztransform",
+            "sampling",
+            "semiconductor",
+            "diode",
+            "bjt",
+            "mosfet",
+            "special",
+            "rectifiers",
+            "bias",
+            "mosamps",
+            "frequency",
+            "opamps",
+            "feedback",
+            "oscillators",
+            "boolean",
+            "combinational",
+            "sequential",
+            "memories",
+            "converters",
+            "processors",
+            "control",
+            "stability",
+            "locus",
+            "bode",
+            "state",
+            "am",
+            "dm",
+            "pcm",
+            "information",
+            "coding",
+            "fields",
+            "maxwell",
+            "lines",
+            "waves",
+            "antennas",
+            "dsp",
+            "noise",
+            "cpu",
+            "measurements"
+          ]
+        },
+        {
+          "name": "GATE screening",
+          "topics": [
+            "algebra",
+            "calculus",
+            "vectors",
+            "differential",
+            "complex",
+            "probability",
+            "elements",
+            "theorems",
+            "transients",
+            "resonance",
+            "twoport",
+            "filters",
+            "signals",
+            "lti",
+            "fourier",
+            "laplace",
+            "ztransform",
+            "sampling",
+            "semiconductor",
+            "diode",
+            "bjt",
+            "mosfet",
+            "special",
+            "rectifiers",
+            "bias",
+            "mosamps",
+            "frequency",
+            "opamps",
+            "feedback",
+            "oscillators",
+            "boolean",
+            "combinational",
+            "sequential",
+            "memories",
+            "converters",
+            "processors",
+            "control",
+            "stability",
+            "locus",
+            "bode",
+            "state",
+            "am",
+            "dm",
+            "pcm",
+            "information",
+            "coding",
+            "fields",
+            "maxwell",
+            "lines",
+            "waves",
+            "antennas",
+            "dsp",
+            "noise",
+            "cpu",
+            "fiber",
+            "verbal",
+            "quantitative",
+            "reasoning",
+            "spatial"
+          ]
+        },
+        {
+          "name": "Selection interview",
+          "topics": [
+            "interview",
+            "project"
+          ]
+        }
+      ]
+    }
+  ],
+  "topics": [
+    {
+      "id": "algebra",
+      "name": "Linear algebra",
+      "group": "Engineering mathematics",
+      "starter": true
+    },
+    {
+      "id": "calculus",
+      "name": "Calculus",
+      "group": "Engineering mathematics",
+      "starter": true
+    },
+    {
+      "id": "vectors",
+      "name": "Vector calculus",
+      "group": "Engineering mathematics",
+      "starter": true
+    },
+    {
+      "id": "differential",
+      "name": "Differential equations",
+      "group": "Engineering mathematics",
+      "starter": true
+    },
+    {
+      "id": "complex",
+      "name": "Complex analysis",
+      "group": "Engineering mathematics",
+      "starter": true
+    },
+    {
+      "id": "probability",
+      "name": "Probability and statistics",
+      "group": "Engineering mathematics",
+      "starter": true
+    },
+    {
+      "id": "numerical",
+      "name": "Numerical methods",
+      "group": "Engineering mathematics",
+      "starter": true
+    },
+    {
+      "id": "elements",
+      "name": "Network elements and circuit graphs",
+      "group": "Network analysis",
+      "starter": true
+    },
+    {
+      "id": "theorems",
+      "name": "Network theorems",
+      "group": "Network analysis",
+      "starter": true
+    },
+    {
+      "id": "transients",
+      "name": "Transient response",
+      "group": "Network analysis",
+      "starter": true
+    },
+    {
+      "id": "resonance",
+      "name": "Sinusoidal steady state and resonance",
+      "group": "Network analysis",
+      "starter": true
+    },
+    {
+      "id": "twoport",
+      "name": "Two-port networks",
+      "group": "Network analysis",
+      "starter": true
+    },
+    {
+      "id": "filters",
+      "name": "Filters",
+      "group": "Network analysis",
+      "starter": true
+    },
+    {
+      "id": "signals",
+      "name": "Continuous- and discrete-time signals",
+      "group": "Signals and systems",
+      "starter": true
+    },
+    {
+      "id": "lti",
+      "name": "Linear time-invariant systems",
+      "group": "Signals and systems",
+      "starter": true
+    },
+    {
+      "id": "fourier",
+      "name": "Fourier series and transforms",
+      "group": "Signals and systems",
+      "starter": true
+    },
+    {
+      "id": "laplace",
+      "name": "Laplace transform",
+      "group": "Signals and systems",
+      "starter": true
+    },
+    {
+      "id": "ztransform",
+      "name": "Z-transform",
+      "group": "Signals and systems",
+      "starter": true
+    },
+    {
+      "id": "sampling",
+      "name": "Sampling theorem",
+      "group": "Signals and systems",
+      "starter": true
+    },
+    {
+      "id": "semiconductor",
+      "name": "Semiconductor physics",
+      "group": "Electronic devices",
+      "starter": true
+    },
+    {
+      "id": "diode",
+      "name": "PN junction diode",
+      "group": "Electronic devices",
+      "starter": true
+    },
+    {
+      "id": "bjt",
+      "name": "Bipolar junction transistors",
+      "group": "Electronic devices",
+      "starter": true
+    },
+    {
+      "id": "mosfet",
+      "name": "MOS capacitors and MOSFETs",
+      "group": "Electronic devices",
+      "starter": true
+    },
+    {
+      "id": "special",
+      "name": "Optoelectronic and special devices",
+      "group": "Electronic devices",
+      "starter": true
+    },
+    {
+      "id": "rectifiers",
+      "name": "Diode circuits",
+      "group": "Analog circuits",
+      "starter": true
+    },
+    {
+      "id": "bias",
+      "name": "BJT bias and small-signal models",
+      "group": "Analog circuits",
+      "starter": true
+    },
+    {
+      "id": "mosamps",
+      "name": "MOSFET amplifiers",
+      "group": "Analog circuits",
+      "starter": true
+    },
+    {
+      "id": "frequency",
+      "name": "Amplifier frequency response",
+      "group": "Analog circuits",
+      "starter": true
+    },
+    {
+      "id": "opamps",
+      "name": "Operational amplifier applications",
+      "group": "Analog circuits",
+      "starter": true
+    },
+    {
+      "id": "feedback",
+      "name": "Feedback amplifiers",
+      "group": "Analog circuits",
+      "starter": true
+    },
+    {
+      "id": "oscillators",
+      "name": "Oscillators",
+      "group": "Analog circuits",
+      "starter": true
+    },
+    {
+      "id": "boolean",
+      "name": "Number systems and Boolean algebra",
+      "group": "Digital circuits",
+      "starter": true
+    },
+    {
+      "id": "combinational",
+      "name": "Combinational circuits",
+      "group": "Digital circuits",
+      "starter": true
+    },
+    {
+      "id": "sequential",
+      "name": "Sequential circuits",
+      "group": "Digital circuits",
+      "starter": true
+    },
+    {
+      "id": "memories",
+      "name": "Semiconductor memories",
+      "group": "Digital circuits",
+      "starter": true
+    },
+    {
+      "id": "converters",
+      "name": "A/D and D/A converters",
+      "group": "Digital circuits",
+      "starter": true
+    },
+    {
+      "id": "processors",
+      "name": "Microprocessors and logic families",
+      "group": "Digital circuits",
+      "starter": true
+    },
+    {
+      "id": "control",
+      "name": "Feedback and transfer functions",
+      "group": "Control systems",
+      "starter": true
+    },
+    {
+      "id": "stability",
+      "name": "Time-domain analysis and stability",
+      "group": "Control systems",
+      "starter": true
+    },
+    {
+      "id": "locus",
+      "name": "Root locus",
+      "group": "Control systems",
+      "starter": true
+    },
+    {
+      "id": "bode",
+      "name": "Frequency-domain analysis",
+      "group": "Control systems",
+      "starter": true
+    },
+    {
+      "id": "state",
+      "name": "State-space representation",
+      "group": "Control systems",
+      "starter": true
+    },
+    {
+      "id": "am",
+      "name": "Analog modulation",
+      "group": "Communications",
+      "starter": true
+    },
+    {
+      "id": "dm",
+      "name": "Digital modulation and detection",
+      "group": "Communications",
+      "starter": true
+    },
+    {
+      "id": "pcm",
+      "name": "PCM, sampling and quantization",
+      "group": "Communications",
+      "starter": true
+    },
+    {
+      "id": "information",
+      "name": "Information theory",
+      "group": "Communications",
+      "starter": true
+    },
+    {
+      "id": "coding",
+      "name": "Error control coding",
+      "group": "Communications",
+      "starter": true
+    },
+    {
+      "id": "fields",
+      "name": "Electrostatics and magnetostatics",
+      "group": "Electromagnetics",
+      "starter": true
+    },
+    {
+      "id": "maxwell",
+      "name": "Maxwell’s equations",
+      "group": "Electromagnetics",
+      "starter": true
+    },
+    {
+      "id": "lines",
+      "name": "Transmission lines",
+      "group": "Electromagnetics",
+      "starter": true
+    },
+    {
+      "id": "waves",
+      "name": "Waveguides and wave propagation",
+      "group": "Electromagnetics",
+      "starter": true
+    },
+    {
+      "id": "antennas",
+      "name": "Antennas and arrays",
+      "group": "Electromagnetics",
+      "starter": true
+    },
+    {
+      "id": "verbal",
+      "name": "Verbal ability",
+      "group": "General aptitude",
+      "starter": true
+    },
+    {
+      "id": "quantitative",
+      "name": "Numerical ability",
+      "group": "General aptitude",
+      "starter": true
+    },
+    {
+      "id": "reasoning",
+      "name": "Analytical and logical reasoning",
+      "group": "General aptitude",
+      "starter": true
+    },
+    {
+      "id": "dsp",
+      "name": "DFT and digital filter design",
+      "group": "Additional technical topics",
+      "starter": false
+    },
+    {
+      "id": "noise",
+      "name": "Random processes and noise",
+      "group": "Additional technical topics",
+      "starter": false
+    },
+    {
+      "id": "cpu",
+      "name": "Computer architecture and pipelining",
+      "group": "Additional technical topics",
+      "starter": false
+    },
+    {
+      "id": "fiber",
+      "name": "Optical fibres and communication",
+      "group": "Additional technical topics",
+      "starter": false
+    },
+    {
+      "id": "microwave",
+      "name": "Microwave engineering",
+      "group": "Additional technical topics",
+      "starter": false
+    },
+    {
+      "id": "measurements",
+      "name": "Measurements and instrumentation",
+      "group": "Additional technical topics",
+      "starter": false
+    },
+    {
+      "id": "materials",
+      "name": "Electronic materials",
+      "group": "Additional technical topics",
+      "starter": false
+    },
+    {
+      "id": "electrical",
+      "name": "Basic electrical engineering",
+      "group": "Additional technical topics",
+      "starter": false
+    },
+    {
+      "id": "power",
+      "name": "Power electronics",
+      "group": "Additional technical topics",
+      "starter": false
+    },
+    {
+      "id": "vlsi",
+      "name": "VLSI design",
+      "group": "Additional technical topics",
+      "starter": false
+    },
+    {
+      "id": "ict",
+      "name": "Computer networks and ICT",
+      "group": "Additional technical topics",
+      "starter": false
+    },
+    {
+      "id": "embedded",
+      "name": "Embedded systems",
+      "group": "Additional technical topics",
+      "starter": false
+    },
+    {
+      "id": "advanced",
+      "name": "Advanced communication systems",
+      "group": "Additional technical topics",
+      "starter": false
+    },
+    {
+      "id": "programming",
+      "name": "Programming fundamentals",
+      "group": "Additional technical topics",
+      "starter": false
+    },
+    {
+      "id": "spatial",
+      "name": "Spatial aptitude",
+      "group": "General studies and aptitude",
+      "starter": false
+    },
+    {
+      "id": "awareness",
+      "name": "General awareness and current affairs",
+      "group": "General studies and aptitude",
+      "starter": false
+    },
+    {
+      "id": "science",
+      "name": "General science",
+      "group": "General studies and aptitude",
+      "starter": false
+    },
+    {
+      "id": "physics",
+      "name": "Physics and chemistry",
+      "group": "General studies and aptitude",
+      "starter": false
+    },
+    {
+      "id": "environment",
+      "name": "Environment and pollution control",
+      "group": "General studies and aptitude",
+      "starter": false
+    },
+    {
+      "id": "computers",
+      "name": "Computer fundamentals",
+      "group": "General studies and aptitude",
+      "starter": false
+    },
+    {
+      "id": "ethics",
+      "name": "Engineering ethics and values",
+      "group": "General studies and aptitude",
+      "starter": false
+    },
+    {
+      "id": "projects",
+      "name": "Project management",
+      "group": "General studies and aptitude",
+      "starter": false
+    },
+    {
+      "id": "design",
+      "name": "Engineering design, drawing and safety",
+      "group": "General studies and aptitude",
+      "starter": false
+    },
+    {
+      "id": "quality",
+      "name": "Standards and quality practices",
+      "group": "General studies and aptitude",
+      "starter": false
+    },
+    {
+      "id": "energy",
+      "name": "Energy and the environment",
+      "group": "General studies and aptitude",
+      "starter": false
+    },
+    {
+      "id": "maintenance",
+      "name": "Maintenance and industrial engineering",
+      "group": "General studies and aptitude",
+      "starter": false
+    },
+    {
+      "id": "interview",
+      "name": "Oral technical problem solving",
+      "group": "Interview preparation",
+      "starter": false
+    },
+    {
+      "id": "project",
+      "name": "Project and laboratory discussion",
+      "group": "Interview preparation",
+      "starter": false
+    }
+  ],
+  "gateTopicCrosswalk": {
+    "general-aptitude-numerical-ability": "quantitative",
+    "general-aptitude-verbal-reasoning": "verbal",
+    "eng-math-linear-algebra": "algebra",
+    "eng-math-calculus": "calculus",
+    "eng-math-probability-statistics": "probability",
+    "eng-math-diff-equations-complex": "differential",
+    "networks-kcl-kvl-theorems": "theorems",
+    "networks-two-port-mpt": "twoport",
+    "networks-transient-response": "transients",
+    "networks-ac-analysis-resonance": "resonance",
+    "signals-continuous-lti-convolution": "lti",
+    "signals-fourier-series-transform": "fourier",
+    "signals-laplace-roc": "laplace",
+    "signals-z-transform-discrete": "ztransform",
+    "control-routh-hurwitz-root-locus": "locus",
+    "control-bode-plots-margins": "bode",
+    "control-state-space": "state",
+    "control-compensators-nyquist": "stability",
+    "analog-opamp-feedback": "opamps",
+    "analog-bjt-mosfet-small-signal": "bias",
+    "analog-feedback-amplifiers-stability": "feedback",
+    "analog-active-filters-oscillators": "oscillators",
+    "comm-random-variables-noise": "noise",
+    "comm-amplitude-modulation": "am",
+    "comm-digital-modulation-ber": "dm",
+    "comm-information-theory-coding": "information",
+    "edc-semiconductor-bands-carriers": "semiconductor",
+    "edc-pn-junction-diode": "diode",
+    "edc-mosfet-characteristics-capacitances": "mosfet",
+    "edc-bjt-physics-high-frequency": "bjt",
+    "digital-boolean-algebra-kmaps": "boolean",
+    "digital-combinational-circuits": "combinational",
+    "digital-sequential-logic-fsm": "sequential",
+    "digital-data-converters": "converters",
+    "emft-maxwell-plane-waves": "maxwell",
+    "emft-transmission-lines-vswr": "lines",
+    "emft-waveguides-antennas": "waves",
+    "coa-machine-instructions-alu": "cpu",
+    "coa-pipelining-cache-memory": "cpu"
+  }
+}

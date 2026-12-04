@@ -110,3 +110,8 @@ A failure stops the pipeline. Do not retry a flaky test into a pass: fix the cau
 ## 10. Known limits to state in release notes
 
 Say which browsers and devices were actually tested. Say that screen-reader testing was a smoke test, if it was. Do not claim WCAG conformance without an external audit.
+
+## 11. Unified 7-Track, Revision Sheets, Cloud-Sync & Full Study Session Coverage
+
+- `tests/domain/exam-tracks.test.ts`, `tests/domain/study-planner.test.ts`, `tests/data/backup-v2-migration.test.ts`, `tests/data/cloud-sync.test.ts`, `tests/features/multi-track-ui.test.tsx`, `tests/features/question-flags-retry.test.tsx`, `tests/features/today-session-flow.test.tsx`, `tests/features/planner-catchup-conflicts.test.tsx`, `tests/features/RevisionSheetsView.test.tsx`, `tests/e2e/seven-track-unified.e2e.test.tsx`, `tests/e2e/revision-sheets.e2e.test.tsx`, and `tests/e2e/public-session-rehearsal.e2e.test.tsx` verify multi-track projections, 4-tier Today recommendations, catch-up & availability conflict preservation, topic practice & revision undo, question flagging & retries, paired guest merge consent, backup idempotency, and cold-reload persistence.
+- `scripts/test-rules.ts` (`npm run test:rules`) and `scripts/check-public-bundle.ts` (`npm run check:public`) assert `.env`-off safety, owner-only create-only `studyEvents` rules, zero personal emails/credentials/private workbook leaks in `dist/`, alongside `npm run check:contrast`, `npm run content:check`, and live Chromium inspection (`node preview.mjs`).

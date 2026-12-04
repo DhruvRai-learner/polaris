@@ -1,0 +1,19 @@
+.polaris-math-markdown {
+  color: inherit;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.polaris-math-markdown--inline {
+  display: inline;
+}
+
+.polaris-math-paragraph {
+  margin: 0;
+}
+
+.polaris-math-paragraph + .polaris-math-paragraph,
+.polaris-math-paragraph + .katex-rendered-view,
+.katex-rendered-view + .polaris-math-paragraph {
+  margin-top: var(--space-3);
+}

@@ -4,9 +4,17 @@ import { contentLoader } from '@/data/content/loader';
 import { storageAdapter } from '@/data/storage/storage-adapter';
 import { pickTopic } from '@/domain/picker';
 import { Button } from '@/ui/Button';
-import { Badge } from '@/ui/Badge';
+import { Badge, NoteTierBadge } from '@/ui/Badge';
 import { StarMarker } from '@/ui/StarMarker';
+import { FieldError, getFieldValidationProps } from '@/ui/FieldError';
+import { MathMarkdown } from '@/ui/MathMarkdown';
+import { ActiveRecall, ActiveRecallGroup } from '@/ui/ActiveRecall';
+import { SmartNoteCallout } from '@/ui/SmartNoteCallout';
+import { getMissionSmartNoteMeta } from '@/domain/smart-notes';
+import { getRevisionSheetsForTopic } from '@/domain/revision-sheets';
+import { usePolarisReducedMotion } from '@/ui/motion';
 import type { Mission, Topic } from '@/domain/types';
+import './MissionsView.css';
 
 // Safe internal component to handle router sync when rendered inside a Router context
 const MissionRouterSync: React.FC<{
@@ -43,9 +51,20 @@ const MissionRouterSync: React.FC<{
   return null;
 };
 
+function isReducedMotionPreferred(hookReducedMotion: boolean): boolean {
+  if (hookReducedMotion) {
+    return true;
+  }
+  if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+  return false;
+}
+
 export const MissionsView: React.FC = () => {
   const inRouter = useInRouterContext();
   const navigateRef = React.useRef<((to: string) => void) | null>(null);
+  const hookReducedMotion = usePolarisReducedMotion();
 
   const goToRoute = (to: string) => {
     if (navigateRef.current) {
@@ -62,6 +81,8 @@ export const MissionsView: React.FC = () => {
   const [isDrawing, setIsDrawing] = useState(false);
   const [isSettling, setIsSettling] = useState(false);
   const [customMinutes, setCustomMinutes] = useState<number | null>(null);
+  const [limitInputText, setLimitInputText] = useState<string>('');
+  const [limitError, setLimitError] = useState<string | null>(null);
   const [starAnimate, setStarAnimate] = useState(false);
   const [isAccepting, setIsAccepting] = useState(false);
   const isAcceptingRef = React.useRef(false);
@@ -73,12 +94,19 @@ export const MissionsView: React.FC = () => {
   const isMastered = (topicId: string) => progressMap[topicId]?.status === 'mastered';
   const eligibleTopics = allTopics.filter((t) => includeMastered || !isMastered(t.id));
 
+  const syncMissionLimit = React.useCallback((mission: Mission | null) => {
+    const par = mission?.parMinutes ?? 45;
+    setCustomMinutes(par);
+    setLimitInputText(String(par));
+    setLimitError(null);
+  }, []);
+
   const handleSelectTopicFromBridge = React.useCallback((topic: Topic) => {
     setSelectedTopic(topic);
     const mission = contentLoader.getMission(topic.id);
     setCurrentMission(mission);
-    setCustomMinutes(mission?.parMinutes ?? 45);
-  }, []);
+    syncMissionLimit(mission);
+  }, [syncMissionLimit]);
 
   const handleDrawTopic = () => {
     if (eligibleTopics.length === 0) return;
@@ -86,12 +114,7 @@ export const MissionsView: React.FC = () => {
     setIsDrawing(true);
     setIsSettling(false);
 
-    // Check reduced motion
-    const prefersReducedMotion =
-      typeof window !== 'undefined' &&
-      window.matchMedia &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
+    const prefersReducedMotion = isReducedMotionPreferred(hookReducedMotion);
     const delay = prefersReducedMotion ? 0 : 800;
 
     setTimeout(() => {
@@ -110,7 +133,7 @@ export const MissionsView: React.FC = () => {
       if (picked) {
         const mission = contentLoader.getMission(picked.id);
         setCurrentMission(mission);
-        setCustomMinutes(mission?.parMinutes ?? 45);
+        syncMissionLimit(mission);
       }
       setIsDrawing(false);
 
@@ -125,17 +148,71 @@ export const MissionsView: React.FC = () => {
     }, delay);
   };
 
+  const handleCustomLimitChange = (raw: string) => {
+    if (!currentMission) return;
+    const par = currentMission.parMinutes;
+
+    if (raw.trim() === '') {
+      setLimitInputText('');
+      setLimitError(`Target limit is required (5 to ${par} minutes).`);
+      return;
+    }
+
+    const parsed = Number(raw);
+    if (!Number.isFinite(parsed) || !Number.isInteger(parsed)) {
+      setLimitInputText(raw);
+      setLimitError(`Enter a whole number between 5 and ${par} minutes.`);
+      return;
+    }
+
+    // Preserve immediate [5, parMinutes] clamping on change
+    const clamped = Math.min(par, Math.max(5, parsed));
+    setCustomMinutes(clamped);
+    setLimitInputText(String(clamped));
+
+    if (parsed < 5 || parsed > par) {
+      setLimitError(`Target limit must be between 5 and ${par} minutes (clamped to ${clamped}).`);
+    } else {
+      setLimitError(null);
+    }
+  };
+
+  const handleCustomLimitBlur = () => {
+    if (!currentMission) return;
+    const par = currentMission.parMinutes;
+    if (limitInputText.trim() === '') {
+      setLimitError(`Target limit is required (5 to ${par} minutes).`);
+      return;
+    }
+    const parsed = Number(limitInputText);
+    if (!Number.isFinite(parsed) || !Number.isInteger(parsed) || parsed < 5 || parsed > par) {
+      setLimitError(`Enter a whole number between 5 and ${par} minutes.`);
+      return;
+    }
+    setLimitError(null);
+  };
+
   const handleAcceptMission = () => {
     if (!currentMission || !selectedTopic || isAccepting || isAcceptingRef.current) return;
     if (storageAdapter.getActiveRun()) return;
 
+    const par = currentMission.parMinutes;
+    if (limitInputText.trim() === '') {
+      setLimitError(`Target limit is required (5 to ${par} minutes).`);
+      return;
+    }
+    const parsed = Number(limitInputText);
+    if (!Number.isFinite(parsed) || !Number.isInteger(parsed) || parsed < 5 || parsed > par) {
+      setLimitError(`Enter a whole number between 5 and ${par} minutes.`);
+      return;
+    }
+
     isAcceptingRef.current = true;
     setIsAccepting(true);
-
     setStarAnimate(true);
 
     const now = new Date();
-    const limitMins = customMinutes ?? currentMission.parMinutes;
+    const limitMins = customMinutes ?? par;
     const deadline = new Date(now.getTime() + limitMins * 60_000);
 
     const topicProgress = storageAdapter.getProgress(selectedTopic.id);
@@ -149,7 +226,7 @@ export const MissionsView: React.FC = () => {
       startedAt: now.toISOString(),
       deadlineAt: deadline.toISOString(),
       limitMinutes: limitMins,
-      parMinutes: currentMission.parMinutes,
+      parMinutes: par,
       awayMs: 0,
       studyChecklist: {},
     });
@@ -166,11 +243,7 @@ export const MissionsView: React.FC = () => {
       },
     });
 
-    const prefersReducedMotion =
-      typeof window !== 'undefined' &&
-      window.matchMedia &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
+    const prefersReducedMotion = isReducedMotionPreferred(hookReducedMotion);
     const navDelay = prefersReducedMotion ? 0 : 500;
 
     setTimeout(() => {
@@ -189,62 +262,33 @@ export const MissionsView: React.FC = () => {
           onNavigateRef={navigateRef}
         />
       )}
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'baseline',
-          marginBottom: 'var(--space-6)',
-          borderBottom: '1px solid var(--line)',
-          paddingBottom: 'var(--space-4)',
-          flexWrap: 'wrap',
-          gap: 'var(--space-4)',
-        }}
-      >
+      <div className="missions-header">
         <div>
-          <h1 style={{ fontSize: 'var(--font-h1-size)', marginBottom: 'var(--space-1)' }}>
-            Missions
-          </h1>
-          <p style={{ color: 'var(--muted)', fontSize: 'var(--font-body-size)' }}>
+          <h1 className="missions-title">Missions</h1>
+          <p className="missions-subtitle">
             Draw a syllabus topic, commit to its par time, and finish the mission run.
           </p>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-4)', flexWrap: 'wrap' }}>
-          <label
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 'var(--space-2)',
-              fontSize: 'var(--font-small-size)',
-              cursor: 'pointer',
-            }}
-          >
+        <div className="missions-filters">
+          <label className="mission-checkbox-label">
             <input
               type="checkbox"
               checked={includeMastered}
               onChange={(e) => setIncludeMastered(e.target.checked)}
-              style={{ width: '18px', height: '18px', minHeight: 'auto' }}
+              className="mission-checkbox-input"
             />
             Include Mastered Topics for Revision
           </label>
 
           <label
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 'var(--space-2)',
-              fontSize: 'var(--font-small-size)',
-              cursor: 'pointer',
-              color: isWeighted ? 'var(--gold-text)' : 'var(--ink)',
-              fontWeight: isWeighted ? 600 : 400,
-            }}
+            className={`mission-checkbox-label ${isWeighted ? 'mission-checkbox-label--weighted' : ''}`}
           >
             <input
               type="checkbox"
               checked={isWeighted}
               onChange={(e) => setIsWeighted(e.target.checked)}
-              style={{ width: '18px', height: '18px', minHeight: 'auto' }}
+              className="mission-checkbox-input"
             />
             Bias toward low-confidence or high-weightage topics
           </label>
@@ -253,21 +297,11 @@ export const MissionsView: React.FC = () => {
 
       {activeRun && activeRun.kind === 'mission' && (
         <div
-          className={`mission-card ${isDrawing ? 'mission-card--drawing' : ''}`}
-          style={{
-            backgroundColor: 'var(--sage)',
-            border: '1px solid var(--green)',
-            borderRadius: 'var(--radius-md)',
-            padding: 'var(--space-4)',
-            marginBottom: 'var(--space-6)',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-          }}
+          className={`mission-card mission-active-banner ${isDrawing ? 'mission-card--drawing' : ''}`}
         >
           <div>
             <strong>Active mission session in progress!</strong>
-            <p style={{ margin: 0, fontSize: 'var(--font-small-size)', color: 'var(--ink)' }}>
+            <p className="mission-active-copy">
               A mission run is currently counting down.
             </p>
           </div>
@@ -278,20 +312,12 @@ export const MissionsView: React.FC = () => {
       )}
 
       {/* Draw Section */}
-      <div
-        style={{
-          backgroundColor: 'var(--surface)',
-          border: '1px solid var(--line)',
-          borderRadius: 'var(--radius-lg)',
-          padding: 'var(--space-6)',
-          marginBottom: 'var(--space-6)',
-          textAlign: 'center',
-        }}
-      >
-        <p style={{ color: 'var(--muted)', fontSize: 'var(--font-small-size)', marginBottom: 'var(--space-4)' }}>
-          Eligible Topics in Pool: <strong>{eligibleTopics.length}</strong> of {allTopics.length}
+      <div className="mission-draw-section">
+        <p className="mission-pool-meta">
+          Eligible Topics in Pool: <strong className="font-mono tabular-nums">{eligibleTopics.length}</strong> of{' '}
+          <span className="font-mono tabular-nums">{allTopics.length}</span>
           {isWeighted && (
-            <span style={{ marginLeft: 'var(--space-2)', color: 'var(--gold-text)', fontWeight: 600 }}>
+            <span className="mission-weighted-note">
               · Weighted Mode Active (Prioritizing low confidence & core tiers)
             </span>
           )}
@@ -301,239 +327,271 @@ export const MissionsView: React.FC = () => {
           variant="primary"
           onClick={handleDrawTopic}
           disabled={isDrawing || eligibleTopics.length === 0}
-          style={{ minHeight: '52px', padding: '0 var(--space-8)', fontSize: '18px' }}
+          className="mission-draw-btn"
         >
           {isDrawing ? 'Drawing Topic Reel...' : selectedTopic ? 'Redraw Another Topic' : 'Draw a Topic'}
         </Button>
 
         {eligibleTopics.length === 0 && (
-          <p style={{ color: 'var(--muted)', marginTop: 'var(--space-4)' }}>
+          <p className="mission-empty-pool-note">
             No topics left in the pool. Include mastered topics to revise?
           </p>
         )}
       </div>
 
       {/* Mission Card Display */}
-      {currentMission && selectedTopic && (
+      {currentMission && selectedTopic && (() => {
+        const smartMeta = getMissionSmartNoteMeta(currentMission);
+        const topicSheets = getRevisionSheetsForTopic(selectedTopic.id);
+        const connectedLinksContent = smartMeta.soiSummary.connectedConcepts
+          .map((item) => (item.includes('[[') ? item : `[[${item}]]`))
+          .join(', ');
+
+        return (
         <div
           className={`mission-card ${isDrawing ? 'mission-card--drawing' : ''} ${isSettling ? 'mission-card--settling' : ''}`.trim()}
-          style={{
-            backgroundColor: 'var(--surface)',
-            border: '1px solid var(--line)',
-            borderRadius: 'var(--radius-lg)',
-            boxShadow: 'var(--shadow-lift)',
-            overflow: 'hidden',
-          }}
         >
           {/* Header */}
-          <div
-            style={{
-              padding: 'var(--space-6)',
-              borderBottom: '1px solid var(--line)',
-              backgroundColor: 'var(--surface)',
-            }}
-          >
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'flex-start',
-                gap: 'var(--space-4)',
-                marginBottom: 'var(--space-3)',
-              }}
-            >
+          <div className="mission-card-header">
+            <div className="mission-card-header-top">
               <div>
-                <span
-                  style={{
-                    fontSize: 'var(--font-label-size)',
-                    color: 'var(--muted)',
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.05em',
-                  }}
-                >
-                  Topic Mission
-                </span>
-                <h2 style={{ fontSize: 'var(--font-h2-size)', margin: 'var(--space-1) 0' }}>
-                  {selectedTopic.name}
-                </h2>
+                <span className="mission-eyebrow">Topic Mission</span>
+                <h2 className="mission-topic-title">{selectedTopic.name}</h2>
               </div>
 
-              {currentMission.reviewStatus === 'draft' && (
-                <Badge variant="draft">Draft, not reviewed</Badge>
-              )}
+              <div className="mission-header-badges">
+                <NoteTierBadge tier={smartMeta.noteTier} />
+                {currentMission.reviewStatus === 'draft' && (
+                  <Badge variant="draft">Draft, not reviewed</Badge>
+                )}
+              </div>
             </div>
 
-            <div style={{ display: 'flex', gap: 'var(--space-4)', flexWrap: 'wrap', alignItems: 'center' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+            <div className="mission-meta-row">
+              <div className="mission-par-wrap">
                 <StarMarker size={18} animate={starAnimate} />
-                <span style={{ fontSize: 'var(--font-small-size)', color: 'var(--gold-text)', fontWeight: 600 }}>
+                <span className="mission-par-label font-mono tabular-nums">
                   Par Time: {currentMission.parMinutes} mins
                 </span>
               </div>
 
-              <span style={{ color: 'var(--line)' }}>|</span>
+              <span className="mission-meta-sep">|</span>
 
-              <span style={{ fontSize: 'var(--font-small-size)', color: 'var(--muted)' }}>
+              <span className="mission-meta-counts font-mono tabular-nums">
                 Practice: {currentMission.practice.questionCount} PYQs · Test: {currentMission.test.questionCount} Questions (Pass: {currentMission.test.passPercent}%)
               </span>
             </div>
-          </div>
 
-          {/* Body Sections */}
-          <div style={{ padding: 'var(--space-6)', display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
-            {/* 1. Why */}
-            <div>
-              <h3 style={{ fontSize: 'var(--font-h3-size)', marginBottom: 'var(--space-2)', color: 'var(--green)' }}>
-                1. Why This Topic Is Worth Learning
-              </h3>
-              <p style={{ color: 'var(--ink)' }}>{currentMission.why}</p>
-            </div>
-
-            {/* 2. Scope */}
-            <div>
-              <h3 style={{ fontSize: 'var(--font-h3-size)', marginBottom: 'var(--space-2)', color: 'var(--green)' }}>
-                2. Scope: In and Out for GATE ECE
-              </h3>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 'var(--space-4)' }}>
-                <div style={{ padding: 'var(--space-4)', backgroundColor: 'var(--sage)', borderRadius: 'var(--radius-md)' }}>
-                  <strong style={{ display: 'block', marginBottom: 'var(--space-2)', color: 'var(--ink)' }}>In Scope</strong>
-                  <ul style={{ paddingLeft: 'var(--space-5)', margin: 0, color: 'var(--ink)' }}>
-                    {currentMission.scope.in.map((item, i) => (
-                      <li key={i}>{item}</li>
-                    ))}
-                  </ul>
-                </div>
-                <div style={{ padding: 'var(--space-4)', backgroundColor: 'var(--paper)', borderRadius: 'var(--radius-md)', border: '1px solid var(--line)' }}>
-                  <strong style={{ display: 'block', marginBottom: 'var(--space-2)', color: 'var(--muted)' }}>Out of Scope</strong>
-                  <ul style={{ paddingLeft: 'var(--space-5)', margin: 0, color: 'var(--muted)' }}>
-                    {currentMission.scope.out.map((item, i) => (
-                      <li key={i}>{item}</li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
-            </div>
-
-            {/* 3. Start Here */}
-            <div>
-              <h3 style={{ fontSize: 'var(--font-h3-size)', marginBottom: 'var(--space-2)', color: 'var(--green)' }}>
-                3. How to Start
-              </h3>
-              <p style={{ color: 'var(--ink)' }}>{currentMission.startHere}</p>
-            </div>
-
-            {/* 4. Study Steps */}
-            <div>
-              <h3 style={{ fontSize: 'var(--font-h3-size)', marginBottom: 'var(--space-2)', color: 'var(--green)' }}>
-                4. Study Steps (Checkable during session)
-              </h3>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
-                {currentMission.studySteps.map((step, idx) => (
-                  <div
-                    key={idx}
-                    style={{
-                      padding: 'var(--space-4)',
-                      border: '1px solid var(--line)',
-                      borderRadius: 'var(--radius-md)',
-                      backgroundColor: 'var(--surface)',
-                    }}
+            {topicSheets.length > 0 && (
+              <div className="mission-sheet-links">
+                {topicSheets.map((sheet) => (
+                  <Button
+                    key={sheet.id}
+                    variant="secondary"
+                    className="mission-sheet-btn"
+                    onClick={() => goToRoute(`/sheets/${sheet.id}`)}
                   >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 'var(--space-1)' }}>
-                      <strong>Step {idx + 1}: {step.title}</strong>
-                      <span className="tabular-nums" style={{ fontSize: 'var(--font-small-size)', color: 'var(--muted)' }}>
-                        ~{step.estimateMinutes} min
-                      </span>
-                    </div>
-                    <p style={{ margin: 0, fontSize: 'var(--font-small-size)', color: 'var(--muted)' }}>
-                      {step.body}
-                    </p>
-                  </div>
+                    Open {sheet.title} Sheet
+                  </Button>
                 ))}
               </div>
-            </div>
+            )}
+          </div>
 
-            {/* 5. Practice & Test Plan */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 'var(--space-4)' }}>
-              <div style={{ padding: 'var(--space-4)', border: '1px solid var(--line)', borderRadius: 'var(--radius-md)' }}>
-                <h4 style={{ fontSize: 'var(--font-body-size)', color: 'var(--green)', marginBottom: 'var(--space-2)' }}>
-                  5. Practice Phase
-                </h4>
-                <p style={{ margin: 0, fontSize: 'var(--font-small-size)' }}>
-                  Solve {currentMission.practice.questionCount} topic PYQs at {currentMission.practice.secondsPerQuestion} seconds per question.
-                </p>
+          {/* Body Sections (Fibonacci 5:8 Split on >= 768px) */}
+          <div className="mission-sheet-body">
+            <div className="mission-sheet-grid" data-grid="fibonacci">
+              <div className="mission-sheet-aside">
+                {/* 1. Why */}
+                <div>
+                  <h3 className="mission-section-heading">
+                    1. Why This Topic Is Worth Learning
+                  </h3>
+                  <div className="mission-body-copy">
+                    <MathMarkdown content={currentMission.why} />
+                  </div>
+                </div>
+
+                {/* 2. Scope */}
+                <div>
+                  <h3 className="mission-section-heading">
+                    2. Scope: In and Out for GATE ECE
+                  </h3>
+                  <div className="mission-scope-grid">
+                    <div className="mission-scope-in">
+                      <strong className="mission-scope-label">In Scope</strong>
+                      <ul className="mission-scope-list">
+                        {currentMission.scope.in.map((item, i) => (
+                          <li key={i}>
+                            <MathMarkdown content={item} inline />
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                    <div className="mission-scope-out">
+                      <strong className="mission-scope-label mission-scope-label--muted">Out of Scope</strong>
+                      <ul className="mission-scope-list mission-scope-list--muted">
+                        {currentMission.scope.out.map((item, i) => (
+                          <li key={i}>
+                            <MathMarkdown content={item} inline />
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+
+                {/* 7. Outcome */}
+                <div>
+                  <h3 className="mission-section-heading">
+                    7. Expected Outcome
+                  </h3>
+                  <div className="mission-body-copy">
+                    <MathMarkdown content={currentMission.outcome} />
+                  </div>
+                </div>
               </div>
 
-              <div style={{ padding: 'var(--space-4)', border: '1px solid var(--line)', borderRadius: 'var(--radius-md)' }}>
-                <h4 style={{ fontSize: 'var(--font-body-size)', color: 'var(--green)', marginBottom: 'var(--space-2)' }}>
-                  6. Timed Test Check
-                </h4>
-                <p style={{ margin: 0, fontSize: 'var(--font-small-size)' }}>
-                  Complete {currentMission.test.questionCount} test questions. Minimum passing benchmark: {currentMission.test.passPercent}%.
-                </p>
+              <div className="mission-sheet-main">
+                {/* 3. Start Here */}
+                <div>
+                  <h3 className="mission-section-heading">
+                    3. How to Start
+                  </h3>
+                  <div className="mission-body-copy">
+                    <MathMarkdown content={currentMission.startHere} />
+                  </div>
+                </div>
+
+                {/* 4. Study Steps */}
+                <div>
+                  <h3 className="mission-section-heading">
+                    4. Study Steps (Checkable during session)
+                  </h3>
+                  <div className="mission-steps-list">
+                    {currentMission.studySteps.map((step, idx) => (
+                      <div key={idx} className="mission-step-card">
+                        <div className="mission-step-head">
+                          <strong>
+                            Step {idx + 1}: <MathMarkdown content={step.title} inline />
+                          </strong>
+                          <span className="mission-step-time font-mono tabular-nums">
+                            ~{step.estimateMinutes} min
+                          </span>
+                        </div>
+                        <div className="mission-step-body">
+                          <MathMarkdown content={step.body} />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* 5. Practice & Test Plan */}
+                <div className="mission-phases-grid">
+                  <div className="mission-phase-card">
+                    <h4 className="mission-phase-heading">5. Practice Phase</h4>
+                    <p className="mission-phase-copy">
+                      Solve <span className="font-mono tabular-nums">{currentMission.practice.questionCount}</span> topic PYQs at{' '}
+                      <span className="font-mono tabular-nums">{currentMission.practice.secondsPerQuestion}</span> seconds per question.
+                    </p>
+                  </div>
+
+                  <div className="mission-phase-card">
+                    <h4 className="mission-phase-heading">6. Timed Test Check</h4>
+                    <p className="mission-phase-copy">
+                      Complete <span className="font-mono tabular-nums">{currentMission.test.questionCount}</span> test questions. Minimum passing benchmark:{' '}
+                      <span className="font-mono tabular-nums">{currentMission.test.passPercent}%</span>.
+                    </p>
+                  </div>
+                </div>
               </div>
             </div>
 
-            {/* 7. Outcome */}
-            <div>
-              <h3 style={{ fontSize: 'var(--font-h3-size)', marginBottom: 'var(--space-2)', color: 'var(--green)' }}>
-                7. Expected Outcome
-              </h3>
-              <p style={{ color: 'var(--ink)' }}>{currentMission.outcome}</p>
+            {/* Smart-Notes Cognitive Layer: SOI Scaffold, Feynman, Traps & Active Recall */}
+            <div className="mission-smart-notes">
+              <SmartNoteCallout kind="soi" title="SOI Rule Scaffold">
+                <div className="mission-soi-field">
+                  <strong className="mission-soi-label">Core Claim in Own Words</strong>
+                  <MathMarkdown content={smartMeta.soiSummary.coreClaim} />
+                </div>
+                <div className="mission-soi-field">
+                  <strong className="mission-soi-label">Boundary Conditions</strong>
+                  <MathMarkdown content={smartMeta.soiSummary.boundaryConditions} />
+                </div>
+                {connectedLinksContent && (
+                  <div className="mission-soi-field">
+                    <strong className="mission-soi-label">Connected Concepts</strong>
+                    <MathMarkdown content={connectedLinksContent} inline />
+                  </div>
+                )}
+              </SmartNoteCallout>
+
+              <div className="mission-smart-callouts-grid">
+                <SmartNoteCallout kind="feynman" title="Feynman Gap-Check (Plain Intuition)">
+                  <MathMarkdown content={smartMeta.feynmanIntuition} />
+                </SmartNoteCallout>
+
+                <SmartNoteCallout kind="trap" title="Mistake / Trap Warning">
+                  <ul className="mission-trap-list">
+                    {smartMeta.commonTraps.map((trap, idx) => (
+                      <li key={idx}>
+                        <MathMarkdown content={trap} inline />
+                      </li>
+                    ))}
+                  </ul>
+                </SmartNoteCallout>
+              </div>
+
+              <div className="mission-recall-section">
+                <h3 className="mission-section-heading">Closed-Book Active Recall</h3>
+                <ActiveRecallGroup key={currentMission.id} showToolbar>
+                  {smartMeta.recallPrompts.map((rp, idx) => (
+                    <ActiveRecall key={idx} label={rp.prompt}>
+                      <MathMarkdown content={rp.answer} />
+                    </ActiveRecall>
+                  ))}
+                </ActiveRecallGroup>
+              </div>
             </div>
 
             {/* Par time tightening and Acceptance */}
-            <div
-              style={{
-                borderTop: '1px solid var(--line)',
-                paddingTop: 'var(--space-6)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                flexWrap: 'wrap',
-                gap: 'var(--space-4)',
-              }}
-            >
+            <div className="mission-accept-bar">
               <div>
-                <label
-                  htmlFor="custom-limit"
-                  style={{ display: 'block', fontSize: 'var(--font-small-size)', marginBottom: 'var(--space-1)' }}
-                >
-                  Target Limit in Minutes (Par: {currentMission.parMinutes} mins, may tighten, never loosen past par)
+                <label htmlFor="custom-limit" className="mission-limit-label">
+                  Target Limit in Minutes (Par:{' '}
+                  <span className="font-mono tabular-nums">{currentMission.parMinutes}</span> mins, may tighten, never loosen past par)
                 </label>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+                <div className="mission-limit-row">
                   <input
                     id="custom-limit"
                     type="number"
                     min="5"
                     max={currentMission.parMinutes}
-                    value={customMinutes ?? currentMission.parMinutes}
-                    onChange={(e) => {
-                      const val = parseInt(e.target.value, 10);
-                      if (!isNaN(val)) {
-                        // Prevent loosening past par
-                        setCustomMinutes(Math.min(currentMission.parMinutes, Math.max(5, val)));
-                      }
-                    }}
-                    style={{ width: '100px' }}
+                    value={limitInputText}
+                    onChange={(e) => handleCustomLimitChange(e.target.value)}
+                    onBlur={handleCustomLimitBlur}
+                    className="mission-limit-input font-mono tabular-nums"
+                    {...getFieldValidationProps(limitError, 'custom-limit-error')}
                   />
-                  <span style={{ fontSize: 'var(--font-small-size)', color: 'var(--muted)' }}>
-                    minutes
-                  </span>
+                  <span className="mission-limit-unit">minutes</span>
                 </div>
+                <FieldError id="custom-limit-error" error={limitError} />
               </div>
 
               <Button
                 variant="primary"
                 disabled={isAccepting}
                 onClick={handleAcceptMission}
-                style={{ minHeight: '48px', padding: '0 var(--space-6)' }}
+                className="mission-accept-btn"
               >
                 Accept Mission and Start Timer
               </Button>
             </div>
           </div>
         </div>
-      )}
+        );
+      })()}
     </div>
   );
 };

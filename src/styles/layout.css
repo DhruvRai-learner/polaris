@@ -55,11 +55,11 @@
 }
 
 .polaris-brand-title {
-  font-family: var(--font-serif);
+  font-family: var(--font-heading);
   font-size: var(--font-h3-size);
   font-weight: 600;
   color: var(--ink);
-  letter-spacing: -0.01em;
+  letter-spacing: var(--heading-tracking);
 }
 
 .polaris-brand-sub {
@@ -85,11 +85,18 @@
 
 .polaris-rail-section-title {
   font-size: var(--font-label-size);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
   color: var(--muted);
   padding: 0 var(--space-3) var(--space-1);
   font-weight: 600;
+}
+
+.polaris-rail-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
 }
 
 .polaris-rail-link {
@@ -150,6 +157,121 @@
 .polaris-rail-footer {
   border-top: 1px solid var(--line);
   padding-top: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  position: relative;
+}
+
+.polaris-quick-switch {
+  position: relative;
+}
+
+.polaris-quick-switch-trigger {
+  width: 100%;
+  min-height: var(--touch-min);
+  min-width: var(--touch-min);
+  padding: var(--space-2) var(--space-3);
+  background-color: var(--surface);
+  border: 1px solid var(--border-interactive);
+  border-radius: var(--radius-md);
+  color: var(--ink);
+  font-size: var(--font-small-size);
+  font-weight: 500;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.polaris-quick-switch-trigger:hover {
+  background-color: var(--sage);
+}
+
+.polaris-quick-switch-meta {
+  font-size: var(--font-label-size);
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.polaris-quick-switch-popover {
+  position: absolute;
+  bottom: calc(100% + var(--space-2));
+  left: 0;
+  width: 280px;
+  max-width: calc(100vw - var(--space-6));
+  max-height: 70vh;
+  overflow-y: auto;
+  background-color: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lift);
+  padding: var(--space-3);
+  z-index: 300;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.polaris-quick-switch-popover--mobile {
+  position: static;
+  width: 100%;
+  max-width: 100%;
+  max-height: none;
+  margin-top: var(--space-2);
+}
+
+.polaris-quick-switch-heading {
+  font-size: var(--font-label-size);
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.polaris-quick-switch-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.polaris-quick-switch-option {
+  min-height: var(--touch-min);
+  min-width: var(--touch-min);
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background-color: var(--paper);
+  color: var(--ink);
+  font-size: var(--font-small-size);
+  text-align: left;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.polaris-quick-switch-option[aria-pressed="true"] {
+  background-color: var(--sage);
+  border-color: var(--green);
+  color: var(--green);
+  font-weight: 600;
+}
+
+.polaris-quick-switch-layout-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--line);
+}
+
+.polaris-quick-switch-layout-row .polaris-quick-switch-option {
+  min-width: 0;
+  justify-content: center;
+  text-align: center;
 }
 
 .polaris-sync-indicator {
@@ -272,18 +394,86 @@
   border-top: 1px solid var(--line);
   font-size: var(--font-label-size);
   color: var(--muted);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
 }
 
 /* Main Viewport */
 .polaris-main-viewport {
   flex: 1;
+  min-width: 0;
+  width: 100%;
   padding: var(--space-7) var(--space-6);
   overflow-y: auto;
 }
 
 .polaris-content-container {
   max-width: 1120px;
+  min-width: 0;
+  width: 100%;
   margin: 0 auto;
+}
+
+/* Editorial Hairline vs Classic Card Containers */
+.polaris-panel {
+  background-color: var(--panel-bg);
+  border: var(--panel-border);
+  border-top: var(--panel-rule);
+  border-radius: var(--panel-radius);
+  padding: var(--space-5) 0;
+}
+
+[data-layout="card"] .polaris-panel {
+  padding: var(--space-5);
+}
+
+.polaris-hairline-strip {
+  background-color: var(--panel-bg);
+  border: var(--panel-border);
+  border-top: var(--panel-rule);
+  border-bottom: var(--panel-rule);
+  border-radius: var(--panel-radius);
+  padding: var(--space-4) 0;
+}
+
+[data-layout="card"] .polaris-hairline-strip {
+  padding: var(--space-4) var(--space-5);
+}
+
+/* Fibonacci Proportional Grids */
+.polaris-fibonacci-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+}
+
+.polaris-fibonacci-grid > * {
+  min-width: 0;
+}
+
+@media (min-width: 768px) {
+  .polaris-fibonacci-grid--hero {
+    grid-template-columns: minmax(0, 1.618fr) minmax(0, 1fr);
+  }
+
+  .polaris-fibonacci-grid--5-8 {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
+  }
+
+  .polaris-fibonacci-grid--8-5 {
+    grid-template-columns: minmax(0, 8fr) minmax(0, 5fr);
+  }
+
+  .polaris-fibonacci-grid--3-5 {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 5fr);
+  }
+}
+
+@media (min-width: 961px) {
+  .polaris-fibonacci-grid--practice {
+    grid-template-columns: minmax(0, 1.618fr) minmax(280px, 1fr);
+  }
 }
 
 /* Four-Point Polaris Star animations */
@@ -323,4 +513,90 @@
   .polaris-main-viewport {
     padding: calc(56px + var(--space-4)) var(--space-4) var(--space-6);
   }
+}
+
+@media (max-width: 360px) {
+  .polaris-main-viewport {
+    padding: calc(56px + var(--space-3)) var(--space-3) var(--space-5);
+  }
+}
+
+.polaris-sync-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.polaris-sync-retry-btn {
+  min-height: var(--touch-min);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-interactive);
+  background-color: var(--paper);
+  color: var(--green);
+  font-size: var(--font-label-size);
+  font-weight: 600;
+  cursor: pointer;
+  align-self: flex-start;
+}
+
+.polaris-guest-merge-banner {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background-color: var(--sage);
+  border: 1px solid var(--green);
+}
+
+.polaris-guest-merge-copy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  flex: 1 1 280px;
+  min-width: 0;
+}
+
+.polaris-guest-merge-title {
+  margin: 0;
+  font-size: var(--font-h3-size);
+  color: var(--ink);
+}
+
+.polaris-guest-merge-meta {
+  margin: 0;
+  font-size: var(--font-small-size);
+  color: var(--muted);
+}
+
+.polaris-guest-merge-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+
+.polaris-guest-pair-list {
+  list-style: none;
+  margin: var(--space-2) 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.polaris-guest-pair-item {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--green);
+  background-color: var(--paper);
 }

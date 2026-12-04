@@ -1,0 +1,47 @@
+.diagram-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(18, 26, 22, 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: var(--space-4);
+}
+
+.diagram-modal-panel {
+  background-color: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-modal);
+  max-width: 720px;
+  width: 100%;
+  padding: var(--space-5);
+  box-shadow: var(--shadow-lift);
+}
+
+.diagram-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--space-4);
+  border-bottom: 1px solid var(--line);
+  padding-bottom: var(--space-2);
+}
+
+.diagram-modal-title {
+  font-family: var(--font-heading);
+  font-size: var(--font-h3-size);
+}
+
+.diagram-modal-body {
+  display: flex;
+  justify-content: center;
+}
+
+.diagram-modal-img {
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  border-radius: var(--radius-sm);
+}

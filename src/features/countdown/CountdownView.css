@@ -1,0 +1,476 @@
+.countdown-view {
+  min-width: 0;
+}
+
+.countdown-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+  border-bottom: var(--panel-rule);
+  padding-bottom: var(--space-4);
+}
+
+.countdown-title {
+  font-size: var(--font-h1-size);
+  line-height: var(--font-h1-line);
+  margin-bottom: var(--space-1);
+}
+
+.countdown-subtitle {
+  color: var(--muted);
+  font-size: var(--font-body-size);
+}
+
+.countdown-edit-form {
+  background-color: var(--panel-bg);
+  border: var(--panel-border);
+  border-top: var(--panel-rule);
+  border-bottom: var(--panel-rule);
+  border-radius: var(--panel-radius);
+  padding: var(--space-5) 0;
+  margin-bottom: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-width: 560px;
+}
+
+[data-layout="card"] .countdown-edit-form {
+  padding: var(--space-5);
+}
+
+.countdown-form-title {
+  font-size: var(--font-h3-size);
+  line-height: var(--font-h3-line);
+  margin: 0;
+}
+
+.countdown-field-label {
+  display: block;
+  font-size: var(--font-small-size);
+  line-height: var(--font-small-line);
+  margin-bottom: var(--space-1);
+  color: var(--ink);
+}
+
+.countdown-input {
+  width: 100%;
+}
+
+.countdown-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+/* Main Countdown Hero Block (Fibonacci 1.618fr : 1fr on >= 768px) */
+.countdown-hero-grid {
+  background-color: var(--panel-bg);
+  border: var(--panel-border);
+  border-top: var(--panel-rule);
+  border-bottom: var(--panel-rule);
+  border-radius: var(--panel-radius);
+  padding: var(--space-6) 0;
+  margin-bottom: var(--space-6);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-6);
+}
+
+[data-layout="card"] .countdown-hero-grid {
+  padding: var(--space-7) var(--space-6);
+}
+
+.countdown-hero-grid > * {
+  min-width: 0;
+}
+
+@media (min-width: 768px) {
+  .countdown-hero-grid {
+    grid-template-columns: minmax(0, 1.618fr) minmax(0, 1fr);
+  }
+}
+
+.countdown-eyebrow-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.countdown-eyebrow {
+  font-size: var(--font-small-size);
+  color: var(--gold-text);
+  font-weight: 600;
+}
+
+.countdown-hero-days {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--font-display-size);
+  line-height: var(--font-display-line);
+  color: var(--green);
+  font-weight: 600;
+  margin: var(--space-2) 0;
+}
+
+.countdown-dates-line {
+  color: var(--muted);
+  font-size: var(--font-small-size);
+  margin: 0;
+}
+
+.countdown-pace-box {
+  margin-top: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  background-color: var(--sage);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.countdown-pace-label {
+  font-size: var(--font-small-size);
+  color: var(--ink);
+}
+
+.countdown-pace-value {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--green);
+  font-size: var(--font-body-size);
+}
+
+.countdown-pace-meta {
+  font-size: var(--font-label-size);
+  color: var(--muted);
+}
+
+.countdown-hero-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.countdown-action-link {
+  text-decoration: none;
+}
+
+.countdown-cta-primary {
+  min-height: 48px;
+}
+
+/* Focal Action Card */
+.countdown-next-card {
+  background-color: var(--panel-bg);
+  border: var(--panel-border);
+  border-top: var(--panel-rule);
+  border-bottom: var(--panel-rule);
+  border-radius: var(--panel-radius);
+  padding: var(--space-6) 0;
+  margin-bottom: var(--space-6);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+[data-layout="card"] .countdown-next-card {
+  padding: var(--space-6);
+}
+
+.countdown-next-title {
+  font-size: var(--font-h2-size);
+  line-height: var(--font-h2-line);
+  margin-bottom: var(--space-1);
+}
+
+.countdown-next-body {
+  color: var(--muted);
+  font-size: var(--font-body-size);
+  margin: 0;
+}
+
+.countdown-next-suggestion {
+  margin-top: var(--space-2);
+  font-size: var(--font-small-size);
+  color: var(--ink);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.countdown-next-actions {
+  display: flex;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+/* 3-Metric Hairline Strip / Card Grid */
+.countdown-metrics-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: var(--space-4);
+  background-color: var(--panel-bg);
+  border: var(--panel-border);
+  border-top: var(--panel-rule);
+  border-bottom: var(--panel-rule);
+  border-radius: var(--panel-radius);
+  padding: var(--space-4) 0;
+}
+
+[data-layout="card"] .countdown-metrics-strip {
+  background-color: transparent;
+  border: none;
+  padding: 0;
+}
+
+.countdown-metric-item {
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+}
+
+[data-layout="card"] .countdown-metric-item {
+  background-color: var(--panel-bg);
+  border: var(--panel-border);
+  border-radius: var(--panel-radius);
+  padding: var(--space-5);
+}
+
+@media (min-width: 768px) {
+  [data-layout="hairline"] .countdown-metric-item + .countdown-metric-item {
+    border-left: var(--panel-rule);
+    padding-left: var(--space-5);
+  }
+}
+
+.countdown-metric-heading {
+  font-size: var(--font-small-size);
+  color: var(--muted);
+  margin: 0 0 var(--space-2) 0;
+}
+
+.countdown-metric-value {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--font-h2-size);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.countdown-metric-denom {
+  font-size: var(--font-body-size);
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.countdown-metric-meta {
+  font-size: var(--font-label-size);
+  color: var(--muted);
+  margin-top: var(--space-1);
+  margin-bottom: 0;
+}
+
+.countdown-empty-note {
+  color: var(--muted);
+  font-size: var(--font-small-size);
+  margin: 0;
+}
+
+.countdown-run-active {
+  color: var(--green);
+  font-weight: 600;
+  font-size: var(--font-body-size);
+}
+
+.countdown-run-idle {
+  color: var(--muted);
+  font-size: var(--font-body-size);
+}
+
+.countdown-run-link {
+  font-size: var(--font-small-size);
+  margin-top: var(--space-1);
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-min);
+  min-width: var(--touch-min);
+}
+
+/* 7-Track Electronics Preparation */
+.countdown-tracks-section {
+  margin-top: var(--space-6);
+  background-color: var(--panel-bg);
+  border: var(--panel-border);
+  border-top: var(--panel-rule);
+  border-bottom: var(--panel-rule);
+  border-radius: var(--panel-radius);
+  padding: var(--space-5) 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+[data-layout="card"] .countdown-tracks-section {
+  padding: var(--space-6);
+}
+
+.countdown-tracks-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.countdown-tracks-title {
+  font-size: var(--font-h2-size);
+  line-height: var(--font-h2-line);
+  margin: 0 0 var(--space-1) 0;
+}
+
+.countdown-tracks-subtitle {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--font-small-size);
+}
+
+.countdown-track-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.countdown-track-chip {
+  min-height: var(--touch-min);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-interactive);
+  background-color: var(--paper);
+  color: var(--ink);
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  cursor: pointer;
+}
+
+.countdown-track-chip--active {
+  background-color: var(--sage);
+  border-color: var(--green);
+  color: var(--correct-text);
+}
+
+.countdown-track-chip-name {
+  font-size: var(--font-small-size);
+  font-weight: 600;
+}
+
+.countdown-track-chip-cycle {
+  font-size: var(--font-label-size);
+  color: var(--muted);
+}
+
+.countdown-track-chip--active .countdown-track-chip-cycle {
+  color: var(--correct-text);
+}
+
+.countdown-active-tracks-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: var(--space-3);
+}
+
+.countdown-track-card {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line);
+  background-color: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.countdown-track-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.countdown-track-card-name {
+  font-weight: 600;
+  font-size: var(--font-body-size);
+}
+
+.countdown-track-card-count {
+  font-size: var(--font-label-size);
+  color: var(--muted);
+}
+
+.countdown-track-bar {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background-color: var(--paper);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+
+.countdown-track-bar-fill {
+  height: 100%;
+  background-color: var(--green);
+}
+
+.countdown-track-card-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.countdown-track-card-cycle {
+  font-size: var(--font-label-size);
+  color: var(--muted);
+}
+
+.countdown-track-card-link {
+  font-size: var(--font-label-size);
+  font-weight: 600;
+  color: var(--green);
+  min-height: var(--touch-min);
+  display: inline-flex;
+  align-items: center;
+}
+
+
+.countdown-session-card {
+  background-color: var(--sage);
+  border: 1px solid var(--green);
+  border-radius: var(--radius-md);
+  padding: var(--space-5);
+}
+
+.countdown-session-info {
+  min-width: 0;
+  flex: 1 1 320px;
+}
+
+.countdown-session-mins {
+  font-size: var(--font-label-size);
+  color: var(--muted);
+}

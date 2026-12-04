@@ -1,0 +1,1247 @@
+{
+  "id": "distributions-statistics",
+  "title": "Distributions and Statistics",
+  "subjectId": "engineering-mathematics",
+  "relatedTopicIds": [
+    "eng-math-probability-statistics"
+  ],
+  "heroHeadline": "Name the story and the distribution hands you its mean, variance and tail.",
+  "lede": "Five stories cover almost every question: count successes, count rare events, wait for a success, wait for an event, or add up many small effects. The Q-function finishes any Gaussian calculation.",
+  "mentalModel": "Each standard distribution is the stored answer to one repeated question. Binomial counts successes in n tries, Poisson counts arrivals in an interval, Geometric and Exponential measure the wait for the first success or arrival, and Gaussian describes sums of many small independent effects. Recognise the question, and the mean and variance are already known.",
+  "specStrip": [
+    {
+      "label": "Key formula",
+      "content": "$P(X>x)=Q\\!\\left(\\frac{x-\\mu}{\\sigma}\\right)$"
+    },
+    {
+      "label": "Units and dimensions",
+      "content": "λ is events per unit time, so 1/λ is a time. σ has the units of X, and Var(X) has units squared."
+    },
+    {
+      "label": "Typical GATE weight",
+      "content": "Practice pattern: 1-mark NAT, 2-mark NAT and 1-mark MCQ. Also tested in Communication Systems through the Q-function and quantisation noise."
+    },
+    {
+      "label": "#1 common mistake",
+      "content": "Reading N(μ, σ²) as N(μ, σ). The second argument is the variance, so N(2, 4) has σ = 2."
+    }
+  ],
+  "sections": [
+    {
+      "id": "discrete",
+      "tocLabel": "Discrete",
+      "heading": "Discrete distributions count successes, count rare events or wait for the first success",
+      "blocks": [
+        {
+          "kind": "prose",
+          "content": "A Bernoulli trial is one yes-or-no experiment with success probability $p$. The others in this group count or wait on repeated independent trials."
+        },
+        {
+          "kind": "prose",
+          "content": "**Binomial.** Count successes in $n$ trials. One specific pattern with $k$ successes has probability $p^{k}(1-p)^{n-k}$, and there are $\\binom{n}{k}$ such patterns. X is a sum of $n$ independent Bernoulli variables, each with mean $p$ and variance $p(1-p)$, so means and variances add."
+        },
+        {
+          "kind": "equations",
+          "variant": "key",
+          "lines": [
+            "P(X=k)=\\binom{n}{k}\\,p^{k}(1-p)^{n-k},\\quad k=0,\\dots,n",
+            "E[X]=np,\\qquad \\mathrm{Var}(X)=np(1-p)"
+          ]
+        },
+        {
+          "kind": "prose",
+          "content": "Because $1-p<1$, the variance is below the mean whenever $p>0$. If a data set has variance above its mean, it is not Binomial."
+        },
+        {
+          "kind": "prose",
+          "content": "**Poisson.** Count rare events in a fixed interval. Hold $\\lambda=np$ fixed while $n\\to\\infty$ and $p\\to0$, and the Binomial pmf tends to the Poisson pmf. Mean and variance are both $\\lambda$."
+        },
+        {
+          "kind": "equations",
+          "variant": "key",
+          "lines": [
+            "P(X=k)=\\dfrac{e^{-\\lambda}\\lambda^{k}}{k!},\\quad k=0,1,2,\\dots",
+            "E[X]=\\mathrm{Var}(X)=\\lambda",
+            "\\mathrm{Pois}(\\lambda_1)+\\mathrm{Pois}(\\lambda_2)=\\mathrm{Pois}(\\lambda_1+\\lambda_2)",
+            "\\text{independent summands}"
+          ]
+        },
+        {
+          "kind": "prose",
+          "content": "**Geometric.** Count trials until the first success. The first $k-1$ trials fail and the $k$-th succeeds. It is the only discrete memoryless distribution: past failures do not change the wait ahead."
+        },
+        {
+          "kind": "equations",
+          "variant": "key",
+          "lines": [
+            "P(X=k)=(1-p)^{k-1}p,\\quad k=1,2,\\dots",
+            "E[X]=\\dfrac1p,\\qquad \\mathrm{Var}(X)=\\dfrac{1-p}{p^{2}}"
+          ]
+        },
+        {
+          "kind": "equations",
+          "variant": "standard",
+          "lines": [
+            "P(X>k)=(1-p)^{k}",
+            "P(X>m+n\\mid X>m)=\\dfrac{(1-p)^{m+n}}{(1-p)^{m}}=P(X>n)"
+          ]
+        },
+        {
+          "kind": "shortcut",
+          "content": "**Shortcut.** For \"at least $k$\" with a small $k$, sum the few excluded terms and subtract from 1."
+        },
+        {
+          "kind": "worked-prose",
+          "content": "Bit errors arrive at 2 per minute. For at least two errors in one minute, with $e^{-2}=0.1353$:"
+        },
+        {
+          "kind": "equations",
+          "variant": "worked",
+          "lines": [
+            "P(X\\ge2)=1-\\bigl[P(X=0)+P(X=1)\\bigr]=1-3e^{-2}",
+            "=1-3(0.1353)=0.5941\\approx0.59"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "continuous",
+      "tocLabel": "Continuous",
+      "heading": "Continuous distributions model equal spread, memoryless waits and sums of many small effects",
+      "blocks": [
+        {
+          "kind": "prose",
+          "content": "**Uniform.** Equal density on $[a,b]$, so a probability is a length ratio. Quantisation error in PCM is uniform on $(-\\Delta/2,\\,\\Delta/2)$, which gives a noise power of $\\Delta^{2}/12$."
+        },
+        {
+          "kind": "equations",
+          "variant": "key",
+          "lines": [
+            "f(x)=\\dfrac1{b-a},\\quad a\\le x\\le b",
+            "E[X]=\\dfrac{a+b}{2},\\qquad \\mathrm{Var}(X)=\\dfrac{(b-a)^{2}}{12}",
+            "P(c<X<d)=\\dfrac{d-c}{b-a}"
+          ]
+        },
+        {
+          "kind": "prose",
+          "content": "**Exponential.** The wait for the next arrival in a Poisson process of rate $\\lambda$. The survival function is a pure exponential, which makes the distribution memoryless in continuous time."
+        },
+        {
+          "kind": "equations",
+          "variant": "key",
+          "lines": [
+            "f(x)=\\lambda e^{-\\lambda x},\\quad x\\ge0",
+            "F(x)=1-e^{-\\lambda x},\\qquad P(X>x)=e^{-\\lambda x}",
+            "E[X]=\\dfrac1\\lambda,\\qquad \\mathrm{Var}(X)=\\dfrac1{\\lambda^{2}}"
+          ]
+        },
+        {
+          "kind": "equations",
+          "variant": "standard",
+          "lines": [
+            "P(X>s+t\\mid X>s)=\\dfrac{e^{-\\lambda(s+t)}}{e^{-\\lambda s}}=e^{-\\lambda t}=P(X>t)"
+          ]
+        },
+        {
+          "kind": "worked-prose",
+          "content": "A component has mean life 100 h, so $\\lambda=0.01\\ \\mathrm{h}^{-1}$. Given it has survived 50 h, the chance its total life exceeds 150 h is the chance of surviving another 100 h:"
+        },
+        {
+          "kind": "equations",
+          "variant": "worked",
+          "lines": [
+            "P(T>150\\mid T>50)=P(T>100)=e^{-0.01(100)}=e^{-1}"
+          ]
+        },
+        {
+          "kind": "prose",
+          "content": "**Gaussian.** Symmetric about $\\mu$, with mean, median and mode equal. Standardising turns any Gaussian question into a table lookup, and the tail is written with the Q-function."
+        },
+        {
+          "kind": "equations",
+          "variant": "standard",
+          "lines": [
+            "f(x)=\\dfrac{1}{\\sigma\\sqrt{2\\pi}}\\,e^{-\\frac{(x-\\mu)^{2}}{2\\sigma^{2}}}",
+            "Z=\\dfrac{X-\\mu}{\\sigma}\\sim\\mathcal N(0,1)"
+          ]
+        },
+        {
+          "kind": "equations",
+          "variant": "key",
+          "lines": [
+            "Q(z)=\\dfrac1{\\sqrt{2\\pi}}\\int_{z}^{\\infty}e^{-u^{2}/2}\\,du=\\tfrac12\\,\\mathrm{erfc}\\!\\Bigl(\\dfrac{z}{\\sqrt2}\\Bigr)",
+            "P(X>x)=Q\\!\\Bigl(\\dfrac{x-\\mu}{\\sigma}\\Bigr)",
+            "Q(0)=0.5,\\qquad Q(-z)=1-Q(z)",
+            "P(|X-\\mu|\\le k\\sigma)=1-2Q(k)"
+          ]
+        },
+        {
+          "kind": "prose",
+          "content": "The empirical rule follows: about 68.3% of the mass lies within $\\pm1\\sigma$, 95.4% within $\\pm2\\sigma$ and 99.7% within $\\pm3\\sigma$. A single tail beyond $2\\sigma$ is about 0.0228."
+        },
+        {
+          "kind": "prose",
+          "content": "A linear combination of independent Gaussians is Gaussian, so only the new mean and variance are needed."
+        },
+        {
+          "kind": "equations",
+          "variant": "key",
+          "lines": [
+            "aX+bY+c\\sim\\mathcal N(m,\\,v)",
+            "m=a\\mu_X+b\\mu_Y+c",
+            "v=a^{2}\\sigma_X^{2}+b^{2}\\sigma_Y^{2}"
+          ]
+        },
+        {
+          "kind": "worked-prose",
+          "content": "$X\\sim\\mathcal N(2,4)$ and $Y\\sim\\mathcal N(3,9)$ are independent, and $W=2X-Y+1$:"
+        },
+        {
+          "kind": "equations",
+          "variant": "worked",
+          "lines": [
+            "\\mu_W=2(2)-3+1=2",
+            "\\sigma_W^{2}=2^{2}(4)+(-1)^{2}(9)=25,\\quad \\sigma_W=5",
+            "P(W>7)=Q\\!\\Bigl(\\dfrac{7-2}{5}\\Bigr)=Q(1)=0.1587\\approx0.16"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "statistics",
+      "tocLabel": "Statistics and bounds",
+      "heading": "Descriptive statistics and bounds work when no density is given",
+      "blocks": [
+        {
+          "kind": "prose",
+          "content": "The mean, median and mode locate the centre. For moderately skewed data the three are tied by an empirical relation, and for an arithmetic progression the mean is the average of the first and last terms."
+        },
+        {
+          "kind": "equations",
+          "variant": "key",
+          "lines": [
+            "\\text{Mode}\\approx3\\,\\text{Median}-2\\,\\text{Mean}",
+            "\\text{mean of an arithmetic progression}=\\dfrac{\\text{first}+\\text{last}}{2}"
+          ]
+        },
+        {
+          "kind": "prose",
+          "content": "The wording of a variance question decides the divisor. A population uses $1/n$ about the true mean. A sample uses $1/(n-1)$ about the sample mean, which makes the estimate unbiased."
+        },
+        {
+          "kind": "equations",
+          "variant": "standard",
+          "lines": [
+            "\\sigma^{2}=\\dfrac1n\\sum_{i=1}^{n}(x_i-\\mu)^{2}",
+            "s^{2}=\\dfrac1{n-1}\\sum_{i=1}^{n}(x_i-\\bar x)^{2}"
+          ]
+        },
+        {
+          "kind": "prose",
+          "content": "**Markov.** For $X\\ge0$, the indicator of $X\\ge a$ times $a$ never exceeds $X$, so taking expectations gives a bound from the mean alone."
+        },
+        {
+          "kind": "equations",
+          "variant": "key",
+          "lines": [
+            "P(X\\ge a)\\le\\dfrac{E[X]}{a},\\quad X\\ge0,\\ a>0"
+          ]
+        },
+        {
+          "kind": "prose",
+          "content": "**Chebyshev.** Apply Markov to $(X-\\mu)^{2}$ with threshold $k^{2}\\sigma^{2}$. It needs only a finite mean and variance, so it holds for every shape."
+        },
+        {
+          "kind": "equations",
+          "variant": "key",
+          "lines": [
+            "P(|X-\\mu|\\ge k\\sigma)\\le\\dfrac1{k^{2}}",
+            "P(|X-\\mu|<k\\sigma)\\ge1-\\dfrac1{k^{2}}"
+          ]
+        },
+        {
+          "kind": "prose",
+          "content": "**Central limit theorem.** For i.i.d. $X_1,\\dots,X_n$ with mean $\\mu$ and finite variance $\\sigma^{2}$, the sample mean is approximately Gaussian for large $n$."
+        },
+        {
+          "kind": "equations",
+          "variant": "key",
+          "lines": [
+            "\\bar X_n=\\dfrac1n\\sum_{i=1}^{n}X_i\\;\\approx\\;\\mathcal N\\!\\Bigl(\\mu,\\,\\dfrac{\\sigma^{2}}{n}\\Bigr)"
+          ]
+        }
+      ]
+    }
+  ],
+  "diagramsHeading": "Visual intuition",
+  "diagramsTocLabel": "Diagrams",
+  "diagrams": [
+    {
+      "id": "d1",
+      "headline": "The shaded tail beyond z = 1 holds 0.1587 of the probability, and it is the whole answer for P(W > 7).",
+      "title": "Gaussian tail beyond one standard deviation",
+      "desc": "Bell curve for W with mean 2 and standard deviation 5. The area to the right of w = 7, which is z = 1, is shaded and equals Q(1) = 0.1587.",
+      "caption": "Standardising maps w = 7 to z = (7 − 2)/5 = 1. The two axis rows show the same positions in z and in w.",
+      "viewBox": "0 0 700 360",
+      "markers": [],
+      "elements": [
+        {
+          "tag": "path",
+          "d": "M450.6 290 L450.6 156.9 L458.6 170.2 L466.7 183.2 L474.7 195.7 L482.8 207.6 L490.8 218.8 L498.9 229.0 L506.9 238.3 L515.0 246.6 L523.1 253.9 L531.1 260.3 L539.2 265.8 L547.2 270.5 L555.3 274.4 L563.3 277.7 L571.4 280.4 L579.4 282.5 L587.5 284.3 L595.6 285.6 L603.6 286.7 L611.7 287.6 L619.7 288.2 L627.8 288.7 L635.8 289.1 L643.9 289.3 L651.9 289.5 L660.0 289.7 L660.0 290 Z",
+          "className": "s-area"
+        },
+        {
+          "tag": "line",
+          "x1": 60,
+          "y1": 290,
+          "x2": 660,
+          "y2": 290,
+          "className": "s-ax"
+        },
+        {
+          "tag": "line",
+          "x1": 370,
+          "y1": 70.6,
+          "x2": 370,
+          "y2": 290,
+          "className": "s-guide"
+        },
+        {
+          "tag": "line",
+          "x1": 450.6,
+          "y1": 156.9,
+          "x2": 450.6,
+          "y2": 290,
+          "className": "s-guide"
+        },
+        {
+          "tag": "path",
+          "d": "M80.0 289.7 L88.1 289.5 L96.1 289.3 L104.2 289.1 L112.2 288.7 L120.3 288.2 L128.3 287.6 L136.4 286.7 L144.4 285.6 L152.5 284.3 L160.6 282.5 L168.6 280.4 L176.7 277.7 L184.7 274.4 L192.8 270.5 L200.8 265.8 L208.9 260.3 L216.9 253.9 L225.0 246.6 L233.1 238.3 L241.1 229.0 L249.2 218.8 L257.2 207.6 L265.3 195.7 L273.3 183.2 L281.4 170.2 L289.4 156.9 L297.5 143.7 L305.6 130.7 L313.6 118.3 L321.7 106.7 L329.7 96.4 L337.8 87.5 L345.8 80.2 L353.9 74.9 L361.9 71.7 L370.0 70.6 L378.1 71.7 L386.1 74.9 L394.2 80.2 L402.2 87.5 L410.3 96.4 L418.3 106.7 L426.4 118.3 L434.4 130.7 L442.5 143.7 L450.6 156.9 L458.6 170.2 L466.7 183.2 L474.7 195.7 L482.8 207.6 L490.8 218.8 L498.9 229.0 L506.9 238.3 L515.0 246.6 L523.1 253.9 L531.1 260.3 L539.2 265.8 L547.2 270.5 L555.3 274.4 L563.3 277.7 L571.4 280.4 L579.4 282.5 L587.5 284.3 L595.6 285.6 L603.6 286.7 L611.7 287.6 L619.7 288.2 L627.8 288.7 L635.8 289.1 L643.9 289.3 L651.9 289.5 L660.0 289.7",
+          "className": "s-cob"
+        },
+        {
+          "tag": "line",
+          "x1": 128.3,
+          "y1": 290,
+          "x2": 128.3,
+          "y2": 296,
+          "className": "s-ax"
+        },
+        {
+          "tag": "text",
+          "x": 128.3,
+          "y": 314,
+          "runs": [
+            {
+              "text": "-3"
+            }
+          ],
+          "textAnchor": "middle",
+          "className": "s-tm"
+        },
+        {
+          "tag": "text",
+          "x": 128.3,
+          "y": 334,
+          "runs": [
+            {
+              "text": "-13"
+            }
+          ],
+          "textAnchor": "middle",
+          "className": "s-tm"
+        },
+        {
+          "tag": "line",
+          "x1": 208.9,
+          "y1": 290,
+          "x2": 208.9,
+          "y2": 296,
+          "className": "s-ax"
+        },
+        {
+          "tag": "text",
+          "x": 208.9,
+          "y": 314,
+          "runs": [
+            {
+              "text": "-2"
+            }
+          ],
+          "textAnchor": "middle",
+          "className": "s-tm"
+        },
+        {
+          "tag": "text",
+          "x": 208.9,
+          "y": 334,
+          "runs": [
+            {
+              "text": "-8"
+            }
+          ],
+          "textAnchor": "middle",
+          "className": "s-tm"
+        },
+        {
+          "tag": "line",
+          "x1": 289.4,
+          "y1": 290,
+          "x2": 289.4,
+          "y2": 296,
+          "className": "s-ax"
+        },
+        {
+          "tag": "text",
+          "x": 289.4,
+          "y": 314,
+          "runs": [
+            {
+              "text": "-1"
+            }
+          ],
+          "textAnchor": "middle",
+          "className": "s-tm"
+        },
+        {
+          "tag": "text",
+          "x": 289.4,
+          "y": 334,
+          "runs": [
+            {
+              "text": "-3"
+            }
+          ],
+          "textAnchor": "middle",
+          "className": "s-tm"
+        },
+        {
+          "tag": "line",
+          "x1": 370,
+          "y1": 290,
+          "x2": 370,
+          "y2": 296,
+          "className": "s-ax"
+        },
+        {
+          "tag": "text",
+          "x": 370,
+          "y": 314,
+          "runs": [
+            {
+              "text": "0"
+            }
+          ],
+          "textAnchor": "middle",
+          "className": "s-tm"
+        },
+        {
+          "tag": "text",
+          "x": 370,
+          "y": 334,
+          "runs": [
+            {
+              "text": "2"
+            }
+          ],
+          "textAnchor": "middle",
+          "className": "s-tm"
+        },
+        {
+          "tag": "line",
+          "x1": 450.6,
+          "y1": 290,
+          "x2": 450.6,
+          "y2": 296,
+          "className": "s-ax"
+        },
+        {
+          "tag": "text",
+          "x": 450.6,
+          "y": 314,
+          "runs": [
+            {
+              "text": "1"
+            }
+          ],
+          "textAnchor": "middle",
+          "className": "s-tm"
+        },
+        {
+          "tag": "text",
+          "x": 450.6,
+          "y": 334,
+          "runs": [
+            {
+              "text": "7"
+            }
+          ],
+          "textAnchor": "middle",
+          "className": "s-tm"
+        },
+        {
+          "tag": "line",
+          "x1": 531.1,
+          "y1": 290,
+          "x2": 531.1,
+          "y2": 296,
+          "className": "s-ax"
+        },
+        {
+          "tag": "text",
+          "x": 531.1,
+          "y": 314,
+          "runs": [
+            {
+              "text": "2"
+            }
+          ],
+          "textAnchor": "middle",
+          "className": "s-tm"
+        },
+        {
+          "tag": "text",
+          "x": 531.1,
+          "y": 334,
+          "runs": [
+            {
+              "text": "12"
+            }
+          ],
+          "textAnchor": "middle",
+          "className": "s-tm"
+        },
+        {
+          "tag": "line",
+          "x1": 611.7,
+          "y1": 290,
+          "x2": 611.7,
+          "y2": 296,
+          "className": "s-ax"
+        },
+        {
+          "tag": "text",
+          "x": 611.7,
+          "y": 314,
+          "runs": [
+            {
+              "text": "3"
+            }
+          ],
+          "textAnchor": "middle",
+          "className": "s-tm"
+        },
+        {
+          "tag": "text",
+          "x": 611.7,
+          "y": 334,
+          "runs": [
+            {
+              "text": "17"
+            }
+          ],
+          "textAnchor": "middle",
+          "className": "s-tm"
+        },
+        {
+          "tag": "text",
+          "x": 52,
+          "y": 314,
+          "runs": [
+            {
+              "text": "z"
+            }
+          ],
+          "textAnchor": "end",
+          "className": "s-tm"
+        },
+        {
+          "tag": "text",
+          "x": 52,
+          "y": 334,
+          "runs": [
+            {
+              "text": "w"
+            }
+          ],
+          "textAnchor": "end",
+          "className": "s-tm"
+        },
+        {
+          "tag": "text",
+          "x": 370,
+          "y": 58.6,
+          "runs": [
+            {
+              "text": "peak at μ = 2"
+            }
+          ],
+          "textAnchor": "middle",
+          "className": "s-tm"
+        },
+        {
+          "tag": "text",
+          "x": 520,
+          "y": 150,
+          "runs": [
+            {
+              "text": "P(W > 7) = Q(1)"
+            }
+          ],
+          "className": "s-tc"
+        },
+        {
+          "tag": "text",
+          "x": 520,
+          "y": 168,
+          "runs": [
+            {
+              "text": "= 0.1587"
+            }
+          ],
+          "className": "s-tc"
+        },
+        {
+          "tag": "line",
+          "x1": 540,
+          "y1": 176,
+          "x2": 523.1,
+          "y2": 263.9,
+          "className": "s-guide"
+        },
+        {
+          "tag": "text",
+          "x": 60,
+          "y": 60,
+          "runs": [
+            {
+              "text": "W ~ N(2, 25)"
+            }
+          ],
+          "className": "s-t"
+        },
+        {
+          "tag": "text",
+          "x": 60,
+          "y": 78,
+          "runs": [
+            {
+              "text": "z = (w − 2) / 5"
+            }
+          ],
+          "className": "s-t"
+        }
+      ]
+    },
+    {
+      "id": "d2",
+      "headline": "Surviving another 100 h costs the same factor of 0.368 whether the component is new or already 50 h old.",
+      "title": "Exponential survival function and the memoryless property",
+      "desc": "Survival function S(t) = e^(-t/100) for a component with mean life 100 hours. S(50) is 0.607, S(100) is 0.368 and S(150) is 0.223. The ratio S(150) over S(50) equals 0.368, which equals S(100).",
+      "caption": "The ratio of survival values 100 h apart is constant along the curve, which is the memoryless property. For the exponential it equals $e^{-1}$ because 100 h is one mean life.",
+      "viewBox": "0 0 700 360",
+      "markers": [],
+      "elements": [
+        {
+          "tag": "line",
+          "x1": 90,
+          "y1": 52,
+          "x2": 90,
+          "y2": 300,
+          "className": "s-ax"
+        },
+        {
+          "tag": "line",
+          "x1": 90,
+          "y1": 300,
+          "x2": 650,
+          "y2": 300,
+          "className": "s-ax"
+        },
+        {
+          "tag": "path",
+          "d": "M90.0 60.0 L99.3 71.7 L108.7 82.8 L118.0 93.4 L127.3 103.5 L136.7 113.1 L146.0 122.2 L155.3 130.9 L164.7 139.1 L174.0 147.0 L183.3 154.4 L192.7 161.5 L202.0 168.3 L211.3 174.7 L220.7 180.8 L230.0 186.6 L239.3 192.2 L248.7 197.4 L258.0 202.4 L267.3 207.2 L276.7 211.7 L286.0 216.0 L295.3 220.1 L304.7 224.0 L314.0 227.7 L323.3 231.2 L332.7 234.6 L342.0 237.8 L351.3 240.8 L360.7 243.7 L370.0 246.4 L379.3 249.1 L388.7 251.5 L398.0 253.9 L407.3 256.2 L416.7 258.3 L426.0 260.3 L435.3 262.3 L444.7 264.1 L454.0 265.9 L463.3 267.5 L472.7 269.1 L482.0 270.6 L491.3 272.0 L500.7 273.4 L510.0 274.7 L519.3 275.9 L528.7 277.1 L538.0 278.2 L547.3 279.3 L556.7 280.3 L566.0 281.3 L575.3 282.2 L584.7 283.0 L594.0 283.9 L603.3 284.7 L612.7 285.4 L622.0 286.1 L631.3 286.8 L640.7 287.4 L650.0 288.1",
+          "className": "s-cob"
+        },
+        {
+          "tag": "line",
+          "x1": 90,
+          "y1": 300,
+          "x2": 90,
+          "y2": 306,
+          "className": "s-ax"
+        },
+        {
+          "tag": "text",
+          "x": 90,
+          "y": 324,
+          "runs": [
+            {
+              "text": "0"
+            }
+          ],
+          "textAnchor": "middle",
+          "className": "s-tm"
+        },
+        {
+          "tag": "line",
+          "x1": 183.3,
+          "y1": 300,
+          "x2": 183.3,
+          "y2": 306,
+          "className": "s-ax"
+        },
+        {
+          "tag": "text",
+          "x": 183.3,
+          "y": 324,
+          "runs": [
+            {
+              "text": "50"
+            }
+          ],
+          "textAnchor": "middle",
+          "className": "s-tm"
+        },
+        {
+          "tag": "line",
+          "x1": 276.7,
+          "y1": 300,
+          "x2": 276.7,
+          "y2": 306,
+          "className": "s-ax"
+        },
+        {
+          "tag": "text",
+          "x": 276.7,
+          "y": 324,
+          "runs": [
+            {
+              "text": "100"
+            }
+          ],
+          "textAnchor": "middle",
+          "className": "s-tm"
+        },
+        {
+          "tag": "line",
+          "x1": 370,
+          "y1": 300,
+          "x2": 370,
+          "y2": 306,
+          "className": "s-ax"
+        },
+        {
+          "tag": "text",
+          "x": 370,
+          "y": 324,
+          "runs": [
+            {
+              "text": "150"
+            }
+          ],
+          "textAnchor": "middle",
+          "className": "s-tm"
+        },
+        {
+          "tag": "line",
+          "x1": 463.3,
+          "y1": 300,
+          "x2": 463.3,
+          "y2": 306,
+          "className": "s-ax"
+        },
+        {
+          "tag": "text",
+          "x": 463.3,
+          "y": 324,
+          "runs": [
+            {
+              "text": "200"
+            }
+          ],
+          "textAnchor": "middle",
+          "className": "s-tm"
+        },
+        {
+          "tag": "line",
+          "x1": 556.7,
+          "y1": 300,
+          "x2": 556.7,
+          "y2": 306,
+          "className": "s-ax"
+        },
+        {
+          "tag": "text",
+          "x": 556.7,
+          "y": 324,
+          "runs": [
+            {
+              "text": "250"
+            }
+          ],
+          "textAnchor": "middle",
+          "className": "s-tm"
+        },
+        {
+          "tag": "line",
+          "x1": 650,
+          "y1": 300,
+          "x2": 650,
+          "y2": 306,
+          "className": "s-ax"
+        },
+        {
+          "tag": "text",
+          "x": 650,
+          "y": 324,
+          "runs": [
+            {
+              "text": "300"
+            }
+          ],
+          "textAnchor": "middle",
+          "className": "s-tm"
+        },
+        {
+          "tag": "line",
+          "x1": 84,
+          "y1": 300,
+          "x2": 90,
+          "y2": 300,
+          "className": "s-ax"
+        },
+        {
+          "tag": "text",
+          "x": 78,
+          "y": 304,
+          "runs": [
+            {
+              "text": "0"
+            }
+          ],
+          "textAnchor": "end",
+          "className": "s-tm"
+        },
+        {
+          "tag": "line",
+          "x1": 84,
+          "y1": 180,
+          "x2": 90,
+          "y2": 180,
+          "className": "s-ax"
+        },
+        {
+          "tag": "text",
+          "x": 78,
+          "y": 184,
+          "runs": [
+            {
+              "text": "0.5"
+            }
+          ],
+          "textAnchor": "end",
+          "className": "s-tm"
+        },
+        {
+          "tag": "line",
+          "x1": 84,
+          "y1": 60,
+          "x2": 90,
+          "y2": 60,
+          "className": "s-ax"
+        },
+        {
+          "tag": "text",
+          "x": 78,
+          "y": 64,
+          "runs": [
+            {
+              "text": "1"
+            }
+          ],
+          "textAnchor": "end",
+          "className": "s-tm"
+        },
+        {
+          "tag": "line",
+          "x1": 183.3,
+          "y1": 154.4,
+          "x2": 183.3,
+          "y2": 300,
+          "className": "s-guide"
+        },
+        {
+          "tag": "circle",
+          "cx": 183.3,
+          "cy": 154.4,
+          "r": 5,
+          "className": "s-dot"
+        },
+        {
+          "tag": "text",
+          "x": 195.3,
+          "y": 144.4,
+          "runs": [
+            {
+              "text": "S(50) = 0.607"
+            }
+          ],
+          "className": "s-tc"
+        },
+        {
+          "tag": "line",
+          "x1": 276.7,
+          "y1": 211.7,
+          "x2": 276.7,
+          "y2": 300,
+          "className": "s-guide"
+        },
+        {
+          "tag": "circle",
+          "cx": 276.7,
+          "cy": 211.7,
+          "r": 5,
+          "className": "s-dot"
+        },
+        {
+          "tag": "text",
+          "x": 288.7,
+          "y": 201.7,
+          "runs": [
+            {
+              "text": "S(100) = 0.368"
+            }
+          ],
+          "className": "s-tc"
+        },
+        {
+          "tag": "line",
+          "x1": 370,
+          "y1": 246.4,
+          "x2": 370,
+          "y2": 300,
+          "className": "s-guide"
+        },
+        {
+          "tag": "circle",
+          "cx": 370,
+          "cy": 246.4,
+          "r": 5,
+          "className": "s-dot"
+        },
+        {
+          "tag": "text",
+          "x": 382,
+          "y": 236.4,
+          "runs": [
+            {
+              "text": "S(150) = 0.223"
+            }
+          ],
+          "className": "s-tc"
+        },
+        {
+          "tag": "text",
+          "x": 104,
+          "y": 44,
+          "runs": [
+            {
+              "text": "S(t) = P(T > t) = e^(−t/100)"
+            }
+          ],
+          "className": "s-tm"
+        },
+        {
+          "tag": "text",
+          "x": 648,
+          "y": 344,
+          "runs": [
+            {
+              "text": "t (hours)"
+            }
+          ],
+          "textAnchor": "end",
+          "className": "s-tm"
+        },
+        {
+          "tag": "text",
+          "x": 330,
+          "y": 96,
+          "runs": [
+            {
+              "text": "S(150) / S(50) = 0.223 / 0.607 = 0.368 = S(100)"
+            }
+          ],
+          "className": "s-ti"
+        }
+      ]
+    }
+  ],
+  "tablesHeading": "Comparison tables",
+  "tablesTocLabel": "Tables",
+  "tablesLayout": "wide",
+  "tablesWideMinWidth": true,
+  "tables": [
+    {
+      "heading": "Discrete distributions",
+      "headers": [
+        "Distribution",
+        "PMF",
+        "Mean",
+        "Variance",
+        "Use and shortcut"
+      ],
+      "rows": [
+        {
+          "rowHeader": "Bernoulli(p)",
+          "cells": [
+            {
+              "content": "$p^{k}(1-p)^{1-k},\\ k\\in\\{0,1\\}$"
+            },
+            {
+              "content": "$p$"
+            },
+            {
+              "content": "$p(1-p)$"
+            },
+            {
+              "content": "one binary trial, such as a bit error"
+            }
+          ]
+        },
+        {
+          "rowHeader": "Binomial(n, p)",
+          "cells": [
+            {
+              "content": "$\\binom{n}{k}p^{k}(1-p)^{n-k}$"
+            },
+            {
+              "content": "$np$"
+            },
+            {
+              "content": "$np(1-p)$"
+            },
+            {
+              "content": "fixed number of independent trials; variance below mean"
+            }
+          ]
+        },
+        {
+          "rowHeader": "Poisson(λ)",
+          "cells": [
+            {
+              "content": "$\\dfrac{e^{-\\lambda}\\lambda^{k}}{k!}$"
+            },
+            {
+              "content": "$\\lambda$"
+            },
+            {
+              "content": "$\\lambda$"
+            },
+            {
+              "content": "rare events in an interval; mean equals variance; independent rates add"
+            }
+          ]
+        },
+        {
+          "rowHeader": "Geometric(p)",
+          "cells": [
+            {
+              "content": "$(1-p)^{k-1}p,\\ k\\ge1$"
+            },
+            {
+              "content": "$\\dfrac1p$"
+            },
+            {
+              "content": "$\\dfrac{1-p}{p^{2}}$"
+            },
+            {
+              "content": "trials to first success; memoryless"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Continuous distributions",
+      "headers": [
+        "Distribution",
+        "PDF",
+        "Mean",
+        "Variance",
+        "Use and shortcut"
+      ],
+      "rows": [
+        {
+          "rowHeader": "Uniform(a, b)",
+          "cells": [
+            {
+              "content": "$\\dfrac1{b-a},\\ a\\le x\\le b$"
+            },
+            {
+              "content": "$\\dfrac{a+b}{2}$"
+            },
+            {
+              "content": "$\\dfrac{(b-a)^{2}}{12}$"
+            },
+            {
+              "content": "probability is a length ratio; PCM noise Δ²/12"
+            }
+          ]
+        },
+        {
+          "rowHeader": "Exponential(λ)",
+          "cells": [
+            {
+              "content": "$\\lambda e^{-\\lambda x},\\ x\\ge0$"
+            },
+            {
+              "content": "$\\dfrac1\\lambda$"
+            },
+            {
+              "content": "$\\dfrac1{\\lambda^{2}}$"
+            },
+            {
+              "content": "P(X > x) = $e^{-\\lambda x}$; memoryless"
+            }
+          ]
+        },
+        {
+          "rowHeader": "Gaussian N(μ, σ²)",
+          "cells": [
+            {
+              "content": "$\\dfrac1{\\sigma\\sqrt{2\\pi}}e^{-\\frac{(x-\\mu)^{2}}{2\\sigma^{2}}}$"
+            },
+            {
+              "content": "$\\mu$"
+            },
+            {
+              "content": "$\\sigma^{2}$"
+            },
+            {
+              "content": "standardise, then use the Q-function; independent combinations stay Gaussian"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Bounds and limits",
+      "headers": [
+        "Result",
+        "Requires",
+        "Statement",
+        "Use"
+      ],
+      "rows": [
+        {
+          "rowHeader": "Markov",
+          "cells": [
+            {
+              "content": "$X\\ge0,\\ a>0$"
+            },
+            {
+              "content": "$P(X\\ge a)\\le\\dfrac{E[X]}{a}$"
+            },
+            {
+              "content": "tail bound from the mean alone"
+            }
+          ]
+        },
+        {
+          "rowHeader": "Chebyshev",
+          "cells": [
+            {
+              "content": "$\\text{finite }\\mu,\\sigma^{2};\\ k>0$"
+            },
+            {
+              "content": "$P(|X-\\mu|\\ge k\\sigma)\\le\\dfrac1{k^{2}}$"
+            },
+            {
+              "content": "any shape, so the bound is loose"
+            }
+          ]
+        },
+        {
+          "rowHeader": "Central limit theorem",
+          "cells": [
+            {
+              "content": "i.i.d., finite variance"
+            },
+            {
+              "content": "$\\bar X_n\\approx\\mathcal N(\\mu,\\sigma^{2}/n)$"
+            },
+            {
+              "content": "approximate sums and averages for large n"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "trapsHeading": "GATE exam traps and edge cases",
+  "trapsTocLabel": "Exam traps",
+  "traps": [
+    {
+      "title": "The second argument of N(μ, σ²) is the variance",
+      "body": "N(2, 4) has σ = 2, not 4. Read the notation before taking a square root, and take the square root before standardising."
+    },
+    {
+      "title": "Exponential rate is the reciprocal of the mean",
+      "body": "A mean wait of M gives λ = 1/M. A mean life of 100 h means λ = 0.01 per hour, and the memoryless step then uses the time ahead, 100 h, not the time already survived."
+    },
+    {
+      "title": "Geometric has two conventions",
+      "body": "Counting trials including the success gives mean 1/p with k ≥ 1. Counting failures before the first success gives mean (1 − p)/p with k ≥ 0. Check the support in the question."
+    },
+    {
+      "title": "Rescale the Poisson rate to the interval asked",
+      "body": "A rate of 2 per minute becomes λ = 1 for a 30-second window. Use the mean count for the interval in the question, never the rate per unit time."
+    },
+    {
+      "title": "Q looks right of the point",
+      "body": "P(X > x) = Q((x − μ)/σ), while P(X < x) = 1 − Q((x − μ)/σ). For a point below the mean, use Q(−z) = 1 − Q(z) to keep the argument positive."
+    },
+    {
+      "title": "Chebyshev and Markov give bounds, not probabilities",
+      "body": "Markov needs X ≥ 0. For a Gaussian at k = 2 the exact two-sided tail is about 0.0455, while Chebyshev only guarantees at most 0.25. Pick the bound only when no density is given."
+    },
+    {
+      "title": "Match the variance divisor to the wording",
+      "body": "A population variance divides by n, and an unbiased sample variance divides by n − 1. Identifying a distribution from data uses the mean-to-variance comparison: variance below mean suggests Binomial, equal suggests Poisson."
+    },
+    {
+      "title": "CDF jumps change interval endpoints",
+      "body": "P(a ≤ X ≤ b) = F(b) − F(a⁻) includes any point mass at a, while P(a < X ≤ b) = F(b) − F(a). A discrete or mixed variable makes the difference matter."
+    }
+  ],
+  "recallHeading": "Active-recall quick check",
+  "recallTocLabel": "Quick check",
+  "recallItems": [
+    {
+      "number": 1,
+      "question": "X is Binomial(10, 0.3). Find E[X] and Var(X).",
+      "answer": "3, 2.1",
+      "working": "np; np(1 − p) = 10 · 0.3 · 0.7"
+    },
+    {
+      "number": 2,
+      "question": "X is uniform on (0, 6). Find Var(X) and P(2 < X < 5).",
+      "answer": "3, 0.5",
+      "working": "36 / 12; 3 / 6"
+    },
+    {
+      "number": 3,
+      "question": "Z is standard normal and Q(2) = 0.0228. Find P(|Z| > 2).",
+      "answer": "0.0456",
+      "working": "2 · Q(2) = 2 · 0.0228"
+    },
+    {
+      "number": 4,
+      "question": "A variable has mean 50 and standard deviation 5. Give the Chebyshev lower bound on P(40 < X < 60).",
+      "answer": "0.75",
+      "working": "k = 2, so 1 − 1/4"
+    }
+  ]
+}

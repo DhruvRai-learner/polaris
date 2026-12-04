@@ -1,0 +1,62 @@
+.polaris-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--touch-min);
+  min-width: var(--touch-min);
+  padding: var(--space-2) var(--space-5);
+  border-radius: var(--radius-md);
+  font-family: var(--font-sans);
+  font-size: var(--font-body-size);
+  font-weight: 500;
+  cursor: pointer;
+  border: 1px solid transparent;
+  text-decoration: none;
+  transition: background-color 150ms ease-out, color 150ms ease-out, border-color 150ms ease-out;
+}
+
+.polaris-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.polaris-button--full {
+  width: 100%;
+}
+
+.polaris-button-primary {
+  background-color: var(--green);
+  color: var(--on-green);
+  border-color: var(--green);
+}
+
+.polaris-button-secondary {
+  background-color: var(--surface);
+  color: var(--ink);
+  border-color: var(--line);
+}
+
+.polaris-button-secondary:hover:not(:disabled) {
+  background-color: var(--sage);
+}
+
+.polaris-button-quiet {
+  background-color: transparent;
+  color: var(--green);
+  border-color: transparent;
+}
+
+.polaris-button-quiet:hover:not(:disabled) {
+  background-color: var(--sage);
+}
+
+.polaris-button-danger {
+  background-color: var(--surface);
+  color: var(--wrong-text);
+  border-color: var(--wrong);
+}
+
+.polaris-button-danger:hover:not(:disabled) {
+  background-color: var(--sage);
+}

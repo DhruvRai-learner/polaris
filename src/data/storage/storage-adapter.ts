@@ -2,28 +2,83 @@ import type {
   Attempt,
   BlunderEntry,
   BlunderErrorType,
+  BookingResolutionAction,
   ExamTarget,
+  ExamTrackId,
+  FlagSourceKind,
   FormulaStatus,
+  HabitExamScope,
+  HabitKind,
+  HabitScheduleMode,
+  HabitTargetAction,
+  LoggedStudySession,
+  MilestoneKind,
   MistakeRootCause,
   MockLogEntry,
+  NoteTier,
+  OutsidePracticeKind,
   PolarisExportData,
+  PolarisV2BackupData,
+  QuestionFlag,
   Run,
+  SharedStudyState,
   SkillEvent,
   SprintStatus,
   SprintTier,
   SprintTopic,
+  StarterHabitId,
+  StudyMilestone,
+  StudySessionBooking,
   TestSeriesEntry,
   TestSeriesStatus,
   TopicProgress,
+  TrackPracticeRecord,
+  TrackStudyEvent,
+  TrackWorkspaceState,
   UserProfile,
+  WeekdayIndex,
 } from '@/domain/types';
+import {
+  EXAM_TRACK_IDS,
+  deriveTrackWorkspaceState,
+  getGateTopicsForSharedTopic,
+  getSharedTopicForGateTopic,
+  isValidExamTrackId,
+  sharedStateToTopicStatus,
+  toLegacyExamId,
+  toTrackId,
+  topicStatusToSharedState,
+} from '@/domain/exam-tracks';
+import {
+  convertV1ToTrackEvents,
+  mergeTrackEventsById,
+} from '@/domain/backup';
 import {
   createInitialSprintTopics,
   createInitialTestSeries,
   getDerivedBlunderEntries,
 } from '@/domain/gate-tracker-data';
-import { PolarisExportDataSchema } from '../content/schemas';
-import { clearUserLocalCaches } from '../firestore/local-cache';
+import { isValidNoteTier } from '@/domain/smart-notes';
+import { isValidLayoutMode, isValidUserTheme } from '@/domain/themes';
+import { getLocalTodayDate, isValidCalendarDate } from '@/domain/days-remaining';
+import {
+  AUTOMATIC_HABIT_DEFAULTS,
+  getEffectiveTargetOnDate,
+  getStarterTemplate,
+} from '@/domain/habits';
+import { getExamTracksCatalog } from '../content/exam-tracks-catalog';
+import {
+  PolarisExportDataSchema,
+  PolarisV2BackupSchema,
+  parseTrackEventsResilient,
+} from '../content/schemas';
+import {
+  clearUserLocalCaches,
+  getStoredDeviceLayout,
+  getStoredDeviceTheme,
+  setStoredDeviceLayout,
+  setStoredDeviceTheme,
+} from '../firestore/local-cache';
 
 import seedDataRaw from '../../../content/seed-user-data.json';
 
@@ -46,6 +101,8 @@ interface StorageState {
   testSeries: TestSeriesEntry[];
   customBlunders: BlunderEntry[];
   resolvedBlunderIds: string[];
+  selectedTrackIds: ExamTrackId[];
+  trackEvents: TrackStudyEvent[];
 }
 
 const VALID_SPRINT_TIERS = new Set<SprintTier>(['Tier 1', 'Tier 2', 'Tier 3', 'Tier 4']);
@@ -183,8 +240,8 @@ function normalizeTestSeries(raw: unknown): TestSeriesEntry[] {
         : seed.silly;
     const conceptual =
       typeof stored['conceptual'] === 'number' &&
-      Number.isInteger(stored['conceptual']) &&
-      stored['conceptual'] >= 0
+        Number.isInteger(stored['conceptual']) &&
+        stored['conceptual'] >= 0
         ? stored['conceptual']
         : seed.conceptual;
 
@@ -235,6 +292,15 @@ function normalizeCustomBlunders(raw: unknown): BlunderEntry[] {
     const errorType = VALID_BLUNDER_ERROR_TYPES.has(record['errorType'] as BlunderErrorType)
       ? (record['errorType'] as BlunderErrorType)
       : 'Conceptual';
+    const noteTier = isValidNoteTier(record['noteTier']) ? record['noteTier'] : undefined;
+    const fixHeuristic =
+      typeof record['fixHeuristic'] === 'string' && record['fixHeuristic'].trim()
+        ? record['fixHeuristic'].trim()
+        : undefined;
+    const rederivationPrompt =
+      typeof record['rederivationPrompt'] === 'string' && record['rederivationPrompt'].trim()
+        ? record['rederivationPrompt'].trim()
+        : undefined;
 
     result.push({
       id,
@@ -250,6 +316,9 @@ function normalizeCustomBlunders(raw: unknown): BlunderEntry[] {
       resolved: Boolean(record['resolved']),
       canDelete: true,
       createdAt: typeof record['createdAt'] === 'string' ? record['createdAt'] : '',
+      ...(noteTier ? { noteTier } : {}),
+      ...(fixHeuristic ? { fixHeuristic } : {}),
+      ...(rederivationPrompt ? { rederivationPrompt } : {}),
     });
   }
   return result;
@@ -280,7 +349,8 @@ function getDefaultState(): StorageState {
     profile: {
       displayName: 'Aspirant',
       createdAt: new Date().toISOString(),
-      theme: 'system',
+      theme: getStoredDeviceTheme() ?? 'system',
+      layoutMode: getStoredDeviceLayout() ?? 'hairline',
       activeExamIds: ['gate-ece'],
       schemaVersion: 1,
     },
@@ -305,7 +375,71 @@ function getDefaultState(): StorageState {
     testSeries: createInitialTestSeries(),
     customBlunders: [],
     resolvedBlunderIds: [],
+    selectedTrackIds: ['gate-ec'],
+    trackEvents: [],
   };
+}
+
+let trackEventCounter = 0;
+let lastTrackEventAtMs = 0;
+
+function makeTrackEvent(
+  change: TrackStudyEvent['change'],
+  prefix = 'ev',
+  existingEvents?: readonly TrackStudyEvent[],
+): TrackStudyEvent {
+  trackEventCounter += 1;
+  const nowMs = Date.now();
+  let recentMaxMs = 0;
+  if (existingEvents) {
+    for (const ev of existingEvents) {
+      const parsed = Date.parse(ev.at);
+      if (!Number.isNaN(parsed) && parsed >= nowMs && parsed - nowMs < 60_000 && parsed > recentMaxMs) {
+        recentMaxMs = parsed;
+      }
+    }
+  }
+  const baseFloor = Math.max(nowMs, recentMaxMs > 0 ? recentMaxMs + 1 : 0);
+  if (nowMs + 60_000 < lastTrackEventAtMs) {
+    lastTrackEventAtMs = baseFloor;
+  } else {
+    lastTrackEventAtMs = baseFloor > lastTrackEventAtMs ? baseFloor : lastTrackEventAtMs + 1;
+  }
+  return {
+    id: `trk-${prefix}-${nowMs}-${trackEventCounter}`,
+    at: new Date(lastTrackEventAtMs).toISOString(),
+    change,
+  };
+}
+
+function normalizeSelectedTrackIds(
+  rawTracks: unknown,
+  fallbackActiveExamIds: readonly string[],
+): ExamTrackId[] {
+  const seen = new Set<ExamTrackId>();
+  if (Array.isArray(rawTracks)) {
+    for (const item of rawTracks) {
+      if (isValidExamTrackId(item)) {
+        seen.add(item);
+      }
+    }
+  }
+  if (seen.size === 0) {
+    for (const examId of fallbackActiveExamIds) {
+      const mapped = toTrackId(examId);
+      if (mapped) {
+        seen.add(mapped);
+      }
+    }
+  }
+  if (seen.size === 0) {
+    seen.add('gate-ec');
+  }
+  return EXAM_TRACK_IDS.filter((id) => seen.has(id));
+}
+
+function normalizeTrackEvents(raw: unknown): TrackStudyEvent[] {
+  return parseTrackEventsResilient(raw) as TrackStudyEvent[];
 }
 
 export class StorageAdapter {
@@ -338,10 +472,13 @@ export class StorageAdapter {
         const defaults = getDefaultState();
         const rawProfile = parsed['profile'];
         const rawTheme = rawProfile['theme'];
-        const theme =
-          rawTheme === 'light' || rawTheme === 'dark' || rawTheme === 'system'
-            ? rawTheme
-            : defaults.profile.theme;
+        const theme = isValidUserTheme(rawTheme)
+          ? rawTheme
+          : (getStoredDeviceTheme() ?? defaults.profile.theme);
+        const rawLayout = rawProfile['layoutMode'];
+        const layoutMode = isValidLayoutMode(rawLayout)
+          ? rawLayout
+          : (getStoredDeviceLayout() ?? defaults.profile.layoutMode);
 
         const profile: UserProfile = {
           displayName:
@@ -353,6 +490,7 @@ export class StorageAdapter {
               ? rawProfile['createdAt']
               : defaults.profile.createdAt,
           theme,
+          ...(layoutMode ? { layoutMode } : {}),
           activeExamIds: Array.isArray(rawProfile['activeExamIds'])
             ? rawProfile['activeExamIds'].filter((id): id is string => typeof id === 'string')
             : defaults.profile.activeExamIds,
@@ -395,6 +533,11 @@ export class StorageAdapter {
           testSeries: normalizeTestSeries(parsed['testSeries']),
           customBlunders: normalizeCustomBlunders(parsed['customBlunders']),
           resolvedBlunderIds: normalizeResolvedBlunderIds(parsed['resolvedBlunderIds']),
+          selectedTrackIds: normalizeSelectedTrackIds(
+            parsed['selectedTrackIds'],
+            profile.activeExamIds,
+          ),
+          trackEvents: normalizeTrackEvents(parsed['trackEvents']),
         };
       }
       return getDefaultState();
@@ -435,7 +578,10 @@ export class StorageAdapter {
         }
         localStorage.setItem('polaris.profile.v1', JSON.stringify(this.state.profile));
         if (localStorage.getItem('polaris.theme.v1') === null) {
-          localStorage.setItem('polaris.theme.v1', this.state.profile.theme);
+          setStoredDeviceTheme(this.state.profile.theme);
+        }
+        if (localStorage.getItem('polaris.layout.v1') === null && this.state.profile.layoutMode) {
+          setStoredDeviceLayout(this.state.profile.layoutMode);
         }
       }
       setTimeout(() => {
@@ -478,12 +624,11 @@ export class StorageAdapter {
 
   public updateProfile(updates: Partial<UserProfile>): UserProfile {
     this.state.profile = { ...this.state.profile, ...updates };
-    if (updates.theme !== undefined && typeof window !== 'undefined') {
-      try {
-        localStorage.setItem('polaris.theme.v1', this.state.profile.theme);
-      } catch {
-        // Ignore storage quota errors here; saveToStorage handles sync state
-      }
+    if (updates.theme !== undefined && isValidUserTheme(updates.theme)) {
+      setStoredDeviceTheme(updates.theme);
+    }
+    if (updates.layoutMode !== undefined && isValidLayoutMode(updates.layoutMode)) {
+      setStoredDeviceLayout(updates.layoutMode);
     }
     this.saveToStorage();
     return this.getProfile();
@@ -532,8 +677,953 @@ export class StorageAdapter {
     };
 
     this.state.topicProgress[topicId] = updated;
+    if (updates.status !== undefined) {
+      const catalog = getExamTracksCatalog();
+      const sharedId = getSharedTopicForGateTopic(catalog, topicId);
+      if (sharedId) {
+        this.state.trackEvents.push(
+          makeTrackEvent(
+            {
+              kind: 'study',
+              topic: sharedId,
+              state: topicStatusToSharedState(updates.status),
+            },
+            'study',
+          ),
+        );
+      }
+    }
     this.saveToStorage();
     return updated;
+  }
+
+  // Multi-Exam 7-Track & Shared ECE Checklist
+  public getSelectedTrackIds(): ExamTrackId[] {
+    return [...this.state.selectedTrackIds];
+  }
+
+  public getTrackEvents(): TrackStudyEvent[] {
+    return [...this.state.trackEvents];
+  }
+
+  private getEffectiveTrackEventsForProjection(): TrackStudyEvent[] {
+    const catalog = getExamTracksCatalog();
+    const explicitStudyTopics = new Set<string>();
+    for (const ev of this.state.trackEvents) {
+      if (ev.change.kind === 'study') {
+        explicitStudyTopics.add(ev.change.topic);
+      }
+    }
+    const baselineEvents: TrackStudyEvent[] = [];
+    for (const [gateId, prog] of Object.entries(this.state.topicProgress)) {
+      if (!prog || prog.status === 'not-started') continue;
+      const sharedId = getSharedTopicForGateTopic(catalog, gateId);
+      if (sharedId && !explicitStudyTopics.has(sharedId)) {
+        baselineEvents.push({
+          id: `seed-${gateId}`,
+          at: prog.updatedAt || '1970-01-01T00:00:00.000Z',
+          change: {
+            kind: 'study',
+            topic: sharedId,
+            state: topicStatusToSharedState(prog.status),
+          },
+        });
+      }
+    }
+    return [...baselineEvents, ...this.state.trackEvents];
+  }
+
+  public getTrackWorkspaceState(): TrackWorkspaceState {
+    const catalog = getExamTracksCatalog();
+    return deriveTrackWorkspaceState(
+      catalog,
+      this.getEffectiveTrackEventsForProjection(),
+      this.state.selectedTrackIds,
+    );
+  }
+
+  public setTrackSelected(exam: ExamTrackId, active: boolean): void {
+    const nextSet = new Set<ExamTrackId>(this.state.selectedTrackIds);
+    if (active) {
+      nextSet.add(exam);
+    } else {
+      nextSet.delete(exam);
+    }
+    this.state.selectedTrackIds = EXAM_TRACK_IDS.filter((id) => nextSet.has(id));
+    this.state.trackEvents.push(makeTrackEvent({ kind: 'select', exam, active }, 'select'));
+
+    const legacyIds = new Set(this.state.profile.activeExamIds);
+    const mappedLegacy = toLegacyExamId(exam);
+    if (active) {
+      legacyIds.add(mappedLegacy);
+    } else {
+      legacyIds.delete(mappedLegacy);
+    }
+    this.state.profile.activeExamIds = Array.from(legacyIds);
+    this.saveToStorage();
+  }
+
+  private upsertGateTopicProgressStatus(
+    gateId: string,
+    gateStatus: TopicProgress['status'],
+    updatedAt: string,
+  ): void {
+    const existing = this.state.topicProgress[gateId];
+    if (existing) {
+      this.state.topicProgress[gateId] = {
+        ...existing,
+        status: gateStatus,
+        updatedAt,
+      };
+      return;
+    }
+    this.state.topicProgress[gateId] = {
+      topicId: gateId,
+      lecturesDone: 0,
+      revisions: { r1: false, r2: false, r3: false },
+      formulaStatus: 'Pending',
+      confidence: 1,
+      status: gateStatus,
+      notes: '',
+      externalPyqAttempted: 0,
+      externalPyqCorrect: 0,
+      updatedAt,
+    };
+  }
+
+  private syncProjectedStudyStatesToGateProgress(
+    studyStates: ReadonlyMap<string, SharedStudyState>,
+  ): number {
+    const catalog = getExamTracksCatalog();
+    const nowIso = new Date().toISOString();
+    let synced = 0;
+    for (const [sharedId, sharedState] of studyStates.entries()) {
+      const mappedGateIds = getGateTopicsForSharedTopic(catalog, sharedId);
+      const mappedStatus = sharedStateToTopicStatus(sharedState);
+      for (const gateId of mappedGateIds) {
+        const prev = this.state.topicProgress[gateId];
+        if (!prev && mappedStatus === 'not-started') {
+          continue;
+        }
+        if (!prev || prev.status !== mappedStatus) {
+          this.upsertGateTopicProgressStatus(gateId, mappedStatus, nowIso);
+        }
+        synced += 1;
+      }
+    }
+    return synced;
+  }
+
+  public setSharedTopicState(topicId: string, state: SharedStudyState): TrackStudyEvent {
+    const event = makeTrackEvent({ kind: 'study', topic: topicId, state }, 'study');
+    this.state.trackEvents.push(event);
+
+    const catalog = getExamTracksCatalog();
+    const mappedGateIds = getGateTopicsForSharedTopic(catalog, topicId);
+    const gateStatus = sharedStateToTopicStatus(state);
+    for (const gateId of mappedGateIds) {
+      this.upsertGateTopicProgressStatus(gateId, gateStatus, event.at);
+    }
+
+    this.saveToStorage();
+    return event;
+  }
+
+  public incrementSharedTopicRevision(topicId: string): TrackStudyEvent {
+    const event = makeTrackEvent(
+      { kind: 'revision', topic: topicId, date: getLocalTodayDate() },
+      'rev',
+    );
+    this.state.trackEvents.push(event);
+    this.saveToStorage();
+    return event;
+  }
+
+  public undoLatestSharedTopicRevision(topicId: string): TrackStudyEvent | null {
+    const workspace = this.getTrackWorkspaceState();
+    const stack = workspace.revisionStacks.get(topicId);
+    const latest = stack?.at(-1);
+    if (!latest) {
+      return null;
+    }
+    const event = makeTrackEvent(
+      { kind: 'revisionUndo', topic: topicId, targetEventId: latest.id },
+      'revundo',
+    );
+    this.state.trackEvents.push(event);
+    this.saveToStorage();
+    return event;
+  }
+
+  public customizeSharedTopic(
+    input:
+      | { action: 'add'; exam: ExamTrackId; name: string }
+      | { action: 'rename'; topicId: string; name: string }
+      | { action: 'split'; topicId: string; firstName: string; secondName: string }
+      | { action: 'toggleHide'; topicId: string },
+  ): TrackStudyEvent[] {
+    const workspace = this.getTrackWorkspaceState();
+    const created: TrackStudyEvent[] = [];
+    const makeCustomId = () => {
+      trackEventCounter += 1;
+      const suffix =
+        typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+          ? crypto.randomUUID().slice(0, 8)
+          : `${Date.now().toString(36)}-${trackEventCounter}`;
+      return `custom-${suffix}`;
+    };
+
+    if (input.action === 'add') {
+      const trimmed = input.name.trim();
+      if (!trimmed) {
+        throw new Error('Topic name must not be empty.');
+      }
+      created.push(
+        makeTrackEvent(
+          {
+            kind: 'topic',
+            topic: makeCustomId(),
+            name: trimmed,
+            exam: input.exam,
+          },
+          'topic',
+        ),
+      );
+    } else if (input.action === 'rename') {
+      const trimmed = input.name.trim();
+      if (!trimmed) {
+        throw new Error('Topic name must not be empty.');
+      }
+      const existingMeta = workspace.customTopics.get(input.topicId);
+      created.push(
+        makeTrackEvent(
+          {
+            kind: 'topic',
+            topic: input.topicId,
+            name: trimmed,
+            ...(existingMeta?.parent ? { parent: existingMeta.parent } : {}),
+            ...(existingMeta?.exam ? { exam: existingMeta.exam } : {}),
+          },
+          'rename',
+        ),
+      );
+    } else if (input.action === 'split') {
+      const first = input.firstName.trim();
+      const second = input.secondName.trim();
+      if (!first || !second) {
+        throw new Error('Both split topic names must be non-empty.');
+      }
+      const parentItem = workspace.topics.get(input.topicId);
+      const existingMeta = workspace.customTopics.get(input.topicId);
+      const parentRef = existingMeta?.parent ?? input.topicId;
+      const parentExam = existingMeta?.exam;
+      created.push(
+        makeTrackEvent(
+          {
+            kind: 'topic',
+            topic: makeCustomId(),
+            name: first,
+            parent: parentRef,
+            ...(parentExam ? { exam: parentExam } : {}),
+          },
+          'split1',
+        ),
+        makeTrackEvent(
+          {
+            kind: 'topic',
+            topic: makeCustomId(),
+            name: second,
+            parent: parentRef,
+            ...(parentExam ? { exam: parentExam } : {}),
+          },
+          'split2',
+        ),
+      );
+      if (parentItem && !workspace.hiddenTopicIds.has(input.topicId)) {
+        created.push(
+          makeTrackEvent({ kind: 'hide', topic: input.topicId, hidden: true }, 'hide'),
+        );
+      }
+    } else if (input.action === 'toggleHide') {
+      const currentlyHidden = workspace.hiddenTopicIds.has(input.topicId);
+      created.push(
+        makeTrackEvent(
+          { kind: 'hide', topic: input.topicId, hidden: !currentlyHidden },
+          'hide',
+        ),
+      );
+    }
+
+    if (created.length > 0) {
+      this.state.trackEvents.push(...created);
+      this.saveToStorage();
+    }
+    return created;
+  }
+
+  public addOutsidePracticeLog(input: {
+    exam: ExamTrackId | null;
+    stage: string;
+    label: string;
+    date: string;
+    type: OutsidePracticeKind;
+    count: number;
+    correct?: number;
+    score?: number;
+    max?: number;
+    topic?: string;
+    isRetry?: boolean;
+    retryOfFlagId?: string;
+  }): TrackPracticeRecord {
+    const trimmedLabel = input.label.trim();
+    if (!trimmedLabel) {
+      throw new Error('Enter the source or session name.');
+    }
+    if (!Number.isInteger(input.count) || input.count < 0) {
+      throw new Error('Question count must be a non-negative whole number.');
+    }
+    if (
+      input.correct !== undefined &&
+      (!Number.isInteger(input.correct) || input.correct < 0 || input.correct > input.count)
+    ) {
+      throw new Error('Correct count cannot exceed attempted count.');
+    }
+    if (input.max !== undefined && (!Number.isFinite(input.max) || input.max <= 0)) {
+      throw new Error('Maximum score must be greater than zero.');
+    }
+    if (input.exam && !this.state.selectedTrackIds.includes(input.exam)) {
+      this.setTrackSelected(input.exam, true);
+    }
+
+    const change: TrackStudyEvent['change'] = {
+      kind: 'practice',
+      exam: input.exam,
+      stage: input.stage.trim(),
+      label: trimmedLabel,
+      date: input.date.trim(),
+      type: input.type,
+      count: input.count,
+      ...(input.correct !== undefined ? { correct: input.correct } : {}),
+      ...(input.score !== undefined ? { score: input.score } : {}),
+      ...(input.max !== undefined ? { max: input.max } : {}),
+      ...(input.topic?.trim() ? { topic: input.topic.trim() } : {}),
+      ...(input.isRetry ? { isRetry: true } : {}),
+      ...(input.retryOfFlagId?.trim() ? { retryOfFlagId: input.retryOfFlagId.trim() } : {}),
+    };
+    const event = makeTrackEvent(change, 'prac');
+    this.state.trackEvents.push(event);
+    this.saveToStorage();
+    return {
+      id: event.id,
+      at: event.at,
+      exam: input.exam,
+      stage: change.stage,
+      label: change.label,
+      date: change.date,
+      type: change.type,
+      count: change.count,
+      correct: change.correct,
+      score: change.score,
+      max: change.max,
+      topic: change.topic,
+      isRetry: change.isRetry,
+      retryOfFlagId: change.retryOfFlagId,
+    };
+  }
+
+  public assignPracticeExam(recordId: string, exam: ExamTrackId): TrackStudyEvent {
+    if (!this.state.selectedTrackIds.includes(exam)) {
+      this.setTrackSelected(exam, true);
+    }
+    const event = makeTrackEvent({ kind: 'assign', record: recordId, exam }, 'assign');
+    this.state.trackEvents.push(event);
+    this.saveToStorage();
+    return event;
+  }
+
+  public addQuestionFlag(input: {
+    sourceKind: FlagSourceKind;
+    sourceId: string;
+    sourceLabel?: string;
+    exam: ExamTrackId | null;
+    topic?: string;
+    questionRef: string;
+    note?: string;
+  }): QuestionFlag {
+    const trimmedRef = input.questionRef.trim();
+    if (!trimmedRef) {
+      throw new Error('Enter a question reference, e.g. Q7 or p.42 Q3.');
+    }
+    const trimmedSourceId = input.sourceId.trim();
+    if (!trimmedSourceId) {
+      throw new Error('Missing source session for flagged question.');
+    }
+
+    const workspace = this.getTrackWorkspaceState();
+    const linkedPractice =
+      input.sourceKind === 'outside-practice'
+        ? workspace.practice.find((rec) => rec.id === trimmedSourceId)
+        : undefined;
+    const linkedMock =
+      input.sourceKind === 'mock-log'
+        ? this.state.mocks.find((mock) => mock.id === trimmedSourceId)
+        : undefined;
+
+    const resolvedSourceLabel =
+      input.sourceLabel?.trim() || linkedPractice?.label || linkedMock?.label;
+    const resolvedExam = input.exam ?? linkedPractice?.exam ?? linkedMock?.exam ?? null;
+    const resolvedTopic = input.topic?.trim() || linkedPractice?.topic;
+    const trimmedNote = input.note?.trim();
+
+    const change: TrackStudyEvent['change'] = {
+      kind: 'flag',
+      sourceKind: input.sourceKind,
+      sourceId: trimmedSourceId,
+      ...(resolvedSourceLabel ? { sourceLabel: resolvedSourceLabel } : {}),
+      exam: resolvedExam,
+      ...(resolvedTopic ? { topic: resolvedTopic } : {}),
+      questionRef: trimmedRef,
+      ...(trimmedNote ? { note: trimmedNote } : {}),
+    };
+
+    const event = makeTrackEvent(change, 'flag');
+    this.state.trackEvents.push(event);
+    this.saveToStorage();
+
+    return {
+      id: event.id,
+      at: event.at,
+      sourceKind: input.sourceKind,
+      sourceId: trimmedSourceId,
+      sourceLabel: resolvedSourceLabel,
+      exam: resolvedExam,
+      topic: resolvedTopic,
+      questionRef: trimmedRef,
+      note: trimmedNote,
+      reviewed: false,
+      retryRecordIds: [],
+    };
+  }
+
+  public setFlagReviewed(flagId: string, reviewed: boolean): TrackStudyEvent {
+    const event = makeTrackEvent(
+      {
+        kind: 'flagReview',
+        flagId,
+        reviewed,
+      },
+      'frev',
+    );
+    this.state.trackEvents.push(event);
+    this.saveToStorage();
+    return event;
+  }
+
+  public logFlagRetry(input: {
+    flagId: string;
+    date: string;
+    count: number;
+    correct?: number;
+    label?: string;
+    stage?: string;
+    exam?: ExamTrackId | null;
+  }): TrackPracticeRecord {
+    const workspace = this.getTrackWorkspaceState();
+    const flag = workspace.flags.get(input.flagId);
+    if (!flag) {
+      throw new Error('Flagged question record not found.');
+    }
+    if (!Number.isInteger(input.count) || input.count <= 0) {
+      throw new Error('Retry attempt count must be at least 1.');
+    }
+
+    const linkedPractice =
+      flag.sourceKind === 'outside-practice'
+        ? workspace.practice.find((rec) => rec.id === flag.sourceId)
+        : undefined;
+    const resolvedExam = input.exam !== undefined ? input.exam : flag.exam;
+    const resolvedStage = input.stage?.trim() || linkedPractice?.stage || '';
+    const defaultLabel = flag.sourceLabel
+      ? `Retry: ${flag.questionRef} (${flag.sourceLabel})`
+      : `Retry: ${flag.questionRef}`;
+    const resolvedLabel = input.label?.trim() || defaultLabel;
+
+    return this.addOutsidePracticeLog({
+      exam: resolvedExam,
+      stage: resolvedStage,
+      label: resolvedLabel,
+      date: input.date,
+      type: 'Questions',
+      count: input.count,
+      correct: input.correct,
+      topic: flag.topic,
+      isRetry: true,
+      retryOfFlagId: flag.id,
+    });
+  }
+
+  public saveMilestone(input: {
+    exam: ExamTrackId;
+    kind: MilestoneKind;
+    label: string;
+    date: string;
+  }): StudyMilestone {
+    const trimmedLabel = input.label.trim();
+    const trimmedDate = input.date.trim();
+    if (!trimmedLabel) {
+      throw new Error('Enter a milestone title.');
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(trimmedDate)) {
+      throw new Error('Enter a valid milestone date (YYYY-MM-DD).');
+    }
+    if (!this.state.selectedTrackIds.includes(input.exam)) {
+      this.setTrackSelected(input.exam, true);
+    }
+    const event = makeTrackEvent(
+      {
+        kind: 'milestone',
+        exam: input.exam,
+        milestoneKind: input.kind,
+        label: trimmedLabel,
+        date: trimmedDate,
+      },
+      'mile',
+    );
+    this.state.trackEvents.push(event);
+    this.saveToStorage();
+    return {
+      id: event.id,
+      at: event.at,
+      exam: input.exam,
+      kind: input.kind,
+      label: trimmedLabel,
+      date: trimmedDate,
+    };
+  }
+
+  public removeMilestone(milestoneId: string): TrackStudyEvent {
+    const event = makeTrackEvent({ kind: 'milestoneRemove', milestoneId }, 'mrem');
+    this.state.trackEvents.push(event);
+    this.saveToStorage();
+    return event;
+  }
+
+  public setWeeklyAvailability(
+    availability: Readonly<Record<WeekdayIndex, number>>,
+    effectiveFrom: string = getLocalTodayDate(),
+  ): TrackStudyEvent {
+    const cleanEffectiveFrom = effectiveFrom.trim() || getLocalTodayDate();
+    if (!isValidCalendarDate(cleanEffectiveFrom)) {
+      throw new Error('Enter a valid effective date (YYYY-MM-DD).');
+    }
+    const encoded: Record<string, number> = {};
+    for (const day of [0, 1, 2, 3, 4, 5, 6] as const) {
+      const raw = availability[day];
+      encoded[String(day)] =
+        typeof raw === 'number' && Number.isFinite(raw)
+          ? Math.max(0, Math.min(1440, Math.round(raw)))
+          : 0;
+    }
+    const event = makeTrackEvent(
+      {
+        kind: 'availability',
+        availability: encoded,
+        effectiveFrom: cleanEffectiveFrom,
+      },
+      'avail',
+    );
+    this.state.trackEvents.push(event);
+    this.saveToStorage();
+    return event;
+  }
+
+  public createHabit(input: {
+    title: string;
+    habitKind: HabitKind;
+    cue?: string;
+    examScope?: HabitExamScope;
+    targetValue?: number;
+    targetStepText?: string;
+    nextStepSuggestion?: string;
+    scheduleMode?: HabitScheduleMode;
+    customWeekdays?: readonly WeekdayIndex[];
+    startedDate?: string;
+    templateId?: StarterHabitId;
+  }): TrackStudyEvent {
+    const template = getStarterTemplate(input.templateId);
+    const trimmedTitle = (input.title || template?.title || '').trim();
+    if (!trimmedTitle) {
+      throw new Error('Enter a habit name.');
+    }
+
+    const startedDate = (input.startedDate?.trim() || getLocalTodayDate());
+    if (!isValidCalendarDate(startedDate)) {
+      throw new Error('Enter a valid start date (YYYY-MM-DD).');
+    }
+
+    const habitKind = input.habitKind;
+    const defaults = AUTOMATIC_HABIT_DEFAULTS[habitKind];
+    const targetValue =
+      habitKind === 'manual'
+        ? 1
+        : Math.max(1, Math.min(10000, Math.round(input.targetValue ?? template?.defaultTargetValue ?? defaults.targetValue)));
+
+    const cue = (input.cue ?? template?.startSmall ?? '').trim();
+    const targetStepText =
+      (input.targetStepText?.trim() || cue || (habitKind === 'manual' ? trimmedTitle : `${targetValue} ${defaults.unitLabel}`)).trim();
+    const nextStepSuggestion = (input.nextStepSuggestion ?? template?.nextStep ?? '').trim() || undefined;
+    const scheduleMode: HabitScheduleMode = input.scheduleMode ?? 'study-plan';
+
+    let customWeekdays: WeekdayIndex[] | undefined;
+    if (scheduleMode === 'custom') {
+      const rawDays = [...new Set(input.customWeekdays ?? [0, 1, 2, 3, 4, 5, 6])]
+        .filter((d): d is WeekdayIndex => Number.isInteger(d) && d >= 0 && d <= 6)
+        .sort((a, b) => a - b);
+      if (rawDays.length === 0) {
+        throw new Error('Select at least one weekday for a custom habit schedule.');
+      }
+      customWeekdays = rawDays;
+    }
+
+    trackEventCounter += 1;
+    const habitId = `hab-${Date.now().toString(36)}-${trackEventCounter}`;
+    const event = makeTrackEvent(
+      {
+        kind: 'habitCreate',
+        habitId,
+        title: trimmedTitle,
+        habitKind,
+        ...(cue ? { cue } : {}),
+        ...(habitKind === 'practice' ? { examScope: input.examScope ?? template?.defaultExamScope ?? 'all' } : {}),
+        targetValue,
+        targetStepText,
+        ...(nextStepSuggestion ? { nextStepSuggestion } : {}),
+        scheduleMode,
+        ...(customWeekdays ? { customWeekdays } : {}),
+        startedDate,
+        ...(input.templateId ? { templateId: input.templateId } : {}),
+      },
+      'hab',
+    );
+    this.state.trackEvents.push(event);
+    this.saveToStorage();
+    return event;
+  }
+
+  public updateHabitSchedule(
+    habitId: string,
+    input: {
+      mode: HabitScheduleMode;
+      weekdays?: readonly WeekdayIndex[];
+      effectiveFrom?: string;
+    },
+  ): TrackStudyEvent {
+    const workspace = this.getTrackWorkspaceState();
+    if (!workspace.habits.has(habitId)) {
+      throw new Error('Habit not found.');
+    }
+    const effectiveFrom = input.effectiveFrom?.trim() || getLocalTodayDate();
+    if (!isValidCalendarDate(effectiveFrom)) {
+      throw new Error('Enter a valid schedule effective date (YYYY-MM-DD).');
+    }
+    let cleanWeekdays: WeekdayIndex[] | undefined;
+    if (input.mode === 'custom') {
+      cleanWeekdays = [...new Set(input.weekdays ?? [])]
+        .filter((d): d is WeekdayIndex => Number.isInteger(d) && d >= 0 && d <= 6)
+        .sort((a, b) => a - b);
+      if (cleanWeekdays.length === 0) {
+        throw new Error('Select at least one weekday for a custom schedule.');
+      }
+    }
+    const event = makeTrackEvent(
+      {
+        kind: 'habitSchedule',
+        habitId,
+        mode: input.mode,
+        ...(cleanWeekdays ? { weekdays: cleanWeekdays } : {}),
+        effectiveFrom,
+      },
+      'hsch',
+      this.state.trackEvents,
+    );
+    this.state.trackEvents.push(event);
+    this.saveToStorage();
+    return event;
+  }
+
+  public applyHabitTargetDecision(
+    habitId: string,
+    input: {
+      action: Exclude<HabitTargetAction, 'initial'>;
+      targetValue?: number;
+      targetStepText?: string;
+      nextStepSuggestion?: string;
+      effectiveFrom: string;
+      evaluatedWindowEnd?: string;
+    },
+  ): TrackStudyEvent {
+    const workspace = this.getTrackWorkspaceState();
+    const habit = workspace.habits.get(habitId);
+    if (!habit) {
+      throw new Error('Habit not found.');
+    }
+    const effectiveFrom = input.effectiveFrom.trim();
+    if (!isValidCalendarDate(effectiveFrom)) {
+      throw new Error('Enter a valid target effective date (YYYY-MM-DD).');
+    }
+    const current = getEffectiveTargetOnDate(habit, effectiveFrom);
+    const nextValue =
+      habit.kind === 'manual'
+        ? 1
+        : Math.max(1, Math.min(10000, Math.round(input.targetValue ?? current.targetValue)));
+    const nextStepText =
+      (input.targetStepText?.trim() || current.targetStepText || habit.title).trim();
+    const cleanNextSuggestion = input.nextStepSuggestion?.trim();
+
+    const event = makeTrackEvent(
+      {
+        kind: 'habitTarget',
+        habitId,
+        action: input.action,
+        targetValue: nextValue,
+        targetStepText: nextStepText,
+        ...(cleanNextSuggestion ? { nextStepSuggestion: cleanNextSuggestion } : {}),
+        effectiveFrom,
+        ...(input.evaluatedWindowEnd?.trim()
+          ? { evaluatedWindowEnd: input.evaluatedWindowEnd.trim() }
+          : {}),
+      },
+      'htgt',
+      this.state.trackEvents,
+    );
+    this.state.trackEvents.push(event);
+    this.saveToStorage();
+    return event;
+  }
+
+  public setHabitCheckin(
+    habitId: string,
+    date: string,
+    checked: boolean,
+    note?: string,
+  ): TrackStudyEvent {
+    const cleanDate = date.trim();
+    if (!isValidCalendarDate(cleanDate)) {
+      throw new Error('Choose a valid check-in date (YYYY-MM-DD).');
+    }
+    const todayLocal = getLocalTodayDate();
+    if (cleanDate > todayLocal) {
+      throw new Error('Future check-ins cannot be logged ahead of today.');
+    }
+    const workspace = this.getTrackWorkspaceState();
+    if (!workspace.habits.has(habitId)) {
+      throw new Error('Habit not found.');
+    }
+    const cleanNote = note?.trim();
+    const event = makeTrackEvent(
+      {
+        kind: 'habitCheckin',
+        habitId,
+        date: cleanDate,
+        checked,
+        ...(cleanNote ? { note: cleanNote } : {}),
+      },
+      'hchk',
+      this.state.trackEvents,
+    );
+    this.state.trackEvents.push(event);
+    this.saveToStorage();
+    return event;
+  }
+
+  public setHabitArchived(
+    habitId: string,
+    archived: boolean,
+    archivedDate: string = getLocalTodayDate(),
+  ): TrackStudyEvent {
+    const cleanDate = archivedDate.trim() || getLocalTodayDate();
+    if (!isValidCalendarDate(cleanDate)) {
+      throw new Error('Enter a valid date (YYYY-MM-DD).');
+    }
+    const event = makeTrackEvent(
+      {
+        kind: 'habitArchive',
+        habitId,
+        archivedDate: cleanDate,
+        archived,
+      },
+      'harc',
+    );
+    this.state.trackEvents.push(event);
+    this.saveToStorage();
+    return event;
+  }
+
+  public confirmStudyScheduleDraft(
+    draftBookings: readonly StudySessionBooking[],
+  ): StudySessionBooking[] {
+    const existingById = new Map(
+      this.getTrackWorkspaceState().bookings.map((b) => [b.id, b]),
+    );
+    const created: TrackStudyEvent[] = [];
+
+    for (const item of draftBookings) {
+      const existing = existingById.get(item.id);
+      if (existing && (existing.status === 'confirmed' || existing.status === 'completed')) {
+        continue;
+      }
+      if (item.status === 'completed' || item.status === 'missed' || item.status === 'declined') {
+        continue;
+      }
+      created.push(
+        makeTrackEvent(
+          {
+            kind: 'booking',
+            bookingId: item.id,
+            date: item.date,
+            plannedMinutes: item.plannedMinutes,
+            reasonKind: item.reasonKind,
+            label: item.label,
+            exam: item.exam ?? null,
+            ...(item.topicId ? { topicId: item.topicId } : {}),
+            ...(item.flagId ? { flagId: item.flagId } : {}),
+            ...(item.milestoneId ? { milestoneId: item.milestoneId } : {}),
+            status: 'confirmed',
+            ...(item.movedFromDate ? { movedFromDate: item.movedFromDate } : {}),
+          },
+          'book',
+        ),
+      );
+    }
+
+    if (created.length > 0) {
+      this.state.trackEvents.push(...created);
+      this.saveToStorage();
+    }
+    return this.getTrackWorkspaceState().bookings;
+  }
+
+  public applyBookingResolution(
+    bookingId: string,
+    action: BookingResolutionAction,
+    targetDate?: string,
+    targetMinutes?: number,
+  ): TrackStudyEvent {
+    const cleanDate = targetDate?.trim();
+    const event = makeTrackEvent(
+      {
+        kind: 'bookingAction',
+        bookingId,
+        action,
+        ...(cleanDate ? { targetDate: cleanDate } : {}),
+        ...(targetMinutes !== undefined ? { targetMinutes } : {}),
+      },
+      'bkact',
+    );
+    this.state.trackEvents.push(event);
+    this.saveToStorage();
+    return event;
+  }
+
+  public completeStudySession(input: {
+    date: string;
+    minutes: number;
+    label: string;
+    bookingId?: string;
+    topicId?: string;
+    exam?: ExamTrackId | null;
+    flagId?: string;
+    markTopicState?: SharedStudyState;
+    runId?: string;
+  }): LoggedStudySession {
+    const minutes = Math.max(1, Math.min(1440, Math.round(input.minutes)));
+    const workspace = this.getTrackWorkspaceState();
+    if (input.runId) {
+      const existing = workspace.studySessions.find((s) => s.runId === input.runId);
+      if (existing) {
+        return existing;
+      }
+    }
+
+    const cleanTopicId = input.topicId?.trim() || undefined;
+    const cleanLabel = input.label.trim() || 'Focused study session';
+    const change: TrackStudyEvent['change'] = {
+      kind: 'studySession',
+      date: input.date.trim(),
+      minutes,
+      label: cleanLabel,
+      ...(input.bookingId ? { bookingId: input.bookingId } : {}),
+      ...(cleanTopicId ? { topicId: cleanTopicId } : {}),
+      ...(input.exam !== undefined ? { exam: input.exam } : {}),
+      ...(input.flagId ? { flagId: input.flagId } : {}),
+      ...(input.markTopicState ? { markTopicState: input.markTopicState } : {}),
+      ...(input.runId ? { runId: input.runId } : {}),
+    };
+
+    const event = makeTrackEvent(change, 'sess');
+    this.state.trackEvents.push(event);
+
+    if (cleanTopicId && input.markTopicState) {
+      const currentState = workspace.studyStates.get(cleanTopicId);
+      if (currentState !== input.markTopicState) {
+        const studyEv = makeTrackEvent(
+          { kind: 'study', topic: cleanTopicId, state: input.markTopicState },
+          'study',
+        );
+        this.state.trackEvents.push(studyEv);
+        this.syncProjectedStudyStatesToGateProgress(
+          deriveTrackWorkspaceState(
+            getExamTracksCatalog(),
+            this.state.trackEvents,
+            this.state.selectedTrackIds,
+          ).studyStates,
+        );
+      }
+    }
+
+    this.saveToStorage();
+    return {
+      id: event.id,
+      at: event.at,
+      date: change.date,
+      minutes: change.minutes,
+      bookingId: change.bookingId,
+      topicId: change.topicId,
+      exam: change.exam ?? null,
+      flagId: change.flagId,
+      markTopicState: change.markTopicState,
+      label: change.label,
+      runId: change.runId,
+    };
+  }
+
+  public appendTrackEvents(incoming: readonly TrackStudyEvent[]): number {
+    const valid = normalizeTrackEvents(incoming);
+    const beforeLen = this.state.trackEvents.length;
+    const merged = mergeTrackEventsById(this.state.trackEvents, valid);
+    const addedCount = merged.length - beforeLen;
+    if (addedCount > 0) {
+      this.state.trackEvents = merged;
+      const catalog = getExamTracksCatalog();
+      const projected = deriveTrackWorkspaceState(
+        catalog,
+        this.state.trackEvents,
+        this.state.selectedTrackIds,
+      );
+      if (projected.selectedTracks.length > 0) {
+        this.state.selectedTrackIds = projected.selectedTracks;
+      }
+      this.syncProjectedStudyStatesToGateProgress(projected.studyStates);
+      this.saveToStorage();
+    }
+    return addedCount;
+  }
+
+  public exportV2EventsBackup(): PolarisV2BackupData {
+    return {
+      schemaVersion: 2,
+      events: this.getTrackEvents(),
+    };
   }
 
   // Mocks
@@ -955,6 +2045,9 @@ export class StorageAdapter {
     errorType: BlunderErrorType;
     title: string;
     note: string;
+    noteTier?: NoteTier;
+    fixHeuristic?: string;
+    rederivationPrompt?: string;
   }): BlunderEntry {
     if (typeof input.subject !== 'string') {
       throw new Error('Please select a subject for the blunder entry.');
@@ -965,10 +2058,21 @@ export class StorageAdapter {
     if (!VALID_BLUNDER_ERROR_TYPES.has(input.errorType)) {
       throw new Error(`Invalid blunder error type: "${String(input.errorType)}".`);
     }
+    if (input.noteTier !== undefined && !isValidNoteTier(input.noteTier)) {
+      throw new Error(`Invalid blunder note tier: "${String(input.noteTier)}".`);
+    }
+    if (input.fixHeuristic !== undefined && typeof input.fixHeuristic !== 'string') {
+      throw new Error('Fix heuristic must be a string.');
+    }
+    if (input.rederivationPrompt !== undefined && typeof input.rederivationPrompt !== 'string') {
+      throw new Error('Rederivation prompt must be a string.');
+    }
 
     const subject = input.subject.trim();
     const title = input.title.trim();
     const note = input.note.trim();
+    const fixHeuristic = input.fixHeuristic?.trim();
+    const rederivationPrompt = input.rederivationPrompt?.trim();
 
     if (!subject) {
       throw new Error('Please select a subject for the blunder entry.');
@@ -996,6 +2100,9 @@ export class StorageAdapter {
       resolved: false,
       canDelete: true,
       createdAt: new Date().toISOString(),
+      ...(input.noteTier ? { noteTier: input.noteTier } : {}),
+      ...(fixHeuristic ? { fixHeuristic } : {}),
+      ...(rederivationPrompt ? { rederivationPrompt } : {}),
     };
 
     this.state.customBlunders.unshift(entry);
@@ -1054,6 +2161,8 @@ export class StorageAdapter {
       testSeries: this.getTestSeries(),
       customBlunders: this.state.customBlunders.map((b) => ({ ...b })),
       resolvedBlunderIds: [...this.state.resolvedBlunderIds],
+      selectedTrackIds: [...this.state.selectedTrackIds],
+      trackEvents: [...this.state.trackEvents],
     };
   }
 
@@ -1068,6 +2177,51 @@ export class StorageAdapter {
       }
 
       const raw = JSON.parse(jsonString);
+      const catalog = getExamTracksCatalog();
+
+      if (raw && typeof raw === 'object' && !Array.isArray(raw) && raw.schemaVersion === 2) {
+        const v2Validation = PolarisV2BackupSchema.safeParse(raw);
+        if (!v2Validation.success) {
+          const issues = v2Validation.error.issues
+            .map((i) => `${i.path.join('.')}: ${i.message}`)
+            .slice(0, 3)
+            .join('; ');
+          return {
+            success: false,
+            message: `Import validation failed: ${issues}`,
+          };
+        }
+
+        const beforeLen = this.state.trackEvents.length;
+        const merged = mergeTrackEventsById(
+          this.state.trackEvents,
+          v2Validation.data.events as TrackStudyEvent[],
+        );
+        this.state.trackEvents = merged;
+        const projected = deriveTrackWorkspaceState(
+          catalog,
+          merged,
+          this.state.selectedTrackIds,
+        );
+        this.state.selectedTrackIds =
+          projected.selectedTracks.length > 0 ? projected.selectedTracks : ['gate-ec'];
+
+        const syncedTopics = this.syncProjectedStudyStatesToGateProgress(projected.studyStates);
+
+        this.saveToStorage();
+        return {
+          success: true,
+          message: 'Multi-track event backup imported and merged successfully.',
+          summary: {
+            topicsUpdated: syncedTopics || projected.studyStates.size,
+            mocksLoaded: projected.practice.length,
+            runsLoaded: this.state.runs.length,
+            attemptsLoaded: this.state.attempts.length,
+            newEventsMerged: merged.length - beforeLen,
+          },
+        };
+      }
+
       const validation = PolarisExportDataSchema.safeParse(raw);
 
       if (!validation.success) {
@@ -1085,6 +2239,10 @@ export class StorageAdapter {
 
       // Safe replace of main data
       this.state.profile = data.profile;
+      setStoredDeviceTheme(data.profile.theme);
+      if (data.profile.layoutMode && isValidLayoutMode(data.profile.layoutMode)) {
+        setStoredDeviceLayout(data.profile.layoutMode);
+      }
       this.state.targets = data.targets ?? {};
       this.state.topicProgress = data.topicProgress ?? {};
       this.state.mocks = Array.isArray(data.mocks) ? data.mocks : [];
@@ -1096,8 +2254,12 @@ export class StorageAdapter {
       this.state.testSeries = normalizeTestSeries(data.testSeries);
       this.state.customBlunders = normalizeCustomBlunders(data.customBlunders);
       this.state.resolvedBlunderIds = normalizeResolvedBlunderIds(data.resolvedBlunderIds);
+      this.state.selectedTrackIds = normalizeSelectedTrackIds(
+        data.selectedTrackIds,
+        data.profile.activeExamIds,
+      );
 
-      // Append-only merge of events: never delete existing events, add incoming unseen
+      // Append-only merge of skill events: never delete existing events, add incoming unseen
       const existingIds = new Set(this.state.events.map((e) => e.id));
       let newEventCount = 0;
       if (Array.isArray(data.events)) {
@@ -1109,6 +2271,24 @@ export class StorageAdapter {
           }
         }
       }
+
+      // Preserve incoming trackEvents or convert historical v1 backup records non-destructively
+      const incomingTrackEvents = Array.isArray(data.trackEvents)
+        ? parseTrackEventsResilient(data.trackEvents)
+        : convertV1ToTrackEvents(data as unknown as PolarisExportData, catalog);
+      this.state.trackEvents = mergeTrackEventsById(
+        this.state.trackEvents,
+        incomingTrackEvents as TrackStudyEvent[],
+      );
+      const projected = deriveTrackWorkspaceState(
+        catalog,
+        this.state.trackEvents,
+        this.state.selectedTrackIds,
+      );
+      if (projected.selectedTracks.length > 0) {
+        this.state.selectedTrackIds = projected.selectedTracks;
+      }
+      this.syncProjectedStudyStatesToGateProgress(projected.studyStates);
 
       this.saveToStorage();
 

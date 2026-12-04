@@ -5,11 +5,19 @@ import type { FormulaStatus, SprintStatus, SprintTier, SprintTopic } from '@/dom
 import { Badge } from '@/ui/Badge';
 import { Button } from '@/ui/Button';
 import { Dialog } from '@/ui/Dialog';
+import { FieldError, getFieldValidationProps } from '@/ui/FieldError';
 import { StateBlock } from '@/ui/StateBlock';
 import './TrackerView.css';
 
 interface SprintPanelProps {
   sprintTopics: readonly SprintTopic[];
+}
+
+interface SprintFieldErrors {
+  done?: string;
+  total?: string;
+  cor?: string;
+  att?: string;
 }
 
 interface InlineNumberInputProps {
@@ -125,6 +133,7 @@ export const SprintPanel: React.FC<SprintPanelProps> = ({ sprintTopics }) => {
   const [draftStatus, setDraftStatus] = useState<SprintStatus>('Not Started');
   const [draftNote, setDraftNote] = useState('');
   const [modalError, setModalError] = useState<string | null>(null);
+  const [modalFieldErrors, setModalFieldErrors] = useState<SprintFieldErrors>({});
 
   const subjectOptions = useMemo(() => {
     const seen = new Set<string>(SUBJECT_WEIGHTAGES.map((s) => s.subject));
@@ -215,11 +224,13 @@ export const SprintPanel: React.FC<SprintPanelProps> = ({ sprintTopics }) => {
     setDraftStatus(t.status);
     setDraftNote(t.note);
     setModalError(null);
+    setModalFieldErrors({});
   };
 
   const closeEditDialog = () => {
     setEditingDay(null);
     setModalError(null);
+    setModalFieldErrors({});
   };
 
   const handleEditSubmit = (e: React.FormEvent) => {
@@ -231,7 +242,38 @@ export const SprintPanel: React.FC<SprintPanelProps> = ({ sprintTopics }) => {
     const attVal = draftAtt.trim() === '' ? 0 : Number(draftAtt);
     const corVal = draftCor.trim() === '' ? 0 : Number(draftCor);
 
+    const nextFieldErrors: SprintFieldErrors = {};
+    if (!Number.isInteger(doneVal) || doneVal < 0) {
+      nextFieldErrors.done = 'Lectures done must be a non-negative integer.';
+    }
+    if (!Number.isInteger(totalVal) || totalVal < 0) {
+      nextFieldErrors.total = 'Total lectures must be a non-negative integer.';
+    }
+    if (!Number.isInteger(attVal) || attVal < 0) {
+      nextFieldErrors.att = 'PYQs attempted must be a non-negative integer.';
+    }
+    if (!Number.isInteger(corVal) || corVal < 0) {
+      nextFieldErrors.cor = 'PYQs correct must be a non-negative integer.';
+    } else if (Number.isInteger(attVal) && attVal >= 0 && corVal > attVal) {
+      nextFieldErrors.cor = 'PYQs correct cannot exceed PYQs attempted.';
+      nextFieldErrors.att = 'PYQs attempted must be at least PYQs correct.';
+    }
+
+    const firstFieldError =
+      nextFieldErrors.done ??
+      nextFieldErrors.total ??
+      nextFieldErrors.cor ??
+      nextFieldErrors.att ??
+      null;
+
+    if (firstFieldError) {
+      setModalFieldErrors(nextFieldErrors);
+      setModalError(firstFieldError);
+      return;
+    }
+
     try {
+      setModalFieldErrors({});
       setModalError(null);
       storageAdapter.updateSprintTopic(editingDay, {
         topic: draftTopic.trim() || `Day ${editingDay}`,
@@ -301,7 +343,7 @@ export const SprintPanel: React.FC<SprintPanelProps> = ({ sprintTopics }) => {
 
       {/* Filters Toolbar */}
       <div className="tracker-toolbar">
-        <div className="tracker-filter-field" style={{ flex: '2 1 220px' }}>
+        <div className="tracker-filter-field tracker-filter-field--wide">
           <label htmlFor="sprint-search" className="tracker-filter-label">
             Search
           </label>
@@ -453,14 +495,14 @@ export const SprintPanel: React.FC<SprintPanelProps> = ({ sprintTopics }) => {
                 const pyqAcc = t.att > 0 ? ((t.cor / t.att) * 100).toFixed(1) : '0.0';
                 return (
                   <tr key={t.day}>
-                    <td className="tabular-nums" style={{ fontWeight: 600, whiteSpace: 'nowrap' }}>
+                    <td className="tabular-nums tracker-cell-strong tracker-cell-nowrap">
                       Day {t.day}
                     </td>
                     <td>
                       <Badge variant="status">{t.tier}</Badge>
                     </td>
-                    <td style={{ fontWeight: 500, minWidth: '140px' }}>{t.subject}</td>
-                    <td style={{ minWidth: '210px' }}>{t.topic}</td>
+                    <td className="tracker-col-subject">{t.subject}</td>
+                    <td className="tracker-col-topic">{t.topic}</td>
                     <td>
                       <label className="tracker-check-hit">
                         <input
@@ -499,9 +541,7 @@ export const SprintPanel: React.FC<SprintPanelProps> = ({ sprintTopics }) => {
                           ariaLabel={`PYQs attempted for Day ${t.day}`}
                           onCommit={(next) => applyInlineUpdate(t.day, { att: next })}
                         />
-                        <span style={{ color: 'var(--muted)', fontSize: 'var(--font-label-size)' }}>
-                          ({pyqAcc}%)
-                        </span>
+                        <span className="tracker-pyq-pct">({pyqAcc}%)</span>
                       </div>
                     </td>
                     <td>
@@ -637,10 +677,15 @@ export const SprintPanel: React.FC<SprintPanelProps> = ({ sprintTopics }) => {
                 id="sprint-edit-done"
                 type="number"
                 min={0}
-                className="tracker-control tabular-nums"
+                className="tracker-control tracker-control--mono tabular-nums"
                 value={draftDone}
-                onChange={(e) => setDraftDone(e.target.value)}
+                onChange={(e) => {
+                  setDraftDone(e.target.value);
+                  setModalFieldErrors((prev) => ({ ...prev, done: undefined }));
+                }}
+                {...getFieldValidationProps(modalFieldErrors.done, 'sprint-edit-done-error')}
               />
+              <FieldError id="sprint-edit-done-error" error={modalFieldErrors.done} />
             </div>
             <div>
               <label htmlFor="sprint-edit-total" className="tracker-filter-label">
@@ -650,10 +695,15 @@ export const SprintPanel: React.FC<SprintPanelProps> = ({ sprintTopics }) => {
                 id="sprint-edit-total"
                 type="number"
                 min={0}
-                className="tracker-control tabular-nums"
+                className="tracker-control tracker-control--mono tabular-nums"
                 value={draftTotal}
-                onChange={(e) => setDraftTotal(e.target.value)}
+                onChange={(e) => {
+                  setDraftTotal(e.target.value);
+                  setModalFieldErrors((prev) => ({ ...prev, total: undefined }));
+                }}
+                {...getFieldValidationProps(modalFieldErrors.total, 'sprint-edit-total-error')}
               />
+              <FieldError id="sprint-edit-total-error" error={modalFieldErrors.total} />
             </div>
           </div>
 
@@ -666,10 +716,15 @@ export const SprintPanel: React.FC<SprintPanelProps> = ({ sprintTopics }) => {
                 id="sprint-edit-cor"
                 type="number"
                 min={0}
-                className="tracker-control tabular-nums"
+                className="tracker-control tracker-control--mono tabular-nums"
                 value={draftCor}
-                onChange={(e) => setDraftCor(e.target.value)}
+                onChange={(e) => {
+                  setDraftCor(e.target.value);
+                  setModalFieldErrors((prev) => ({ ...prev, cor: undefined, att: undefined }));
+                }}
+                {...getFieldValidationProps(modalFieldErrors.cor, 'sprint-edit-cor-error')}
               />
+              <FieldError id="sprint-edit-cor-error" error={modalFieldErrors.cor} />
             </div>
             <div>
               <label htmlFor="sprint-edit-att" className="tracker-filter-label">
@@ -679,10 +734,15 @@ export const SprintPanel: React.FC<SprintPanelProps> = ({ sprintTopics }) => {
                 id="sprint-edit-att"
                 type="number"
                 min={0}
-                className="tracker-control tabular-nums"
+                className="tracker-control tracker-control--mono tabular-nums"
                 value={draftAtt}
-                onChange={(e) => setDraftAtt(e.target.value)}
+                onChange={(e) => {
+                  setDraftAtt(e.target.value);
+                  setModalFieldErrors((prev) => ({ ...prev, cor: undefined, att: undefined }));
+                }}
+                {...getFieldValidationProps(modalFieldErrors.att, 'sprint-edit-att-error')}
               />
+              <FieldError id="sprint-edit-att-error" error={modalFieldErrors.att} />
             </div>
           </div>
 
@@ -724,9 +784,7 @@ export const SprintPanel: React.FC<SprintPanelProps> = ({ sprintTopics }) => {
           </div>
 
           <div>
-            <span className="tracker-filter-label" style={{ display: 'block', marginBottom: 'var(--space-1)' }}>
-              Revision Passes
-            </span>
+            <span className="tracker-filter-label">Revision Passes</span>
             <div className="tracker-r-group">
               <button
                 type="button"

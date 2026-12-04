@@ -1,13 +1,13 @@
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
-import path from 'path';
 
 // https://vitejs.dev/config/
 export default defineConfig({
   plugins: [react()],
   resolve: {
     alias: {
-      '@': path.resolve(__dirname, './src'),
+      '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
   server: {
@@ -18,9 +18,42 @@ export default defineConfig({
     chunkSizeWarningLimit: 600,
     rollupOptions: {
       output: {
-        manualChunks: {
-          vendor: ['react', 'react-dom', 'react-router-dom', 'zod'],
-          katex: ['katex', 'dompurify'],
+        manualChunks(id) {
+          const normalized = id.replace(/\\/g, '/');
+          if (
+            normalized.includes('/node_modules/react/') ||
+            normalized.includes('/node_modules/react-dom/') ||
+            normalized.includes('/node_modules/react-router-dom/') ||
+            normalized.includes('/node_modules/zod/') ||
+            normalized.includes('/node_modules/zustand/')
+          ) {
+            return 'vendor';
+          }
+          if (
+            normalized.includes('/node_modules/katex/') ||
+            normalized.includes('/node_modules/dompurify/')
+          ) {
+            return 'katex';
+          }
+          if (normalized.includes('/node_modules/motion/')) {
+            return 'motion';
+          }
+          if (
+            normalized.includes('/node_modules/firebase/') ||
+            normalized.includes('/node_modules/@firebase/')
+          ) {
+            return 'cloud';
+          }
+          if (
+            normalized.includes('/content/revision-sheets/') ||
+            normalized.includes('/src/features/sheets/')
+          ) {
+            return 'revision-sheets';
+          }
+          if (normalized.includes('/content/missions/')) {
+            return 'missions-content';
+          }
+          return undefined;
         },
       },
     },

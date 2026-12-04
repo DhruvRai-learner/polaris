@@ -1,0 +1,1367 @@
+{
+  "id": "linear-algebra",
+  "title": "Linear Algebra",
+  "subjectId": "engineering-mathematics",
+  "relatedTopicIds": [
+    "eng-math-linear-algebra"
+  ],
+  "heroHeadline": "Recognise the pattern and the determinant, rank and eigenvalues come free.",
+  "lede": "Almost every GATE matrix question reduces to three numbers, the determinant, the trace and the rank, and the eigenvalues tie the first two together.",
+  "mentalModel": "A matrix is a linear map, and its eigenvalues are the scale factors along the directions it leaves unturned. Their sum is the trace, their product is the determinant, and any polynomial in the matrix acts on them one at a time. Rank and nullity count how many directions survive and how many collapse to zero.",
+  "specStrip": [
+    {
+      "label": "Key formula",
+      "content": "$\\sum\\lambda = \\mathrm{Tr}(A),\\ \\prod\\lambda = \\det(A)$"
+    },
+    {
+      "label": "Units and dimensions",
+      "content": "Properties of an n × n matrix are dimensionless counts. In ẋ = Ax, each λ has units 1/s so that λt is dimensionless in $e^{\\lambda t}$."
+    },
+    {
+      "label": "Typical GATE weight",
+      "content": "About 3–4 marks in Engineering Maths. Expect at least one 2-mark NAT on eigenvalues, plus 1-mark rank, determinant or system questions."
+    },
+    {
+      "label": "#1 common mistake",
+      "content": "$\\det(kA) = k^n \\cdot \\det(A)$, with n the order. Pulling out a 2 from a 3 × 3 multiplies the determinant by 8, not 2."
+    }
+  ],
+  "sections": [
+    {
+      "id": "determinants",
+      "tocLabel": "Determinants",
+      "heading": "Determinant identities follow from rows scaling, products multiplying and A·adj(A) = det(A)·I",
+      "blocks": [
+        {
+          "kind": "prose",
+          "content": "Pulling a factor k out of every row of an n × n matrix takes k out n times. With the product rule, this gives the identities that settle most NAT questions."
+        },
+        {
+          "kind": "equations",
+          "variant": "key",
+          "lines": [
+            "\\det(kA)=k^n\\det(A)"
+          ]
+        },
+        {
+          "kind": "equations",
+          "variant": "standard",
+          "lines": [
+            "\\det(AB)=\\det(A)\\det(B),\\qquad \\det(A^m)=(\\det A)^m",
+            "\\det(A^{-1})=\\dfrac{1}{\\det A},\\qquad \\det(A^T)=\\det(A)"
+          ]
+        },
+        {
+          "kind": "prose",
+          "content": "Take determinants of A·adj(A) = det(A)·Iₙ and the adjoint rules drop out."
+        },
+        {
+          "kind": "equations",
+          "variant": "standard",
+          "lines": [
+            "A\\,\\mathrm{adj}(A)=\\mathrm{adj}(A)\\,A=\\det(A)\\,I_n",
+            "\\det(\\mathrm{adj}\\,A)=(\\det A)^{n-1}",
+            "\\det(\\mathrm{adj}(\\mathrm{adj}\\,A))=(\\det A)^{(n-1)^2}"
+          ]
+        },
+        {
+          "kind": "prose",
+          "content": "Transpose, inverse and adjoint all reverse a product. Triangular and diagonal matrices have the product of the diagonal as determinant, and block-triangular matrices factor the same way."
+        },
+        {
+          "kind": "equations",
+          "variant": "standard",
+          "lines": [
+            "(AB)^T=B^TA^T,\\quad (AB)^{-1}=B^{-1}A^{-1}",
+            "\\mathrm{adj}(AB)=\\mathrm{adj}(B)\\,\\mathrm{adj}(A)",
+            "\\det\\begin{bmatrix}P&Q\\\\0&R\\end{bmatrix}=\\det(P)\\det(R)"
+          ]
+        },
+        {
+          "kind": "prose",
+          "content": "Skew-symmetry gives the parity rule in one line: det(A) = det(Aᵀ) = det(−A) = (−1)ⁿ·det(A), so odd order forces det(A) = 0. Any square matrix splits uniquely into a symmetric and a skew-symmetric part."
+        },
+        {
+          "kind": "equations",
+          "variant": "standard",
+          "lines": [
+            "A=\\tfrac12(A+A^T)+\\tfrac12(A-A^T)"
+          ]
+        },
+        {
+          "kind": "prose",
+          "content": "A matrix with b on the diagonal and a everywhere else equals (b − a)·I + a·J, where J is all ones. J has rank 1, so its eigenvalues are n and n − 1 zeros. The matrix therefore has eigenvalue (b − a) + na once and (b − a) a total of n − 1 times, and the product is the determinant."
+        },
+        {
+          "kind": "equations",
+          "variant": "key",
+          "lines": [
+            "\\det(A)=(b-a)^{n-1}\\,\\bigl[\\,b+(n-1)a\\,\\bigr]"
+          ]
+        },
+        {
+          "kind": "worked-prose",
+          "content": "For b = 3, a = 1, n = 4: 2³ · 6 = 48."
+        }
+      ]
+    },
+    {
+      "id": "rank",
+      "tocLabel": "Rank and systems",
+      "heading": "Rank counts independent rows; a system is consistent when appending B does not raise it",
+      "blocks": [
+        {
+          "kind": "prose",
+          "content": "The rank ρ(A) is the number of non-zero rows in row-echelon form, equivalently the order of the largest non-zero minor. Elementary operations and multiplication by invertible matrices do not change it."
+        },
+        {
+          "kind": "equations",
+          "variant": "standard",
+          "lines": [
+            "0\\le\\rho(A)\\le\\min(m,n),\\qquad \\rho(A)=0\\iff A=O",
+            "\\rho(A)=\\rho(A^T)=\\rho(A^TA)=\\rho(AA^T)\\quad(\\text{real }A)",
+            "\\text{complex }A:\\quad\\rho(A^{\\theta}A)=\\rho(AA^{\\theta})=\\rho(A)",
+            "\\rho(PAQ)=\\rho(A)\\text{ for invertible }P,Q",
+            "\\rho(A+B)\\le\\rho(A)+\\rho(B)"
+          ]
+        },
+        {
+          "kind": "equations",
+          "variant": "key",
+          "lines": [
+            "\\rho(A)+\\rho(B)-n\\le\\rho(AB)\\le\\min\\bigl(\\rho(A),\\rho(B)\\bigr)",
+            "A\\text{ is }m\\times n,\\;B\\text{ is }n\\times p\\text{ (Sylvester)}"
+          ]
+        },
+        {
+          "kind": "prose",
+          "content": "A square matrix has ρ = n exactly when det ≠ 0. If every row is a multiple of one non-zero row, then A = u·vᵀ and ρ(A) = 1, with no reduction needed."
+        },
+        {
+          "kind": "prose",
+          "content": "For AX = B with n unknowns, reduce [A : B]. The cases are tabulated below, and the order of attack is fixed."
+        },
+        {
+          "kind": "shortcut",
+          "content": "**Shortcut.** For a square system, test det(A) first: a non-zero value means a unique solution and you stop. Only when det(A) = 0 do you reduce to separate no solution (a row reading 0 = non-zero) from infinitely many (0 = 0). A homogeneous system is always consistent, has n − ρ(A) independent solutions, and has non-trivial ones whenever equations are fewer than unknowns."
+        },
+        {
+          "kind": "equations",
+          "variant": "worked",
+          "lines": [
+            "x+y+z=6,\\quad x+2y+3z=10,\\quad x+2y+\\lambda z=\\mu",
+            "R_3-R_2\\;\\to\\;[\\,0\\;\\;0\\;\\;\\lambda-3\\;\\mid\\;\\mu-10\\,]",
+            "\\text{infinitely many solutions}\\iff\\lambda=3\\text{ and }\\mu=10",
+            "\\text{so }\\lambda+\\mu=13"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "eigenvalues",
+      "tocLabel": "Eigenvalues",
+      "heading": "Eigenvalues turn matrix questions into scalar ones",
+      "blocks": [
+        {
+          "kind": "prose",
+          "content": "X is an eigenvector with eigenvalue λ when AX = λX and X ≠ 0, which means (A − λI)X = 0 has a non-trivial solution, so det(A − λI) = 0. Two checks run before any solving."
+        },
+        {
+          "kind": "equations",
+          "variant": "key",
+          "lines": [
+            "\\sum\\lambda_i=\\mathrm{Tr}(A)=\\sum a_{ii},\\qquad \\prod\\lambda_i=\\det(A)"
+          ]
+        },
+        {
+          "kind": "equations",
+          "variant": "standard",
+          "lines": [
+            "2\\times2:\\quad \\lambda^2-\\mathrm{Tr}(A)\\,\\lambda+\\det(A)=0",
+            "3\\times3:\\quad \\lambda^3-\\mathrm{Tr}(A)\\,\\lambda^2+S_2\\,\\lambda-\\det(A)=0",
+            "S_2=M_{11}+M_{22}+M_{33}\\text{ (sum of principal minors)}"
+          ]
+        },
+        {
+          "kind": "prose",
+          "content": "If AX = λX then A²X = λ·AX = λ²X, so every polynomial f gives f(A)X = f(λ)X with the same eigenvector. The transformation table below is this one line applied to each case."
+        },
+        {
+          "kind": "prose",
+          "content": "Four patterns remove the characteristic polynomial altogether."
+        },
+        {
+          "kind": "prose",
+          "content": "**Equal diagonal.** Write A = aI + N with N = [0 b; c 0]. Then N² = bc·I, so N has eigenvalues ±√(bc) and the shift adds a. The first row of (N − μI)X = 0 gives x₂/x₁ = μ/b."
+        },
+        {
+          "kind": "equations",
+          "variant": "key",
+          "lines": [
+            "A=\\begin{bmatrix}a&b\\\\c&a\\end{bmatrix},\\quad \\lambda=a\\pm\\sqrt{bc}",
+            "X=\\bigl[\\,1,\\;\\pm\\sqrt{c/b}\\,\\bigr]^T,\\quad b,c>0"
+          ]
+        },
+        {
+          "kind": "prose",
+          "content": "**Repeated eigenvalue.** The discriminant of the 2 × 2 characteristic equation vanishes. For [x −3; 3 4] with x > 0 this reads (x − 4)² = 36, so x = 10 and λ = 7, 7."
+        },
+        {
+          "kind": "equations",
+          "variant": "key",
+          "lines": [
+            "(\\mathrm{Tr}\\,A)^2-4\\det(A)=0\\iff(a-d)^2=-4bc"
+          ]
+        },
+        {
+          "kind": "prose",
+          "content": "**Rank one.** A = u·vᵀ has at most one non-zero eigenvalue, vᵀu = Tr(A), and the other n − 1 are zeros (all n are zero if vᵀu = 0, as in the nilpotent [0 1; 0 0]). For x·xᵀ that eigenvalue is ‖x‖². For [1 2 3; 2 4 6; 3 6 9] the trace is 14, so M² + 3M + 2I has eigenvalues 240, 2, 2. A dyadic sum with orthonormal vectors keeps its weights as eigenvalues."
+        },
+        {
+          "kind": "equations",
+          "variant": "standard",
+          "lines": [
+            "A=\\alpha\\,v_1v_1^T+\\beta\\,v_2v_2^T\\text{ in }\\mathbb{R}^3\\;\\Rightarrow\\;\\text{eigenvalues }\\{\\alpha,\\beta,0\\}"
+          ]
+        },
+        {
+          "kind": "prose",
+          "content": "**Constant row sum c.** A·[1, …, 1]ᵀ = c·[1, …, 1]ᵀ, so c is an eigenvalue. A constant column sum gives the same eigenvalue because Aᵀ has the same spectrum, but [1, …, 1]ᵀ is then an eigenvector of Aᵀ, not necessarily of A."
+        },
+        {
+          "kind": "prose",
+          "content": "**Similarity.** If B = P⁻¹AP, then B and A share eigenvalues, trace, determinant and rank. From Bv = λv, premultiplying by P gives A(Pv) = λ(Pv)."
+        },
+        {
+          "kind": "equations",
+          "variant": "key",
+          "lines": [
+            "B=P^{-1}AP\\;\\Rightarrow\\;\\lambda_A=\\lambda_B,\\quad v_A=P\\,v_B"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cayley-hamilton",
+      "tocLabel": "Cayley-Hamilton",
+      "heading": "Diagonalisability, Cayley-Hamilton and powers all hang on the characteristic polynomial",
+      "blocks": [
+        {
+          "kind": "prose",
+          "content": "Algebraic multiplicity (AM) is the number of times λ repeats as a root. Geometric multiplicity (GM) counts its independent eigenvectors. A matrix is diagonalisable exactly when it has n independent eigenvectors, which is GM = AM for every eigenvalue. Distinct eigenvalues or a real symmetric matrix guarantee it."
+        },
+        {
+          "kind": "equations",
+          "variant": "key",
+          "lines": [
+            "\\mathrm{GM}(\\lambda)=n-\\mathrm{Rank}(A-\\lambda I),\\qquad 1\\le\\mathrm{GM}(\\lambda)\\le\\mathrm{AM}(\\lambda)"
+          ]
+        },
+        {
+          "kind": "prose",
+          "content": "Cayley-Hamilton says every square matrix satisfies its own characteristic equation, singular or not, diagonalisable or not. Constants must carry an I and the right side is the null matrix O."
+        },
+        {
+          "kind": "equations",
+          "variant": "standard",
+          "lines": [
+            "p(\\lambda)=\\lambda^n+c_{n-1}\\lambda^{n-1}+\\dots+c_0",
+            "p(A)=A^n+c_{n-1}A^{n-1}+\\dots+c_0I=O"
+          ]
+        },
+        {
+          "kind": "prose",
+          "content": "**Inverse.** Isolate c₀·I and multiply by A⁻¹, which is allowed only when c₀ ≠ 0. For P³ − 4P² + 5P − 2I = O, the constant 2 gives P⁻¹ = ½(P² − 4P + 5I)."
+        },
+        {
+          "kind": "equations",
+          "variant": "standard",
+          "lines": [
+            "A^{-1}=-\\dfrac1{c_0}\\left(A^{n-1}+c_{n-1}A^{n-2}+\\dots+c_1I\\right)"
+          ]
+        },
+        {
+          "kind": "prose",
+          "content": "**Polynomials and powers.** Divide λᵏ by p(λ) to get a remainder R(λ) of degree below n; then Aᵏ = R(A). A repeated root of multiplicity m needs the equation differentiated m − 1 times before substituting. For A² − 3A + 2I = O, A⁴ − 3A³ + 2A² + A + I = A²(A² − 3A + 2I) + A + I = A + I. For a 2 × 2 with λ = 2 repeated, a = 10·2⁹ = 5120 and b = 2¹⁰ − 2a = −9216."
+        },
+        {
+          "kind": "equations",
+          "variant": "standard",
+          "lines": [
+            "\\lambda^k=Q(\\lambda)\\,p(\\lambda)+R(\\lambda)\\;\\Rightarrow\\;A^k=R(A)",
+            "\\text{repeated }\\lambda=2:\\quad A^{10}=5120\\,A-9216\\,I"
+          ]
+        },
+        {
+          "kind": "prose",
+          "content": "**Recurrences.** The relation x[n] = a·x[n−1] + b·x[n−2] is a matrix power. For a = b = 1 the companion matrix gives Fibonacci numbers, with determinant (−1)ⁿ giving Cassini's identity, and x[12] = F₁₃ = 233."
+        },
+        {
+          "kind": "equations",
+          "variant": "standard",
+          "lines": [
+            "\\begin{bmatrix}x[n]\\\\x[n-1]\\end{bmatrix}=\\begin{bmatrix}a&b\\\\1&0\\end{bmatrix}^{n}\\begin{bmatrix}x[0]\\\\x[-1]\\end{bmatrix}",
+            "\\begin{bmatrix}1&1\\\\1&0\\end{bmatrix}^{n}=\\begin{bmatrix}F_{n+1}&F_n\\\\F_n&F_{n-1}\\end{bmatrix},",
+            "\\lambda=\\dfrac{1\\pm\\sqrt5}{2}"
+          ]
+        },
+        {
+          "kind": "prose",
+          "content": "**State equation.** Trying x = $e^{\\lambda t}$·v in ẋ = Ax gives λv = Av. With distinct eigenvalues the modes superpose, and the real parts of λ decide stability."
+        },
+        {
+          "kind": "equations",
+          "variant": "key",
+          "lines": [
+            "x(t)=\\sum\\alpha_i\\,e^{\\lambda_i t}\\,v_i",
+            "\\text{asymptotically stable}\\iff\\mathrm{Re}(\\lambda_i)<0\\text{ for every }i"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spaces",
+      "tocLabel": "Vector spaces",
+      "heading": "Dimension counts free variables, and rank-nullity splits the columns",
+      "blocks": [
+        {
+          "kind": "prose",
+          "content": "A non-empty W ⊆ ℝⁿ is a subspace exactly when 0 ∈ W and a·u + b·v ∈ W for all u, v in W. Test the zero vector first, since x + y = 1 fails at once. To test k vectors in ℝⁿ, stack them as columns of M: they are independent when Rank(M) = k, and for n vectors in ℝⁿ that means det(M) ≠ 0."
+        },
+        {
+          "kind": "prose",
+          "content": "In ℝⁿ, any set with the zero vector is dependent, more than n vectors are always dependent, fewer than n vectors never span, and n independent vectors form a basis. Non-zero mutually orthogonal vectors are independent."
+        },
+        {
+          "kind": "equations",
+          "variant": "key",
+          "lines": [
+            "\\mathrm{Rank}(A)+\\mathrm{Nullity}(A)=n\\qquad n\\text{ = number of columns}"
+          ]
+        },
+        {
+          "kind": "equations",
+          "variant": "standard",
+          "lines": [
+            "\\mathrm{Col}(A)\\subseteq\\mathbb{R}^m,\\;\\dim=\\rho(A)",
+            "\\text{basis: pivot columns of the original }A",
+            "\\mathrm{Row}(A)\\subseteq\\mathbb{R}^n,\\;\\dim=\\rho(A)",
+            "\\text{basis: non-zero rows of the echelon form}",
+            "\\mathrm{Null}(A)\\subseteq\\mathbb{R}^n,\\;\\dim=n-\\rho(A)",
+            "\\text{basis: independent solutions of }AX=0",
+            "\\mathrm{Null}(A^T)\\subseteq\\mathbb{R}^m,\\;\\dim=m-\\rho(A)",
+            "\\text{basis: independent solutions of }A^TY=0"
+          ]
+        },
+        {
+          "kind": "equations",
+          "variant": "standard",
+          "lines": [
+            "\\dim\\mathbb{R}^n=n,\\quad\\dim\\mathbb{R}^{m\\times n}=mn,\\quad\\dim P_n=n+1",
+            "\\dim\\mathrm{Sym}_n=\\dfrac{n(n+1)}2,\\quad\\dim\\mathrm{Skew}_n=\\dfrac{n(n-1)}2",
+            "r\\text{ independent homogeneous equations}",
+            "\\text{in }\\mathbb{R}^n\\;\\Rightarrow\\;\\dim=n-r"
+          ]
+        },
+        {
+          "kind": "prose",
+          "content": "The projection of b onto a is the point on the line through a nearest to b. Minimising ‖x·a − b‖² gives an error perpendicular to a, which fixes the scalar."
+        },
+        {
+          "kind": "equations",
+          "variant": "key",
+          "lines": [
+            "\\alpha=\\dfrac{a^Tb}{a^Ta},\\quad\\mathrm{proj}_a\\,b=\\alpha\\,a,\\quad(b-\\alpha a)\\cdot a=0"
+          ]
+        },
+        {
+          "kind": "equations",
+          "variant": "standard",
+          "lines": [
+            "d_{\\min}=\\sqrt{\\|b\\|^2-\\dfrac{(a\\cdot b)^2}{\\|a\\|^2}}",
+            "a=\\begin{bmatrix}1\\\\1\\end{bmatrix},\\;b=\\begin{bmatrix}0\\\\3\\sqrt2\\end{bmatrix}:\\quad d_{\\min}=\\sqrt{18-\\tfrac{18}{2}}=3"
+          ]
+        }
+      ]
+    }
+  ],
+  "diagramsHeading": "Visual intuition",
+  "diagramsTocLabel": "Diagrams",
+  "diagrams": [
+    {
+      "id": "g1",
+      "headline": "A scales each eigenvector without turning it: by 5 along [1, 0.5] and by −3, a flip, along [1, −0.5].",
+      "title": "Eigenvectors of a 2 by 2 matrix in the plane",
+      "desc": "For A = [1 8; 2 1], the eigenvector [1, 0.5] maps to [5, 2.5], five times longer in the same direction. The eigenvector [1, −0.5] maps to [−3, 1.5], three times longer in the opposite direction.",
+      "caption": "Here λ = a ± √(bc) = 1 ± 4 and X = [1, ±√(c/b)]. The trace 2 equals 5 + (−3), and the determinant −15 equals 5 × (−3).",
+      "viewBox": "0 0 700 360",
+      "markers": [
+        {
+          "id": "mc",
+          "className": "m-cob",
+          "d": "M0 0 L10 5 L0 10 z",
+          "viewBox": "0 0 10 10",
+          "refX": 8,
+          "refY": 5,
+          "markerWidth": 7,
+          "markerHeight": 7,
+          "orient": "auto"
+        },
+        {
+          "id": "mi",
+          "className": "m-ink",
+          "d": "M0 0 L10 5 L0 10 z",
+          "viewBox": "0 0 10 10",
+          "refX": 8,
+          "refY": 5,
+          "markerWidth": 7,
+          "markerHeight": 7,
+          "orient": "auto"
+        }
+      ],
+      "elements": [
+        {
+          "tag": "line",
+          "x1": 60,
+          "y1": 250,
+          "x2": 660,
+          "y2": 250,
+          "className": "s-ax"
+        },
+        {
+          "tag": "line",
+          "x1": 310,
+          "y1": 30,
+          "x2": 310,
+          "y2": 330,
+          "className": "s-ax"
+        },
+        {
+          "tag": "line",
+          "x1": 110,
+          "y1": 250,
+          "x2": 110,
+          "y2": 256,
+          "className": "s-ax"
+        },
+        {
+          "tag": "line",
+          "x1": 210,
+          "y1": 250,
+          "x2": 210,
+          "y2": 256,
+          "className": "s-ax"
+        },
+        {
+          "tag": "line",
+          "x1": 410,
+          "y1": 250,
+          "x2": 410,
+          "y2": 256,
+          "className": "s-ax"
+        },
+        {
+          "tag": "line",
+          "x1": 510,
+          "y1": 250,
+          "x2": 510,
+          "y2": 256,
+          "className": "s-ax"
+        },
+        {
+          "tag": "line",
+          "x1": 610,
+          "y1": 250,
+          "x2": 610,
+          "y2": 256,
+          "className": "s-ax"
+        },
+        {
+          "tag": "text",
+          "x": 110,
+          "y": 272,
+          "runs": [
+            {
+              "text": "−4"
+            }
+          ],
+          "textAnchor": "middle",
+          "className": "s-tm"
+        },
+        {
+          "tag": "text",
+          "x": 210,
+          "y": 272,
+          "runs": [
+            {
+              "text": "−2"
+            }
+          ],
+          "textAnchor": "middle",
+          "className": "s-tm"
+        },
+        {
+          "tag": "text",
+          "x": 410,
+          "y": 272,
+          "runs": [
+            {
+              "text": "2"
+            }
+          ],
+          "textAnchor": "middle",
+          "className": "s-tm"
+        },
+        {
+          "tag": "text",
+          "x": 510,
+          "y": 272,
+          "runs": [
+            {
+              "text": "4"
+            }
+          ],
+          "textAnchor": "middle",
+          "className": "s-tm"
+        },
+        {
+          "tag": "text",
+          "x": 610,
+          "y": 272,
+          "runs": [
+            {
+              "text": "6"
+            }
+          ],
+          "textAnchor": "middle",
+          "className": "s-tm"
+        },
+        {
+          "tag": "line",
+          "x1": 304,
+          "y1": 300,
+          "x2": 310,
+          "y2": 300,
+          "className": "s-ax"
+        },
+        {
+          "tag": "line",
+          "x1": 304,
+          "y1": 200,
+          "x2": 310,
+          "y2": 200,
+          "className": "s-ax"
+        },
+        {
+          "tag": "line",
+          "x1": 304,
+          "y1": 150,
+          "x2": 310,
+          "y2": 150,
+          "className": "s-ax"
+        },
+        {
+          "tag": "line",
+          "x1": 304,
+          "y1": 100,
+          "x2": 310,
+          "y2": 100,
+          "className": "s-ax"
+        },
+        {
+          "tag": "text",
+          "x": 298,
+          "y": 304,
+          "runs": [
+            {
+              "text": "−1"
+            }
+          ],
+          "textAnchor": "end",
+          "className": "s-tm"
+        },
+        {
+          "tag": "text",
+          "x": 298,
+          "y": 204,
+          "runs": [
+            {
+              "text": "1"
+            }
+          ],
+          "textAnchor": "end",
+          "className": "s-tm"
+        },
+        {
+          "tag": "text",
+          "x": 298,
+          "y": 154,
+          "runs": [
+            {
+              "text": "2"
+            }
+          ],
+          "textAnchor": "end",
+          "className": "s-tm"
+        },
+        {
+          "tag": "text",
+          "x": 298,
+          "y": 104,
+          "runs": [
+            {
+              "text": "3"
+            }
+          ],
+          "textAnchor": "end",
+          "className": "s-tm"
+        },
+        {
+          "tag": "text",
+          "x": 656,
+          "y": 244,
+          "runs": [
+            {
+              "text": "x₁"
+            }
+          ],
+          "textAnchor": "end",
+          "className": "s-tm"
+        },
+        {
+          "tag": "text",
+          "x": 318,
+          "y": 40,
+          "runs": [
+            {
+              "text": "x₂"
+            }
+          ],
+          "className": "s-tm"
+        },
+        {
+          "tag": "line",
+          "x1": 150,
+          "y1": 330,
+          "x2": 660,
+          "y2": 75,
+          "className": "s-guide"
+        },
+        {
+          "tag": "line",
+          "x1": 60,
+          "y1": 125,
+          "x2": 470,
+          "y2": 330,
+          "className": "s-guide"
+        },
+        {
+          "tag": "line",
+          "x1": 310,
+          "y1": 250,
+          "x2": 560,
+          "y2": 125,
+          "className": "s-cob-thin",
+          "markerEnd": "mc"
+        },
+        {
+          "tag": "line",
+          "x1": 310,
+          "y1": 250,
+          "x2": 360,
+          "y2": 225,
+          "className": "s-cob"
+        },
+        {
+          "tag": "line",
+          "x1": 310,
+          "y1": 250,
+          "x2": 160,
+          "y2": 175,
+          "className": "s-slate-thin",
+          "markerEnd": "mi"
+        },
+        {
+          "tag": "line",
+          "x1": 310,
+          "y1": 250,
+          "x2": 360,
+          "y2": 275,
+          "className": "s-slate"
+        },
+        {
+          "tag": "text",
+          "x": 366,
+          "y": 242,
+          "runs": [
+            {
+              "text": "X₁"
+            }
+          ],
+          "className": "s-tc"
+        },
+        {
+          "tag": "text",
+          "x": 566,
+          "y": 122,
+          "runs": [
+            {
+              "text": "A·X₁ = 5·X₁"
+            }
+          ],
+          "className": "s-tc"
+        },
+        {
+          "tag": "text",
+          "x": 366,
+          "y": 292,
+          "runs": [
+            {
+              "text": "X₂"
+            }
+          ],
+          "className": "s-ti"
+        },
+        {
+          "tag": "text",
+          "x": 64,
+          "y": 214,
+          "runs": [
+            {
+              "text": "A·X₂ = −3·X₂"
+            }
+          ],
+          "className": "s-ti"
+        },
+        {
+          "tag": "text",
+          "x": 70,
+          "y": 50,
+          "runs": [
+            {
+              "text": "A = [1 8; 2 1]"
+            }
+          ],
+          "className": "s-t"
+        },
+        {
+          "tag": "text",
+          "x": 70,
+          "y": 68,
+          "runs": [
+            {
+              "text": "a = 1, b = 8, c = 2"
+            }
+          ],
+          "className": "s-t"
+        },
+        {
+          "tag": "text",
+          "x": 70,
+          "y": 86,
+          "runs": [
+            {
+              "text": "λ = 5 along [1, 0.5]"
+            }
+          ],
+          "className": "s-tc"
+        },
+        {
+          "tag": "text",
+          "x": 70,
+          "y": 104,
+          "runs": [
+            {
+              "text": "λ = −3 along [1, −0.5]"
+            }
+          ],
+          "className": "s-ti"
+        }
+      ]
+    },
+    {
+      "id": "g2",
+      "headline": "The class of a matrix pins its eigenvalues to a line, a circle or a few points.",
+      "title": "Eigenvalue locations by matrix class in the complex plane",
+      "desc": "Symmetric and Hermitian matrices have eigenvalues on the real axis. Skew-symmetric and skew-Hermitian matrices have eigenvalues on the imaginary axis. Orthogonal and unitary matrices have eigenvalues on the unit circle. Idempotent matrices have eigenvalues 0 and 1, involutory matrices have 1 and −1, and nilpotent matrices have only 0.",
+      "caption": "Use the picture as a filter on answer options. A real skew-symmetric matrix cannot have eigenvalue 2, and an orthogonal matrix cannot have eigenvalue 0.",
+      "viewBox": "0 0 700 360",
+      "markers": [],
+      "elements": [
+        {
+          "tag": "line",
+          "x1": 70,
+          "y1": 190,
+          "x2": 630,
+          "y2": 190,
+          "className": "s-ax"
+        },
+        {
+          "tag": "line",
+          "x1": 350,
+          "y1": 40,
+          "x2": 350,
+          "y2": 316,
+          "className": "s-ax"
+        },
+        {
+          "tag": "text",
+          "x": 640,
+          "y": 194,
+          "runs": [
+            {
+              "text": "Re"
+            }
+          ],
+          "className": "s-tm"
+        },
+        {
+          "tag": "text",
+          "x": 358,
+          "y": 34,
+          "runs": [
+            {
+              "text": "Im"
+            }
+          ],
+          "className": "s-tm"
+        },
+        {
+          "tag": "circle",
+          "cx": 350,
+          "cy": 190,
+          "r": 100,
+          "className": "s-circle"
+        },
+        {
+          "tag": "circle",
+          "cx": 250,
+          "cy": 190,
+          "r": 5,
+          "className": "s-dot"
+        },
+        {
+          "tag": "circle",
+          "cx": 350,
+          "cy": 190,
+          "r": 5,
+          "className": "s-dot"
+        },
+        {
+          "tag": "circle",
+          "cx": 450,
+          "cy": 190,
+          "r": 5,
+          "className": "s-dot"
+        },
+        {
+          "tag": "text",
+          "x": 238,
+          "y": 208,
+          "runs": [
+            {
+              "text": "−1"
+            }
+          ],
+          "textAnchor": "end",
+          "className": "s-tm"
+        },
+        {
+          "tag": "text",
+          "x": 342,
+          "y": 212,
+          "runs": [
+            {
+              "text": "0"
+            }
+          ],
+          "textAnchor": "end",
+          "className": "s-tm"
+        },
+        {
+          "tag": "text",
+          "x": 462,
+          "y": 208,
+          "runs": [
+            {
+              "text": "1"
+            }
+          ],
+          "className": "s-tm"
+        },
+        {
+          "tag": "text",
+          "x": 630,
+          "y": 160,
+          "runs": [
+            {
+              "text": "real axis"
+            }
+          ],
+          "textAnchor": "end",
+          "className": "s-ti"
+        },
+        {
+          "tag": "text",
+          "x": 630,
+          "y": 176,
+          "runs": [
+            {
+              "text": "symmetric, Hermitian"
+            }
+          ],
+          "textAnchor": "end",
+          "className": "s-t"
+        },
+        {
+          "tag": "text",
+          "x": 338,
+          "y": 50,
+          "runs": [
+            {
+              "text": "imaginary axis"
+            }
+          ],
+          "textAnchor": "end",
+          "className": "s-ti"
+        },
+        {
+          "tag": "text",
+          "x": 338,
+          "y": 67,
+          "runs": [
+            {
+              "text": "skew-symmetric,"
+            }
+          ],
+          "textAnchor": "end",
+          "className": "s-t"
+        },
+        {
+          "tag": "text",
+          "x": 338,
+          "y": 84,
+          "runs": [
+            {
+              "text": "skew-Hermitian"
+            }
+          ],
+          "textAnchor": "end",
+          "className": "s-t"
+        },
+        {
+          "tag": "text",
+          "x": 252,
+          "y": 290,
+          "runs": [
+            {
+              "text": "unit circle |λ| = 1"
+            }
+          ],
+          "textAnchor": "end",
+          "className": "s-tc"
+        },
+        {
+          "tag": "text",
+          "x": 252,
+          "y": 306,
+          "runs": [
+            {
+              "text": "orthogonal, unitary"
+            }
+          ],
+          "textAnchor": "end",
+          "className": "s-tc"
+        },
+        {
+          "tag": "text",
+          "x": 70,
+          "y": 332,
+          "runs": [
+            {
+              "text": "dots 0, 1: idempotent     dots −1, 1: involutory     dot 0: nilpotent"
+            }
+          ],
+          "className": "s-t"
+        }
+      ]
+    }
+  ],
+  "tablesHeading": "Comparison matrices",
+  "tablesTocLabel": "Matrices",
+  "tablesLayout": "split",
+  "tablesWideMinWidth": false,
+  "tables": [
+    {
+      "heading": "Special matrices",
+      "headers": [
+        "Type",
+        "Condition",
+        "Instant properties"
+      ],
+      "rows": [
+        {
+          "rowHeader": "Symmetric",
+          "cells": [
+            {
+              "content": "Aᵀ = A",
+              "nowrap": true
+            },
+            {
+              "content": "real λ; orthogonal eigenvectors for distinct λ; A + Aᵀ and AᵀA are symmetric"
+            }
+          ]
+        },
+        {
+          "rowHeader": "Skew-symmetric",
+          "cells": [
+            {
+              "content": "Aᵀ = −A",
+              "nowrap": true
+            },
+            {
+              "content": "zero diagonal; λ = 0 or imaginary; A² symmetric; odd n gives det 0, even n gives det ≥ 0"
+            }
+          ]
+        },
+        {
+          "rowHeader": "Orthogonal",
+          "cells": [
+            {
+              "content": "AᵀA = I",
+              "nowrap": true
+            },
+            {
+              "content": "det = ±1; |λ| = 1; orthonormal rows and columns"
+            }
+          ]
+        },
+        {
+          "rowHeader": "Hermitian",
+          "cells": [
+            {
+              "content": "$A^{\\theta}$ = A",
+              "nowrap": true
+            },
+            {
+              "content": "real diagonal; real det and real λ"
+            }
+          ]
+        },
+        {
+          "rowHeader": "Skew-Hermitian",
+          "cells": [
+            {
+              "content": "$A^{\\theta}$ = −A",
+              "nowrap": true
+            },
+            {
+              "content": "diagonal and λ are 0 or imaginary"
+            }
+          ]
+        },
+        {
+          "rowHeader": "Unitary",
+          "cells": [
+            {
+              "content": "$A^{\\theta}$A = I",
+              "nowrap": true
+            },
+            {
+              "content": "|det| = 1; |λ| = 1"
+            }
+          ]
+        },
+        {
+          "rowHeader": "Idempotent",
+          "cells": [
+            {
+              "content": "A² = A",
+              "nowrap": true
+            },
+            {
+              "content": "λ ∈ {0, 1}; det ∈ {0, 1}; Rank(A) = Tr(A)"
+            }
+          ]
+        },
+        {
+          "rowHeader": "Involutory",
+          "cells": [
+            {
+              "content": "A² = I",
+              "nowrap": true
+            },
+            {
+              "content": "A⁻¹ = A; λ = ±1; det = ±1"
+            }
+          ]
+        },
+        {
+          "rowHeader": "Periodic",
+          "cells": [
+            {
+              "content": "$A^{k+1}$ = A in general; Aⁿ = I for the invertible (finite-order) case"
+            },
+            {
+              "content": "Aⁿ = I: A⁻¹ = Aⁿ⁻¹ = $A^{kn+(n-1)}$, λⁿ = 1. General $A^{k+1}$ = A also allows λ = 0"
+            }
+          ]
+        },
+        {
+          "rowHeader": "Nilpotent",
+          "cells": [
+            {
+              "content": "Aᵏ = O",
+              "nowrap": true
+            },
+            {
+              "content": "all λ = 0; det = 0; Tr = 0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Eigenvalue transformation rules",
+      "headers": [
+        "Expression",
+        "Eigenvalue",
+        "Eigenvector"
+      ],
+      "rows": [
+        {
+          "rowHeader": "kA",
+          "cells": [
+            {
+              "content": "kλ",
+              "hot": true,
+              "nowrap": true
+            },
+            {
+              "content": "X",
+              "nowrap": true
+            }
+          ]
+        },
+        {
+          "rowHeader": "Aᵐ, m a positive integer",
+          "cells": [
+            {
+              "content": "λᵐ",
+              "hot": true,
+              "nowrap": true
+            },
+            {
+              "content": "X",
+              "nowrap": true
+            }
+          ]
+        },
+        {
+          "rowHeader": "A⁻¹, det A ≠ 0",
+          "cells": [
+            {
+              "content": "1/λ",
+              "hot": true,
+              "nowrap": true
+            },
+            {
+              "content": "X",
+              "nowrap": true
+            }
+          ]
+        },
+        {
+          "rowHeader": "A + cI",
+          "cells": [
+            {
+              "content": "λ + c",
+              "hot": true,
+              "nowrap": true
+            },
+            {
+              "content": "X",
+              "nowrap": true
+            }
+          ]
+        },
+        {
+          "rowHeader": "f(A), any polynomial",
+          "cells": [
+            {
+              "content": "f(λ)",
+              "hot": true,
+              "nowrap": true
+            },
+            {
+              "content": "X",
+              "nowrap": true
+            }
+          ]
+        },
+        {
+          "rowHeader": "adj(A), det A ≠ 0",
+          "cells": [
+            {
+              "content": "det(A)/λ",
+              "hot": true,
+              "nowrap": true
+            },
+            {
+              "content": "X",
+              "nowrap": true
+            }
+          ]
+        },
+        {
+          "rowHeader": "Aᵀ",
+          "cells": [
+            {
+              "content": "λ",
+              "hot": true,
+              "nowrap": true
+            },
+            {
+              "content": "generally changes"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Consistency of linear systems, n unknowns",
+      "headers": [
+        "System",
+        "Rank condition",
+        "Solutions"
+      ],
+      "rows": [
+        {
+          "rowHeader": "AX = B",
+          "cells": [
+            {
+              "content": "ρ(A) ≠ ρ([A : B])",
+              "nowrap": true
+            },
+            {
+              "content": "none, inconsistent"
+            }
+          ]
+        },
+        {
+          "rowHeader": "AX = B",
+          "cells": [
+            {
+              "content": "ρ(A) = ρ([A : B]) = n",
+              "hot": true,
+              "nowrap": true
+            },
+            {
+              "content": "unique"
+            }
+          ]
+        },
+        {
+          "rowHeader": "AX = B",
+          "cells": [
+            {
+              "content": "ρ(A) = ρ([A : B]) = r < n",
+              "nowrap": true
+            },
+            {
+              "content": "infinitely many, n − r free variables"
+            }
+          ]
+        },
+        {
+          "rowHeader": "AX = 0",
+          "cells": [
+            {
+              "content": "ρ(A) = n",
+              "nowrap": true
+            },
+            {
+              "content": "only X = 0"
+            }
+          ]
+        },
+        {
+          "rowHeader": "AX = 0",
+          "cells": [
+            {
+              "content": "ρ(A) < n",
+              "nowrap": true
+            },
+            {
+              "content": "infinitely many, n − ρ(A) independent"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "trapsHeading": "GATE exam traps and edge cases",
+  "trapsTocLabel": "Exam traps",
+  "traps": [
+    {
+      "title": "The scalar takes the order as its exponent",
+      "body": "For a 3 × 3 with det A = 3, det(2·adj A) = 2³ · 3² = 72. Writing 2 · 3² = 18 is the distractor."
+    },
+    {
+      "title": "Zero eigenvalue, never zero eigenvector",
+      "body": "λ = 0 is valid and means det A = 0. The vector X must be non-zero by definition, and any non-zero multiple kX is equally valid, so options may arrive scaled or normalised."
+    },
+    {
+      "title": "Invertible and diagonalisable are independent",
+      "body": "diag(1, 0) is singular yet diagonalisable. [1 1; 0 1] has det 1 yet only one independent eigenvector. cI has repeated eigenvalues but n independent eigenvectors."
+    },
+    {
+      "title": "Rank-nullity counts columns",
+      "body": "Rank + Nullity equals n, the number of unknowns. A 4 × 6 matrix of rank 3 has nullity 3, not 1. Determinants and eigenvalues exist only for square matrices; rank exists for all."
+    },
+    {
+      "title": "Cayley-Hamilton notation and the singular case",
+      "body": "Write A² − 3A + 2I = O, never \"+ 2 = 0\". When c₀ = 0 the matrix is singular, and cancelling A from A³ − 4A² + 3A = O is invalid."
+    },
+    {
+      "title": "Column sums do not give the all-ones eigenvector",
+      "body": "A constant column sum c makes c an eigenvalue, but [1, …, 1]ᵀ is the eigenvector of Aᵀ. Only constant row sums give it for A."
+    },
+    {
+      "title": "Verify MSQ options instead of solving",
+      "body": "Compute λ from trace and determinant, then test each candidate with A·Xᵢ = λᵢ·Xᵢ. This avoids solving the null space for every option."
+    },
+    {
+      "title": "Pivot columns come from the original matrix",
+      "body": "A basis of Col(A) uses the columns of A that hold the pivots, not the reduced columns. Row space uses the non-zero rows of the echelon form."
+    }
+  ],
+  "recallHeading": "Active-recall quick check",
+  "recallTocLabel": "Quick check",
+  "recallItems": [
+    {
+      "number": 1,
+      "question": "A is 3 × 3 with det A = 2. Find det(3A⁻¹).",
+      "answer": "13.5",
+      "working": "3³ · (1/2)"
+    },
+    {
+      "number": 2,
+      "question": "A is 3 × 3 with eigenvalues 1, 2, 4. Find Tr(A²) and det(A + 2I).",
+      "answer": "21, 72",
+      "working": "1 + 4 + 16; 3 · 4 · 6"
+    },
+    {
+      "number": 3,
+      "question": "Find the eigenvalues of [2 1; 4 2] and an eigenvector of the larger one.",
+      "answer": "4, 0; [1, 2]",
+      "working": "2 ± √(1·4); X = [1, √(4/1)]"
+    },
+    {
+      "number": 4,
+      "question": "A is 3 × 5 with rank 2. Find dim Null(A) and dim Null(Aᵀ).",
+      "answer": "3, 1",
+      "working": "5 − 2; 3 − 2"
+    }
+  ]
+}

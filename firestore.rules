@@ -37,6 +37,16 @@ service cloud.firestore {
       match /bookmarks/{questionId} {
         allow read, write: if isOwner(uid);
       }
+      match /studyEvents/{eventId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid)
+          && request.resource.data.keys().hasAll(['id', 'body', 'receivedAt'])
+          && request.resource.data.id == eventId
+          && request.resource.data.body is string
+          && request.resource.data.body.size() <= 65536;
+        allow update: if false;
+        allow delete: if isOwner(uid) && get(/databases/$(database)/documents/users/$(uid)/profile/main).data.deletionRequested == true;
+      }
     }
 
     match /papers/{id} {

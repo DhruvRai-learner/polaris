@@ -80,6 +80,18 @@ export interface Paper {
 
 export type QuestionType = 'mcq' | 'msq' | 'nat';
 export type AnswerStatus = 'verified' | 'source-key' | 'needs-review' | 'none';
+export type NoteTier = 'permanent' | 'literature' | 'mistake-trap' | 'rapid-revision';
+
+export interface RecallPrompt {
+  prompt: string;
+  answer: string;
+}
+
+export interface SoiSummary {
+  coreClaim: string;
+  boundaryConditions: string;
+  connectedConcepts: string[];
+}
 
 export interface QuestionOption {
   label: string;
@@ -117,6 +129,10 @@ export interface Question {
     note?: string;
   };
   reviewNotes?: string;
+  noteTier?: NoteTier;
+  feynmanIntuition?: string;
+  trapNote?: string;
+  recallPrompts?: RecallPrompt[];
 }
 
 export type MissionReviewStatus = 'draft' | 'reviewed';
@@ -151,6 +167,11 @@ export interface Mission {
   };
   source?: string;
   parMinutes: number;
+  noteTier?: NoteTier;
+  feynmanIntuition?: string;
+  commonTraps?: string[];
+  recallPrompts?: RecallPrompt[];
+  soiSummary?: SoiSummary;
 }
 
 export type MotivationKind = 'quote' | 'line';
@@ -187,12 +208,26 @@ export interface SkillLevelInfo {
 
 export type SkillLevels = Record<string, SkillLevelInfo>;
 
-export type UserTheme = 'system' | 'light' | 'dark';
+export type ThemeCategory = 'light' | 'dark' | 'study';
+
+export type UserTheme =
+  | 'system'
+  | 'light'
+  | 'dark'
+  | 'swiss-tear-sheet'
+  | 'vintage-engineering'
+  | 'carbon-obsidian'
+  | 'editorial-ivory'
+  | 'bipolar-monochrome'
+  | 'fountain-pen';
+
+export type LayoutMode = 'hairline' | 'card';
 
 export interface UserProfile {
   displayName: string;
   createdAt: string;
   theme: UserTheme;
+  layoutMode?: LayoutMode;
   activeExamIds: string[];
   deletionRequested?: boolean;
   schemaVersion: number;
@@ -225,6 +260,12 @@ export interface TopicProgress {
   externalPyqAttempted: number;
   externalPyqCorrect: number;
   updatedAt: string;
+  noteTier?: NoteTier;
+  coreClaim?: string;
+  feynmanNote?: string;
+  boundaryConditions?: string;
+  connectedConcepts?: string;
+  recallPrompts?: RecallPrompt[];
 }
 
 export interface MockLogEntry {
@@ -237,11 +278,101 @@ export interface MockLogEntry {
   sillyMistakes: number;
   conceptMistakes: number;
   action: string;
+  exam?: ExamTrackId | null;
 }
 
 export type RunKind = 'mission' | 'free';
 export type RunOutcome = 'beat' | 'met' | 'missed' | 'abandoned';
 export type RunCredit = 'full' | 'none';
+
+export type WeekdayIndex = 0 | 1 | 2 | 3 | 4 | 5 | 6;
+export type MilestoneKind = 'mock' | 'exam';
+export type StudyBookingStatus = 'draft' | 'confirmed' | 'completed' | 'missed' | 'declined';
+export type BookingResolutionAction =
+  | 'accept_catchup'
+  | 'decline_catchup'
+  | 'keep_conflict'
+  | 'move_conflict';
+export type StudyBookingReasonKind =
+  | 'confirmed-booking'
+  | 'upcoming-milestone'
+  | 'shared-topic'
+  | 'flagged-question'
+  | 'single-exam-topic';
+
+export interface StudyMilestone {
+  id: string;
+  at: string;
+  exam: ExamTrackId;
+  kind: MilestoneKind;
+  label: string;
+  date: string;
+}
+
+export interface StudySessionBooking {
+  id: string;
+  at: string;
+  date: string;
+  plannedMinutes: number;
+  loggedMinutes?: number;
+  reasonKind: StudyBookingReasonKind;
+  label: string;
+  exam?: ExamTrackId | null;
+  topicId?: string;
+  flagId?: string;
+  milestoneId?: string;
+  status: StudyBookingStatus;
+  movedFromDate?: string;
+  catchUpDeclined?: boolean;
+  keepConflict?: boolean;
+}
+
+export interface CatchUpSuggestion {
+  booking: StudySessionBooking;
+  suggestedDate: string;
+  suggestedMinutes: number;
+}
+
+export interface AvailabilityConflictItem {
+  booking: StudySessionBooking;
+  availableMinutes: number;
+  suggestedDate?: string;
+  suggestedMinutes?: number;
+}
+
+export interface AvailabilityConflictPreview {
+  completedPreserved: StudySessionBooking[];
+  stillFitting: StudySessionBooking[];
+  conflicts: AvailabilityConflictItem[];
+}
+
+export interface LoggedStudySession {
+  id: string;
+  at: string;
+  date: string;
+  minutes: number;
+  bookingId?: string;
+  topicId?: string;
+  exam?: ExamTrackId | null;
+  flagId?: string;
+  markTopicState?: SharedStudyState;
+  label: string;
+  runId?: string;
+}
+
+export interface TodaySessionRecommendation {
+  date: string;
+  plannedMinutes: number;
+  reasonKind: StudyBookingReasonKind;
+  title: string;
+  subtitle: string;
+  ctaLabel: string;
+  exam?: ExamTrackId | null;
+  topicId?: string;
+  flagId?: string;
+  milestoneId?: string;
+  bookingId?: string;
+}
 
 export interface Run {
   id: string;
@@ -259,6 +390,10 @@ export interface Run {
   practiceAttemptId?: string;
   testAttemptId?: string;
   awayMs: number;
+  bookingId?: string;
+  sharedTopicId?: string;
+  examTrackId?: ExamTrackId | null;
+  flagId?: string;
 }
 
 export type AttemptMode = 'exam' | 'practice';
@@ -386,6 +521,9 @@ export interface BlunderEntry {
   resolved: boolean;
   canDelete: boolean;
   createdAt: string;
+  noteTier?: NoteTier;
+  fixHeuristic?: string;
+  rederivationPrompt?: string;
 }
 
 export interface ExamTrajectoryRecord {
@@ -427,4 +565,498 @@ export interface PolarisExportData {
   testSeries?: TestSeriesEntry[];
   customBlunders?: BlunderEntry[];
   resolvedBlunderIds?: string[];
+  selectedTrackIds?: ExamTrackId[];
+  trackEvents?: TrackStudyEvent[];
+}
+
+export type RevisionSheetId =
+  | 'linear-algebra'
+  | 'numerical-methods'
+  | 'complex-variables'
+  | 'differential-equations'
+  | 'distributions-statistics'
+  | 'probability-random-variables';
+
+export type RevisionSheetSpecLabel =
+  | 'Key formula'
+  | 'Units and dimensions'
+  | 'Typical GATE weight'
+  | '#1 common mistake';
+
+export interface RevisionSheetSpecItem {
+  label: RevisionSheetSpecLabel;
+  content: string;
+}
+
+export type RevisionSheetBlock =
+  | {
+      kind: 'prose';
+      content: string;
+    }
+  | {
+      kind: 'equations';
+      variant: 'standard' | 'key' | 'worked';
+      lines: string[];
+    }
+  | {
+      kind: 'shortcut';
+      content: string;
+    }
+  | {
+      kind: 'worked-prose';
+      content: string;
+    };
+
+export interface RevisionSheetSection {
+  id: string;
+  tocLabel: string;
+  heading: string;
+  blocks: RevisionSheetBlock[];
+}
+
+export interface SvgTextRun {
+  text: string;
+  dy?: number;
+  fontSize?: number;
+}
+
+export type SvgPrimitive =
+  | {
+      tag: 'line';
+      x1: number;
+      y1: number;
+      x2: number;
+      y2: number;
+      className?: string;
+      markerEnd?: string;
+    }
+  | {
+      tag: 'path';
+      d: string;
+      className?: string;
+    }
+  | {
+      tag: 'circle';
+      cx: number;
+      cy: number;
+      r: number;
+      className?: string;
+    }
+  | {
+      tag: 'rect';
+      x: number;
+      y: number;
+      width: number;
+      height: number;
+      className?: string;
+    }
+  | {
+      tag: 'polygon';
+      points: string;
+      className?: string;
+    }
+  | {
+      tag: 'text';
+      x: number;
+      y: number;
+      textAnchor?: 'start' | 'middle' | 'end';
+      className?: string;
+      runs: SvgTextRun[];
+    };
+
+export interface RevisionSheetDiagramMarker {
+  id: string;
+  className: string;
+  d: string;
+  viewBox: string;
+  refX: number;
+  refY: number;
+  markerWidth: number;
+  markerHeight: number;
+  orient: string;
+}
+
+export interface RevisionSheetDiagram {
+  id: string;
+  headline: string;
+  title: string;
+  desc: string;
+  caption: string;
+  viewBox: string;
+  markers: RevisionSheetDiagramMarker[];
+  elements: SvgPrimitive[];
+}
+
+export interface RevisionSheetTableCell {
+  content: string;
+  hot?: boolean;
+  nowrap?: boolean;
+}
+
+export interface RevisionSheetTableRow {
+  rowHeader: string;
+  cells: RevisionSheetTableCell[];
+}
+
+export interface RevisionSheetTable {
+  heading: string;
+  headers: string[];
+  rows: RevisionSheetTableRow[];
+}
+
+export interface RevisionSheetTrap {
+  title: string;
+  body: string;
+}
+
+export interface RevisionSheetRecallItem {
+  number: number;
+  question: string;
+  answer: string;
+  working: string;
+}
+
+export interface RevisionSheet {
+  id: RevisionSheetId;
+  title: string;
+  subjectId: 'engineering-mathematics';
+  relatedTopicIds: string[];
+  heroHeadline: string;
+  lede: string;
+  mentalModel: string;
+  specStrip: [
+    RevisionSheetSpecItem,
+    RevisionSheetSpecItem,
+    RevisionSheetSpecItem,
+    RevisionSheetSpecItem,
+  ];
+  sections: RevisionSheetSection[];
+  diagramsHeading: string;
+  diagramsTocLabel: string;
+  diagrams: RevisionSheetDiagram[];
+  tablesHeading: string;
+  tablesTocLabel: string;
+  tablesLayout: 'split' | 'wide';
+  tablesWideMinWidth: boolean;
+  tables: RevisionSheetTable[];
+  trapsHeading: string;
+  trapsTocLabel: string;
+  traps: RevisionSheetTrap[];
+  recallHeading: string;
+  recallTocLabel: string;
+  recallItems: RevisionSheetRecallItem[];
+}
+
+export interface RevisionSheetMeta {
+  id: RevisionSheetId;
+  title: string;
+  subjectId: 'engineering-mathematics';
+  relatedTopicIds: readonly string[];
+}
+
+export type ExamTrackId =
+  | 'gate-ec'
+  | 'rrb-je'
+  | 'upsc-ese'
+  | 'ssc-telecom'
+  | 'isro-sc'
+  | 'drdo-b'
+  | 'barc';
+
+export type SharedStudyState = 'Not started' | 'Studying' | 'Studied';
+
+export type OutsidePracticeKind = 'Questions' | 'Mock' | 'Interview' | 'Attempt';
+
+export interface ExamTrackSource {
+  label: string;
+  url: string;
+}
+
+export interface ExamTrackStage {
+  name: string;
+  topics: string[];
+}
+
+export interface ExamTrackDefinition {
+  id: ExamTrackId;
+  legacyExamId?: string;
+  name: string;
+  title: string;
+  cycle: string;
+  note: string;
+  sources: ExamTrackSource[];
+  stages: ExamTrackStage[];
+}
+
+export interface SharedTopicDefinition {
+  id: string;
+  name: string;
+  group: string;
+  starter: boolean;
+}
+
+export interface ExamTracksCatalog {
+  schemaVersion: 1;
+  tracks: ExamTrackDefinition[];
+  topics: SharedTopicDefinition[];
+  gateTopicCrosswalk: Record<string, string>;
+}
+
+export interface CustomTopicMeta {
+  topic: string;
+  name: string;
+  parent?: string;
+  exam?: ExamTrackId;
+}
+
+export interface SharedTopicViewItem {
+  id: string;
+  name: string;
+  group: string;
+  starter: boolean;
+  isCustom?: boolean;
+  isHidden?: boolean;
+}
+
+export interface TrackPracticeRecord {
+  id: string;
+  at: string;
+  exam: ExamTrackId | null;
+  stage: string;
+  label: string;
+  date: string;
+  type: OutsidePracticeKind;
+  count: number;
+  correct?: number;
+  score?: number;
+  max?: number;
+  topic?: string;
+  isRetry?: boolean;
+  retryOfFlagId?: string;
+}
+
+export type FlagSourceKind = 'outside-practice' | 'mock-log' | 'question';
+
+export interface QuestionFlag {
+  id: string;
+  at: string;
+  sourceKind: FlagSourceKind;
+  sourceId: string;
+  sourceLabel?: string;
+  exam: ExamTrackId | null;
+  topic?: string;
+  questionRef: string;
+  note?: string;
+  reviewed: boolean;
+  reviewedAt?: string;
+  retryRecordIds: string[];
+}
+
+export type HabitKind = 'manual' | 'practice' | 'study-minutes' | 'revisions';
+export type HabitScheduleMode = 'study-plan' | 'custom';
+export type HabitTargetAction = 'initial' | 'accept-step' | 'keep' | 'easier' | 'custom';
+export type HabitExamScope = 'all' | ExamTrackId;
+export type StarterHabitId =
+  | 'exam-practice'
+  | 'recall-concept'
+  | 'learn-mistake'
+  | 'read-beyond-syllabus'
+  | 'listen-attention'
+  | 'follow-through';
+
+export interface HabitScheduleVersion {
+  effectiveFrom: string;
+  mode: HabitScheduleMode;
+  weekdays?: WeekdayIndex[];
+  at: string;
+}
+
+export interface HabitTargetVersion {
+  effectiveFrom: string;
+  action: HabitTargetAction;
+  targetValue: number;
+  targetStepText: string;
+  nextStepSuggestion?: string;
+  evaluatedWindowEnd?: string;
+  at: string;
+}
+
+export interface HabitCheckinEntry {
+  checked: boolean;
+  at: string;
+  note?: string;
+}
+
+export interface HabitDefinition {
+  id: string;
+  title: string;
+  kind: HabitKind;
+  cue: string;
+  examScope: HabitExamScope;
+  startedDate: string;
+  archivedDate?: string;
+  templateId?: StarterHabitId;
+  scheduleVersions: HabitScheduleVersion[];
+  targetVersions: HabitTargetVersion[];
+  checkinsByDate: Map<string, HabitCheckinEntry>;
+}
+
+export interface AvailabilityScheduleVersion {
+  effectiveFrom: string;
+  availability: Record<WeekdayIndex, number>;
+  at: string;
+}
+
+export type TrackEventChange =
+  | { kind: 'select'; exam: ExamTrackId; active: boolean }
+  | { kind: 'study'; topic: string; state: SharedStudyState }
+  | { kind: 'revision'; topic: string; date?: string }
+  | { kind: 'revisionUndo'; topic: string; targetEventId?: string }
+  | { kind: 'topic'; topic: string; name: string; parent?: string; exam?: ExamTrackId }
+  | { kind: 'hide'; topic: string; hidden: boolean }
+  | {
+      kind: 'practice';
+      exam: ExamTrackId | null;
+      stage: string;
+      label: string;
+      date: string;
+      type: OutsidePracticeKind;
+      count: number;
+      correct?: number;
+      score?: number;
+      max?: number;
+      topic?: string;
+      isRetry?: boolean;
+      retryOfFlagId?: string;
+    }
+  | { kind: 'assign'; record: string; exam: ExamTrackId }
+  | {
+      kind: 'flag';
+      sourceKind: FlagSourceKind;
+      sourceId: string;
+      sourceLabel?: string;
+      exam: ExamTrackId | null;
+      topic?: string;
+      questionRef: string;
+      note?: string;
+    }
+  | { kind: 'flagReview'; flagId: string; reviewed: boolean }
+  | {
+      kind: 'milestone';
+      exam: ExamTrackId;
+      milestoneKind: MilestoneKind;
+      label: string;
+      date: string;
+    }
+  | { kind: 'milestoneRemove'; milestoneId: string }
+  | { kind: 'availability'; availability: Record<string, number>; effectiveFrom?: string }
+  | {
+      kind: 'booking';
+      bookingId: string;
+      date: string;
+      plannedMinutes: number;
+      reasonKind: StudyBookingReasonKind;
+      label: string;
+      exam?: ExamTrackId | null;
+      topicId?: string;
+      flagId?: string;
+      milestoneId?: string;
+      status: StudyBookingStatus;
+      movedFromDate?: string;
+    }
+  | {
+      kind: 'bookingAction';
+      bookingId: string;
+      action: BookingResolutionAction;
+      targetDate?: string;
+      targetMinutes?: number;
+    }
+  | {
+      kind: 'studySession';
+      date: string;
+      minutes: number;
+      label: string;
+      bookingId?: string;
+      topicId?: string;
+      exam?: ExamTrackId | null;
+      flagId?: string;
+      markTopicState?: SharedStudyState;
+      runId?: string;
+    }
+  | {
+      kind: 'habitCreate';
+      habitId: string;
+      title: string;
+      habitKind: HabitKind;
+      cue?: string;
+      examScope?: HabitExamScope;
+      targetValue: number;
+      targetStepText: string;
+      nextStepSuggestion?: string;
+      scheduleMode: HabitScheduleMode;
+      customWeekdays?: WeekdayIndex[];
+      startedDate: string;
+      templateId?: StarterHabitId;
+    }
+  | {
+      kind: 'habitSchedule';
+      habitId: string;
+      mode: HabitScheduleMode;
+      weekdays?: WeekdayIndex[];
+      effectiveFrom: string;
+    }
+  | {
+      kind: 'habitTarget';
+      habitId: string;
+      action: Exclude<HabitTargetAction, 'initial'>;
+      targetValue: number;
+      targetStepText: string;
+      nextStepSuggestion?: string;
+      effectiveFrom: string;
+      evaluatedWindowEnd?: string;
+    }
+  | {
+      kind: 'habitCheckin';
+      habitId: string;
+      date: string;
+      checked: boolean;
+      note?: string;
+    }
+  | {
+      kind: 'habitArchive';
+      habitId: string;
+      archivedDate: string;
+      archived: boolean;
+    }
+  | { kind: 'legacy'; field: string; part: number; value: string };
+
+export interface TrackStudyEvent {
+  id: string;
+  at: string;
+  change: TrackEventChange;
+}
+
+export interface PolarisV2BackupData {
+  schemaVersion: 2;
+  events: TrackStudyEvent[];
+}
+
+export interface TrackWorkspaceState {
+  selectedTracks: ExamTrackId[];
+  topics: Map<string, SharedTopicViewItem>;
+  customTopics: Map<string, CustomTopicMeta>;
+  hiddenTopicIds: Set<string>;
+  studyStates: Map<string, SharedStudyState>;
+  revisions: Map<string, number>;
+  revisionStacks: Map<string, { id: string; at: string; date?: string }[]>;
+  latestRevisionAt: Map<string, string>;
+  practice: TrackPracticeRecord[];
+  flags: Map<string, QuestionFlag>;
+  milestones: StudyMilestone[];
+  availability: Record<WeekdayIndex, number>;
+  availabilityHistory: AvailabilityScheduleVersion[];
+  bookings: StudySessionBooking[];
+  studySessions: LoggedStudySession[];
+  habits: Map<string, HabitDefinition>;
+  legacyArchives: Map<string, string>;
 }

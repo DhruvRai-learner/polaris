@@ -1,25 +1,45 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useInRouterContext, useNavigate } from 'react-router-dom';
+import { flushSync } from 'react-dom';
+import { useInRouterContext, useLocation, useNavigate } from 'react-router-dom';
 import { contentLoader } from '@/data/content/loader';
+import { getExamTracksCatalog } from '@/data/content/exam-tracks-catalog';
+import { getSharedTopicForGateTopic } from '@/domain/exam-tracks';
 import { storageAdapter } from '@/data/storage/storage-adapter';
-import { scoreAttempt } from '@/domain/scoring';
+import { getLocalTodayDate } from '@/domain/days-remaining';
+import { hasResponse, scoreAttempt } from '@/domain/scoring';
 import { generateAiPrompt } from '@/domain/ai-prompt';
 import { computeYearlyWeightage } from '@/domain/weightage';
+import { getQuestionSmartNoteMeta, validateFeynmanNote } from '@/domain/smart-notes';
+import { getRevisionSheetsForSubject, getRevisionSheetsForTopic } from '@/domain/revision-sheets';
 import { GateCalculator } from './GateCalculator';
 import { DiagramModal } from './DiagramModal';
+import { OutsidePracticeSection } from './OutsidePracticeSection';
+import { FlaggedQuestionsPanel } from './FlaggedQuestionsPanel';
 import { KaTeXView } from '@/ui/KaTeXView';
+import { MathMarkdown } from '@/ui/MathMarkdown';
+import { ActiveRecall, ActiveRecallGroup } from '@/ui/ActiveRecall';
+import { SmartNoteCallout } from '@/ui/SmartNoteCallout';
 import { Button } from '@/ui/Button';
-import { Badge } from '@/ui/Badge';
+import { Badge, NoteTierBadge } from '@/ui/Badge';
+import { FieldError, getFieldValidationProps } from '@/ui/FieldError';
 import { StateBlock } from '@/ui/StateBlock';
 import { Tabs } from '@/ui/Tabs';
 import type { AttemptMode, AttemptScore, MistakeRootCause, Question, QuestionOption } from '@/domain/types';
+import './PracticeView.css';
 
-// Safe internal navigator component to allow client-side navigation without crashing when rendered outside Router
-const InternalNavigator: React.FC<{ onNavigateRef: React.MutableRefObject<((to: string) => void) | null> }> = ({ onNavigateRef }) => {
+// Safe internal navigator component to allow client-side navigation and URL query sync without crashing when rendered outside Router
+const InternalNavigator: React.FC<{
+  onNavigateRef: React.MutableRefObject<((to: string) => void) | null>;
+  onSyncQuery: (search: string) => void;
+}> = ({ onNavigateRef, onSyncQuery }) => {
   const navigate = useNavigate();
+  const location = useLocation();
   useEffect(() => {
     onNavigateRef.current = navigate;
   }, [navigate, onNavigateRef]);
+  useEffect(() => {
+    onSyncQuery(location.search);
+  }, [location.search, onSyncQuery]);
   return null;
 };
 
@@ -29,9 +49,22 @@ function formatStopwatch(seconds: number): string {
   return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
 }
 
+function validateNatValue(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (trimmed === '') {
+    return 'Enter a numerical value.';
+  }
+  const parsed = Number(trimmed);
+  if (!Number.isFinite(parsed)) {
+    return 'Enter a valid finite number.';
+  }
+  return null;
+}
+
 export const PracticeView: React.FC = () => {
   const inRouter = useInRouterContext();
   const navigateRef = useRef<((to: string) => void) | null>(null);
+  const questionHeading = useRef<HTMLHeadingElement>(null);
   const [enlargedImage, setEnlargedImage] = useState<{ src: string; alt: string } | null>(null);
 
   const allPapers = contentLoader.getPapers('gate-ece');
@@ -39,9 +72,37 @@ export const PracticeView: React.FC = () => {
   const allSubjects = syllabus?.subjects ?? [];
   const allTopics = syllabus?.topics ?? [];
 
-  // Practice Tabs: Topic-wise, Subject-wise, Year-wise, Mistakes
-  type PracticeTab = 'topic' | 'subject' | 'year' | 'mistakes';
+  // Practice Tabs: Topic-wise, Subject-wise, Year-wise, Mistakes, Outside Log, Flagged & Retries
+  type PracticeTab = 'topic' | 'subject' | 'year' | 'mistakes' | 'log' | 'flags';
   const [activeTab, setActiveTab] = useState<PracticeTab>('year');
+  const [outsidePracticeCount, setOutsidePracticeCount] = useState<number>(
+    () => storageAdapter.getTrackWorkspaceState().practice.length,
+  );
+  const [unreviewedFlagsCount, setUnreviewedFlagsCount] = useState<number>(
+    () => [...storageAdapter.getTrackWorkspaceState().flags.values()].filter((f) => !f.reviewed).length,
+  );
+  const [flaggedPyqIds, setFlaggedPyqIds] = useState<Set<string>>(() => {
+    const ids = new Set<string>();
+    for (const f of storageAdapter.getTrackWorkspaceState().flags.values()) {
+      if (f.sourceKind === 'question') ids.add(f.sourceId);
+    }
+    return ids;
+  });
+
+  useEffect(() => {
+    const syncPracticeCount = () => {
+      const ws = storageAdapter.getTrackWorkspaceState();
+      setOutsidePracticeCount(ws.practice.length);
+      setUnreviewedFlagsCount([...ws.flags.values()].filter((f) => !f.reviewed).length);
+      const ids = new Set<string>();
+      for (const f of ws.flags.values()) {
+        if (f.sourceKind === 'question') ids.add(f.sourceId);
+      }
+      setFlaggedPyqIds(ids);
+    };
+    syncPracticeCount();
+    return storageAdapter.subscribe(syncPracticeCount);
+  }, []);
 
   // Practice Scope: 'paper' or 'topic' (for backwards compatibility)
   const [scope, setScope] = useState<'paper' | 'topic'>('paper');
@@ -54,6 +115,7 @@ export const PracticeView: React.FC = () => {
   const [filterMode, setFilterMode] = useState<'all' | 'mistakes'>('all');
   const [currentIndex, setCurrentIndex] = useState(0);
   const [responses, setResponses] = useState<Record<string, string | number | string[]>>({});
+  const [natTouched, setNatTouched] = useState<Record<string, boolean>>({});
   const [markedForReview, setMarkedForReview] = useState<Record<string, boolean>>({});
   const [showSolution, setShowSolution] = useState<Record<string, boolean>>({});
   const [isSubmitted, setIsSubmitted] = useState(false);
@@ -61,6 +123,88 @@ export const PracticeView: React.FC = () => {
 
   // Mistake root-cause classification state
   const [activeRootCause, setActiveRootCause] = useState<MistakeRootCause | undefined>(undefined);
+
+  // Feynman Gap-Check local drafts & validation
+  const [feynmanDrafts, setFeynmanDrafts] = useState<Record<string, string>>({});
+  const [feynmanErrors, setFeynmanErrors] = useState<Record<string, string | null>>({});
+  const [feynmanSaved, setFeynmanSaved] = useState<Record<string, string>>({});
+
+  // URL query sync guard
+  const lastSyncedSearchRef = useRef<string | null>(null);
+  const handleSyncQuery = React.useCallback((search: string) => {
+    if (lastSyncedSearchRef.current === search) return;
+    lastSyncedSearchRef.current = search;
+    if (!search) return;
+
+    const params = new URLSearchParams(search);
+    const tabParam = params.get('tab');
+    const subjectParam = params.get('subjectId');
+    const topicParam = params.get('topicId');
+
+    if (!tabParam && !subjectParam && !topicParam) return;
+
+    const matchedTopic = topicParam
+      ? allTopics.find((t) => t.id === topicParam || t.id.toLowerCase() === topicParam.toLowerCase())
+      : undefined;
+    const matchedSubject = subjectParam
+      ? allSubjects.find((s) => s.id === subjectParam || s.id.toLowerCase() === subjectParam.toLowerCase())
+      : undefined;
+
+    let nextTab: PracticeTab | null = null;
+    if (
+      tabParam === 'topic' ||
+      tabParam === 'subject' ||
+      tabParam === 'year' ||
+      tabParam === 'mistakes' ||
+      tabParam === 'log' ||
+      tabParam === 'flags'
+    ) {
+      nextTab = tabParam;
+    } else if (matchedTopic) {
+      nextTab = 'topic';
+    } else if (matchedSubject) {
+      nextTab = 'subject';
+    }
+
+    if (matchedTopic) {
+      setSelectedTopicId(matchedTopic.id);
+      setSelectedSubjectId(matchedTopic.subjectId);
+    } else if (matchedSubject) {
+      setSelectedSubjectId(matchedSubject.id);
+      if (nextTab === 'topic') {
+        const topics = allTopics.filter((t) => t.subjectId === matchedSubject.id);
+        setSelectedTopicId(topics[0]?.id || '');
+      } else {
+        setSelectedTopicId('');
+      }
+    } else if (nextTab && nextTab !== 'topic') {
+      setSelectedTopicId('');
+    }
+
+    if (nextTab) {
+      setActiveTab(nextTab);
+      if (nextTab === 'topic') {
+        setScope('topic');
+        setFilterMode('all');
+      } else if (nextTab === 'mistakes') {
+        setFilterMode('mistakes');
+      } else {
+        setScope('paper');
+        setFilterMode('all');
+      }
+    }
+
+    setResponses({});
+    setNatTouched({});
+    setMarkedForReview({});
+    setShowSolution({});
+    setIsSubmitted(false);
+    setAttemptScore(null);
+    setCurrentIndex(0);
+    setQuestionTimes({});
+    setActiveStartTime(Date.now());
+    setCurrentElapsed(0);
+  }, [allSubjects, allTopics]);
 
   // Per-question timing via timestamps
   const [questionTimes, setQuestionTimes] = useState<Record<string, number>>({});
@@ -109,6 +253,18 @@ export const PracticeView: React.FC = () => {
 
   const displayedQuestions = allQuestions;
   const currentQuestion = displayedQuestions[currentIndex];
+  const unanswered: number[] = [];
+  const marked: number[] = [];
+  displayedQuestions.forEach((question, index) => {
+    if (!hasResponse(responses[question.id])) {
+      unanswered.push(index);
+    }
+    if (markedForReview[question.id]) {
+      marked.push(index);
+    }
+  });
+  const nextUnanswered = unanswered.find((index) => index > currentIndex) ?? unanswered[0];
+  const nextMarked = marked.find((index) => index > currentIndex) ?? marked[0];
 
   // Tick live stopwatch for active question
   useEffect(() => {
@@ -139,6 +295,12 @@ export const PracticeView: React.FC = () => {
     setCurrentIndex(newIndex);
   };
 
+  const jumpFromPalette = (index: number | undefined) => {
+    if (index === undefined) return;
+    flushSync(() => handleNavigateQuestion(index));
+    questionHeading.current?.focus();
+  };
+
   const handleSelectOption = (questionId: string, label: string) => {
     if (isSubmitted && mode === 'exam') return;
 
@@ -155,6 +317,7 @@ export const PracticeView: React.FC = () => {
 
   const handleNatInput = (questionId: string, value: string) => {
     if (isSubmitted && mode === 'exam') return;
+    setNatTouched((prev) => ({ ...prev, [questionId]: true }));
     setResponses({ ...responses, [questionId]: value });
   };
 
@@ -164,6 +327,7 @@ export const PracticeView: React.FC = () => {
 
   const handleClearResponse = (questionId: string) => {
     if (isSubmitted && mode === 'exam') return;
+    setNatTouched((prev) => ({ ...prev, [questionId]: false }));
     setResponses((prev) => {
       const next = { ...prev };
       delete next[questionId];
@@ -188,7 +352,14 @@ export const PracticeView: React.FC = () => {
   // CBT keyboard shortcuts: 1-4 for options, Enter for Save & Next, C for Clear Response, M for review, N for next, P for previous
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (isCalculatorOpen) {
+      if (isCalculatorOpen || enlargedImage !== null) {
+        return;
+      }
+
+      if (
+        typeof document !== 'undefined' &&
+        document.querySelector('[role="dialog"][aria-modal="true"], .polaris-quick-switch-popover')
+      ) {
         return;
       }
 
@@ -197,7 +368,12 @@ export const PracticeView: React.FC = () => {
         target &&
         (target.tagName === 'INPUT' ||
           target.tagName === 'TEXTAREA' ||
-          target.isContentEditable)
+          target.tagName === 'SELECT' ||
+          target.isContentEditable ||
+          (target instanceof Element &&
+            target.closest(
+              '[role="dialog"], [aria-modal="true"], .polaris-quick-switch-popover, a[href], button:not(.practice-option-btn), [role="tab"], [role="button"], summary',
+            )))
       ) {
         return;
       }
@@ -239,7 +415,7 @@ export const PracticeView: React.FC = () => {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [currentIndex, displayedQuestions, responses, markedForReview, isSubmitted, mode, activeStartTime, questionTimes, isCalculatorOpen]);
+  }, [currentIndex, displayedQuestions, responses, markedForReview, isSubmitted, mode, activeStartTime, questionTimes, isCalculatorOpen, enlargedImage]);
 
   const handleSubmit = () => {
     const activeElapsed = Math.max(0, Math.round((Date.now() - activeStartTime) / 1000));
@@ -276,6 +452,36 @@ export const PracticeView: React.FC = () => {
       scoredTotal: score.scoredTotal,
       unscoredCount: score.unscoredCount,
     });
+
+    const answeredCount = displayedQuestions.filter((q: Question) =>
+      hasResponse(responses[q.id]),
+    ).length;
+    if (answeredCount > 0) {
+      const catalog = getExamTracksCatalog();
+      const verifiedCorrectCount = score.questionResults.filter(
+        (res) => res.isVerified && res.isCorrect,
+      ).length;
+      const sharedTopicId =
+        scope === 'topic' && selectedTopicId
+          ? getSharedTopicForGateTopic(catalog, selectedTopicId)
+          : undefined;
+      const attemptLabel =
+        scope === 'paper' && selectedPaper
+          ? selectedPaper.title
+          : selectedTopicId
+          ? `Topic PYQs · ${selectedTopicId}`
+          : 'Built-in GATE EC PYQs';
+      storageAdapter.addOutsidePracticeLog({
+        exam: 'gate-ec',
+        stage: '',
+        label: attemptLabel,
+        date: getLocalTodayDate(),
+        type: 'Attempt',
+        count: answeredCount,
+        ...(score.scoredCount > 0 ? { correct: verifiedCorrectCount } : {}),
+        ...(sharedTopicId ? { topic: sharedTopicId } : {}),
+      });
+    }
 
     // Append skill events for verified questions
     for (const res of score.questionResults) {
@@ -321,6 +527,7 @@ export const PracticeView: React.FC = () => {
 
   const handleReset = () => {
     setResponses({});
+    setNatTouched({});
     setMarkedForReview({});
     setShowSolution({});
     setIsSubmitted(false);
@@ -364,8 +571,31 @@ export const PracticeView: React.FC = () => {
     }
   };
 
+  const handleSaveFeynman = (question: Question) => {
+    const draft = feynmanDrafts[question.id] ?? '';
+    const err = validateFeynmanNote(draft);
+    setFeynmanErrors((prev) => ({ ...prev, [question.id]: err }));
+    if (err) {
+      return;
+    }
+    const trimmed = draft.trim();
+    setFeynmanSaved((prev) => ({ ...prev, [question.id]: trimmed }));
+    if (question.topicId) {
+      storageAdapter.updateProgress(question.topicId, { feynmanNote: trimmed });
+    }
+  };
+
   const handleGoToMission = (topicId: string) => {
     const target = `/missions?topicId=${encodeURIComponent(topicId)}`;
+    if (navigateRef.current) {
+      navigateRef.current(target);
+    } else if (typeof window !== 'undefined') {
+      window.location.href = target;
+    }
+  };
+
+  const handleOpenRevisionSheet = (sheetId: string) => {
+    const target = `/sheets/${encodeURIComponent(sheetId)}`;
     if (navigateRef.current) {
       navigateRef.current(target);
     } else if (typeof window !== 'undefined') {
@@ -384,11 +614,16 @@ export const PracticeView: React.FC = () => {
     } else if (tabId === 'subject') {
       setScope('paper');
       setFilterMode('all');
+      setSelectedTopicId('');
     } else if (tabId === 'year') {
       setScope('paper');
       setFilterMode('all');
+      setSelectedTopicId('');
     } else if (tabId === 'mistakes') {
       setFilterMode('mistakes');
+      setSelectedTopicId('');
+    } else if (tabId === 'log' || tabId === 'flags') {
+      return;
     }
     handleReset();
   };
@@ -409,112 +644,120 @@ export const PracticeView: React.FC = () => {
       : undefined
   );
 
+  const currentNatRaw =
+    currentQuestion && currentQuestion.type === 'nat'
+      ? String(responses[currentQuestion.id] ?? '')
+      : '';
+  const isCurrentNatTouched = currentQuestion ? Boolean(natTouched[currentQuestion.id]) : false;
+  const natError =
+    currentQuestion && currentQuestion.type === 'nat' && isCurrentNatTouched
+      ? validateNatValue(currentNatRaw)
+      : null;
+
+  const canRevealSolutions = mode === 'practice' || isSubmitted;
+
   return (
     <div className="practice-view">
-      {inRouter && <InternalNavigator onNavigateRef={navigateRef} />}
+      {inRouter && <InternalNavigator onNavigateRef={navigateRef} onSyncQuery={handleSyncQuery} />}
 
       {/* Header */}
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'baseline',
-          marginBottom: 'var(--space-6)',
-          borderBottom: '1px solid var(--line)',
-          paddingBottom: 'var(--space-4)',
-          flexWrap: 'wrap',
-          gap: 'var(--space-4)',
-        }}
-      >
+      <div className="practice-header">
         <div>
-          <span style={{ fontSize: 'var(--font-label-size)', color: 'var(--muted)', textTransform: 'uppercase' }}>
-            {scope === 'paper' ? selectedPaper?.title : 'Topic Practice'} · {allQuestions.length} Questions
+          <span className="practice-eyebrow">
+            {activeTab === 'log'
+              ? `Outside Practice Log · ${outsidePracticeCount} Sessions`
+              : activeTab === 'flags'
+              ? `Flagged & Retries · ${unreviewedFlagsCount} Pending Review`
+              : `${scope === 'paper' ? selectedPaper?.title : 'Topic Practice'} · ${allQuestions.length} Questions`}
           </span>
-          <h1 style={{ fontSize: 'var(--font-h1-size)', margin: 'var(--space-1) 0' }}>
-            PYQ Practice
-          </h1>
+          <h1 className="practice-title">PYQ Practice</h1>
         </div>
 
-        <div style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'center', flexWrap: 'wrap' }}>
+        <div className="practice-header-actions">
           {/* Calculator Button */}
           <Button variant="secondary" onClick={() => setIsCalculatorOpen(true)}>
             Calculator
           </Button>
 
-          {/* Filter Mode: All vs Mistakes */}
-          <div style={{ display: 'flex', border: '1px solid var(--line)', borderRadius: 'var(--radius-md)', overflow: 'hidden' }}>
-            <button
-              onClick={() => handleTabChange('year')}
-              style={{
-                minHeight: '44px',
-                padding: '0 var(--space-4)',
-                backgroundColor: activeTab !== 'mistakes' && filterMode === 'all' ? 'var(--sage)' : 'var(--surface)',
-                color: activeTab !== 'mistakes' && filterMode === 'all' ? 'var(--green)' : 'var(--muted)',
-                fontWeight: activeTab !== 'mistakes' && filterMode === 'all' ? 600 : 400,
-                border: 'none',
-              }}
-            >
-              All Questions ({allQuestions.length})
-            </button>
-            <button
-              onClick={() => handleTabChange('mistakes')}
-              style={{
-                minHeight: '44px',
-                padding: '0 var(--space-4)',
-                backgroundColor: activeTab === 'mistakes' || filterMode === 'mistakes' ? 'var(--sage)' : 'var(--surface)',
-                color: activeTab === 'mistakes' || filterMode === 'mistakes' ? 'var(--wrong-text)' : 'var(--muted)',
-                fontWeight: activeTab === 'mistakes' || filterMode === 'mistakes' ? 600 : 400,
-                border: 'none',
-              }}
-            >
-              Retry Mistakes ({missedIds.length})
-            </button>
-          </div>
+          {activeTab !== 'log' && activeTab !== 'flags' && (
+            <>
+              {/* Filter Mode: All vs Mistakes */}
+              <div className="practice-segment-group">
+                <button
+                  type="button"
+                  onClick={() => handleTabChange('year')}
+                  className={
+                    activeTab !== 'mistakes' && filterMode === 'all'
+                      ? 'practice-segment-btn practice-segment-btn--active'
+                      : 'practice-segment-btn'
+                  }
+                >
+                  All Questions ({allQuestions.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleTabChange('mistakes')}
+                  className={
+                    activeTab === 'mistakes' || filterMode === 'mistakes'
+                      ? 'practice-segment-btn practice-segment-btn--mistakes-active'
+                      : 'practice-segment-btn'
+                  }
+                >
+                  Retry Mistakes ({missedIds.length})
+                </button>
+              </div>
 
-          {/* Practice vs Exam Mode */}
-          <div style={{ display: 'flex', border: '1px solid var(--line)', borderRadius: 'var(--radius-md)', overflow: 'hidden' }}>
-            <button
-              onClick={() => { setMode('practice'); handleReset(); }}
-              style={{
-                minHeight: '44px',
-                padding: '0 var(--space-4)',
-                backgroundColor: mode === 'practice' ? 'var(--sage)' : 'var(--surface)',
-                color: mode === 'practice' ? 'var(--green)' : 'var(--muted)',
-                fontWeight: mode === 'practice' ? 600 : 400,
-                border: 'none',
-              }}
-            >
-              Practice Mode
-            </button>
-            <button
-              onClick={() => { setMode('exam'); handleReset(); }}
-              style={{
-                minHeight: '44px',
-                padding: '0 var(--space-4)',
-                backgroundColor: mode === 'exam' ? 'var(--sage)' : 'var(--surface)',
-                color: mode === 'exam' ? 'var(--green)' : 'var(--muted)',
-                fontWeight: mode === 'exam' ? 600 : 400,
-                border: 'none',
-              }}
-            >
-              Exam Mode
-            </button>
-          </div>
+              {/* Practice vs Exam Mode */}
+              <div className="practice-segment-group">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode('practice');
+                    handleReset();
+                  }}
+                  className={
+                    mode === 'practice'
+                      ? 'practice-segment-btn practice-segment-btn--active'
+                      : 'practice-segment-btn'
+                  }
+                >
+                  Practice Mode
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode('exam');
+                    setShowSolution({});
+                    handleReset();
+                  }}
+                  className={
+                    mode === 'exam'
+                      ? 'practice-segment-btn practice-segment-btn--active'
+                      : 'practice-segment-btn'
+                  }
+                >
+                  Exam Mode
+                </button>
+              </div>
 
-          <Button variant="secondary" onClick={handleReset}>
-            Reset
-          </Button>
+              <Button variant="secondary" onClick={handleReset}>
+                Reset
+              </Button>
+            </>
+          )}
         </div>
       </div>
 
-      {/* 4 First-Class Navigation Tabs */}
-      <div style={{ marginBottom: 'var(--space-4)' }}>
+      {/* 5 First-Class Navigation Tabs */}
+      <div className="practice-tabs-wrap">
         <Tabs
           tabs={[
             { id: 'topic', label: 'Topic-wise' },
             { id: 'subject', label: 'Subject-wise' },
             { id: 'year', label: 'Year-wise' },
             { id: 'mistakes', label: 'Mistakes', badge: missedIds.length },
+            { id: 'log', label: 'Outside Log', badge: outsidePracticeCount },
+            { id: 'flags', label: 'Flagged & Retries', badge: unreviewedFlagsCount },
           ]}
           activeTab={activeTab}
           onChange={(id) => handleTabChange(id as PracticeTab)}
@@ -522,48 +765,36 @@ export const PracticeView: React.FC = () => {
         />
       </div>
 
+      {activeTab === 'log' ? (
+        <OutsidePracticeSection />
+      ) : activeTab === 'flags' ? (
+        <FlaggedQuestionsPanel />
+      ) : (
+        <>
       {/* Cascading Practice Scope Bar */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 'var(--space-3)',
-          backgroundColor: 'var(--surface)',
-          border: '1px solid var(--line)',
-          borderRadius: 'var(--radius-md)',
-          padding: 'var(--space-3) var(--space-4)',
-          marginBottom: 'var(--space-4)',
-          flexWrap: 'wrap',
-        }}
-      >
-        <span style={{ fontSize: 'var(--font-label-size)', color: 'var(--muted)', fontWeight: 600 }}>
-          Practice Scope:
-        </span>
+      <div className="practice-scope-bar">
+        <span className="practice-scope-label">Practice Scope:</span>
 
-        <div style={{ display: 'flex', border: '1px solid var(--line)', borderRadius: 'var(--radius-sm)', overflow: 'hidden' }}>
+        <div className="practice-segment-group practice-segment-group--compact">
           <button
+            type="button"
             onClick={() => handleTabChange('year')}
-            style={{
-              padding: '6px 14px',
-              backgroundColor: activeTab === 'year' || scope === 'paper' ? 'var(--sage)' : 'var(--surface)',
-              color: activeTab === 'year' || scope === 'paper' ? 'var(--green)' : 'var(--ink)',
-              fontWeight: activeTab === 'year' || scope === 'paper' ? 600 : 400,
-              border: 'none',
-              fontSize: 'var(--font-small-size)',
-            }}
+            className={
+              activeTab === 'year' || scope === 'paper'
+                ? 'practice-segment-btn practice-segment-btn--active'
+                : 'practice-segment-btn'
+            }
           >
             Full Papers
           </button>
           <button
+            type="button"
             onClick={() => handleTabChange('topic')}
-            style={{
-              padding: '6px 14px',
-              backgroundColor: activeTab === 'topic' || scope === 'topic' ? 'var(--sage)' : 'var(--surface)',
-              color: activeTab === 'topic' || scope === 'topic' ? 'var(--green)' : 'var(--ink)',
-              fontWeight: activeTab === 'topic' || scope === 'topic' ? 600 : 400,
-              border: 'none',
-              fontSize: 'var(--font-small-size)',
-            }}
+            className={
+              activeTab === 'topic' || scope === 'topic'
+                ? 'practice-segment-btn practice-segment-btn--active'
+                : 'practice-segment-btn'
+            }
           >
             Topic Practice
           </button>
@@ -571,24 +802,17 @@ export const PracticeView: React.FC = () => {
 
         {/* Paper selector when in Year-wise mode */}
         {(activeTab === 'year' || (activeTab !== 'topic' && activeTab !== 'subject' && scope === 'paper')) && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-            <label htmlFor="paper-select" style={{ fontSize: 'var(--font-small-size)', color: 'var(--muted)' }}>
+          <div className="practice-select-field">
+            <label htmlFor="paper-select" className="practice-select-label">
               Select Paper:
             </label>
             <select
               id="paper-select"
+              className="practice-select"
               value={selectedPaperId}
               onChange={(e) => {
                 setSelectedPaperId(e.target.value);
                 handleReset();
-              }}
-              style={{
-                padding: '6px 12px',
-                borderRadius: 'var(--radius-sm)',
-                border: '1px solid var(--line)',
-                backgroundColor: 'var(--surface)',
-                color: 'var(--ink)',
-                fontSize: 'var(--font-small-size)',
               }}
             >
               {allPapers.map((p) => (
@@ -602,13 +826,14 @@ export const PracticeView: React.FC = () => {
 
         {/* Cascading Subject and Topic selector when in Topic-wise mode */}
         {(activeTab === 'topic' || scope === 'topic') && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-              <label htmlFor="subject-select" style={{ fontSize: 'var(--font-small-size)', color: 'var(--muted)' }}>
+          <div className="practice-select-group">
+            <div className="practice-select-field">
+              <label htmlFor="subject-select" className="practice-select-label">
                 Subject:
               </label>
               <select
                 id="subject-select"
+                className="practice-select"
                 value={selectedSubjectId}
                 onChange={(e) => {
                   const newSubId = e.target.value;
@@ -616,14 +841,6 @@ export const PracticeView: React.FC = () => {
                   const topics = allTopics.filter((t) => t.subjectId === newSubId);
                   setSelectedTopicId(topics[0]?.id || '');
                   handleReset();
-                }}
-                style={{
-                  padding: '6px 12px',
-                  borderRadius: 'var(--radius-sm)',
-                  border: '1px solid var(--line)',
-                  backgroundColor: 'var(--surface)',
-                  color: 'var(--ink)',
-                  fontSize: 'var(--font-small-size)',
                 }}
               >
                 {allSubjects.map((sub) => (
@@ -634,24 +851,17 @@ export const PracticeView: React.FC = () => {
               </select>
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-              <label htmlFor="topic-select" style={{ fontSize: 'var(--font-small-size)', color: 'var(--muted)' }}>
+            <div className="practice-select-field">
+              <label htmlFor="topic-select" className="practice-select-label">
                 Topic:
               </label>
               <select
                 id="topic-select"
+                className="practice-select"
                 value={selectedTopicId}
                 onChange={(e) => {
                   setSelectedTopicId(e.target.value);
                   handleReset();
-                }}
-                style={{
-                  padding: '6px 12px',
-                  borderRadius: 'var(--radius-sm)',
-                  border: '1px solid var(--line)',
-                  backgroundColor: 'var(--surface)',
-                  color: 'var(--ink)',
-                  fontSize: 'var(--font-small-size)',
                 }}
               >
                 {currentSubjectTopics.map((top) => (
@@ -666,24 +876,17 @@ export const PracticeView: React.FC = () => {
 
         {/* Subject-only selector when in Subject-wise mode */}
         {activeTab === 'subject' && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-            <label htmlFor="subject-select" style={{ fontSize: 'var(--font-small-size)', color: 'var(--muted)' }}>
+          <div className="practice-select-field">
+            <label htmlFor="subject-select" className="practice-select-label">
               Subject:
             </label>
             <select
               id="subject-select"
+              className="practice-select"
               value={selectedSubjectId}
               onChange={(e) => {
                 setSelectedSubjectId(e.target.value);
                 handleReset();
-              }}
-              style={{
-                padding: '6px 12px',
-                borderRadius: 'var(--radius-sm)',
-                border: '1px solid var(--line)',
-                backgroundColor: 'var(--surface)',
-                color: 'var(--ink)',
-                fontSize: 'var(--font-small-size)',
               }}
             >
               {allSubjects.map((sub) => (
@@ -697,92 +900,59 @@ export const PracticeView: React.FC = () => {
       </div>
 
       {/* CBT Shortcuts Tip Banner */}
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          backgroundColor: 'var(--surface)',
-          border: '1px solid var(--line)',
-          borderRadius: 'var(--radius-md)',
-          padding: 'var(--space-2) var(--space-4)',
-          marginBottom: 'var(--space-4)',
-          fontSize: 'var(--font-label-size)',
-          color: 'var(--muted)',
-          flexWrap: 'wrap',
-          gap: 'var(--space-2)',
-        }}
-      >
+      <div className="practice-tip-banner">
         <span>
           CBT Exam Speed Shortcuts: <strong>[1–4]</strong> Select Option · <strong>[Enter]</strong> Save &amp; Next · <strong>[C]</strong> Clear Response · <strong>[M]</strong> Mark for Review · <strong>[P/N]</strong> Prev/Next
         </span>
         {(activeTab === 'mistakes' || filterMode === 'mistakes') && (
-          <span style={{ color: 'var(--wrong-text)', fontWeight: 600 }}>
+          <span className="practice-mistakes-active-note">
             Mistakes Queue Active (Earning Resilience on retried passes)
           </span>
         )}
       </div>
 
       {/* Year-wise Weightage Breakdown Accordion */}
-      <div style={{ marginBottom: 'var(--space-4)' }}>
+      <div className="practice-weightage-wrap">
         <button
+          type="button"
+          className="practice-weightage-toggle"
           onClick={() => setShowWeightage((prev) => !prev)}
-          style={{
-            background: 'none',
-            border: 'none',
-            color: 'var(--green)',
-            fontSize: 'var(--font-small-size)',
-            fontWeight: 600,
-            cursor: 'pointer',
-            padding: 0,
-            textDecoration: 'underline',
-            textUnderlineOffset: '3px',
-          }}
         >
-          {showWeightage ? 'Hide Year-wise Weightage Breakdown' : 'View Year-wise Weightage Breakdown (derived from verified papers)'}
+          {showWeightage
+            ? 'Hide Year-wise Weightage Breakdown'
+            : 'View Year-wise Weightage Breakdown (derived from verified papers)'}
         </button>
 
         {showWeightage && (
-          <div
-            style={{
-              backgroundColor: 'var(--surface)',
-              border: '1px solid var(--line)',
-              borderRadius: 'var(--radius-md)',
-              padding: 'var(--space-4)',
-              marginTop: 'var(--space-2)',
-              overflowX: 'auto',
-            }}
-          >
-            <h3 style={{ fontSize: 'var(--font-h3-size)', marginBottom: 'var(--space-1)' }}>
-              Year-wise PYQ Weightage
-            </h3>
-            <p style={{ fontSize: 'var(--font-small-size)', color: 'var(--muted)', marginBottom: 'var(--space-3)' }}>
+          <div className="practice-weightage-panel">
+            <h3 className="practice-weightage-title">Year-wise PYQ Weightage</h3>
+            <p className="practice-weightage-sub">
               Computed dynamically from verified imported GATE papers without hardcoding.
             </p>
 
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 'var(--font-small-size)' }}>
+            <table className="practice-weightage-table">
               <thead>
-                <tr style={{ borderBottom: '2px solid var(--line)', textAlign: 'left' }}>
-                  <th style={{ padding: 'var(--space-2)' }}>Year</th>
-                  <th style={{ padding: 'var(--space-2)' }}>Paper</th>
-                  <th style={{ padding: 'var(--space-2)' }} className="tabular-nums">Questions</th>
-                  <th style={{ padding: 'var(--space-2)' }} className="tabular-nums">Marks</th>
-                  <th style={{ padding: 'var(--space-2)' }}>Question Types</th>
-                  <th style={{ padding: 'var(--space-2)' }}>Verified Keys</th>
+                <tr>
+                  <th>Year</th>
+                  <th>Paper</th>
+                  <th className="tabular-nums">Questions</th>
+                  <th className="tabular-nums">Marks</th>
+                  <th>Question Types</th>
+                  <th>Verified Keys</th>
                 </tr>
               </thead>
               <tbody>
                 {weightageSummary.rows.map((row) => (
-                  <tr key={row.paperId} style={{ borderBottom: '1px solid var(--line)' }}>
-                    <td style={{ padding: 'var(--space-2)', fontWeight: 600 }}>{row.year}</td>
-                    <td style={{ padding: 'var(--space-2)' }}>{row.paperTitle}</td>
-                    <td style={{ padding: 'var(--space-2)' }} className="tabular-nums">{row.questionCount}</td>
-                    <td style={{ padding: 'var(--space-2)' }} className="tabular-nums">{row.totalMarks}</td>
-                    <td style={{ padding: 'var(--space-2)' }} className="tabular-nums">
+                  <tr key={row.paperId}>
+                    <td className="practice-weightage-year tabular-nums">{row.year}</td>
+                    <td>{row.paperTitle}</td>
+                    <td className="tabular-nums">{row.questionCount}</td>
+                    <td className="tabular-nums">{row.totalMarks}</td>
+                    <td className="tabular-nums">
                       {row.mcqCount} MCQ / {row.msqCount} MSQ / {row.natCount} NAT
                     </td>
-                    <td style={{ padding: 'var(--space-2)' }}>
-                      <span style={{ color: 'var(--correct-text)', fontWeight: 600 }}>
+                    <td>
+                      <span className="practice-weightage-verified tabular-nums">
                         {row.verifiedCount} of {row.questionCount}
                       </span>
                     </td>
@@ -790,7 +960,7 @@ export const PracticeView: React.FC = () => {
                 ))}
                 {weightageSummary.rows.length === 0 && (
                   <tr>
-                    <td colSpan={6} style={{ padding: 'var(--space-4)', textAlign: 'center', color: 'var(--muted)' }}>
+                    <td colSpan={6} className="practice-weightage-empty">
                       No imported questions found for this selection.
                     </td>
                   </tr>
@@ -798,11 +968,11 @@ export const PracticeView: React.FC = () => {
               </tbody>
               {weightageSummary.rows.length > 0 && (
                 <tfoot>
-                  <tr style={{ borderTop: '2px solid var(--line)', fontWeight: 700 }}>
-                    <td style={{ padding: 'var(--space-2)' }} colSpan={2}>Total</td>
-                    <td style={{ padding: 'var(--space-2)' }} className="tabular-nums">{weightageSummary.totalQuestions}</td>
-                    <td style={{ padding: 'var(--space-2)' }} className="tabular-nums">{weightageSummary.totalMarks}</td>
-                    <td style={{ padding: 'var(--space-2)' }} colSpan={2}>
+                  <tr>
+                    <td colSpan={2}>Total</td>
+                    <td className="tabular-nums">{weightageSummary.totalQuestions}</td>
+                    <td className="tabular-nums">{weightageSummary.totalMarks}</td>
+                    <td colSpan={2} className="tabular-nums">
                       {weightageSummary.totalVerified} verified questions
                     </td>
                   </tr>
@@ -820,7 +990,7 @@ export const PracticeView: React.FC = () => {
           title="No Missed Questions in Queue"
           body="Great job! When you answer verified questions incorrectly in practice or exam mode, they are automatically queued here so you can re-attempt them for Resilience skill points."
           action={
-            <Button variant="primary" onClick={() => setFilterMode('all')}>
+            <Button variant="primary" onClick={() => handleTabChange('year')}>
               Switch to All Questions
             </Button>
           }
@@ -828,90 +998,105 @@ export const PracticeView: React.FC = () => {
         />
       )}
 
-      {/* Empty State for Topic Practice with 0 Questions */}
-      {displayedQuestions.length === 0 && filterMode === 'all' && (
-        <StateBlock
-          kind="empty"
-          title="No Questions Loaded for this Topic"
-          body="Currently verified papers do not include imported questions for this specific topic yet. Select another topic or practice full papers."
-          action={
-            <div style={{ display: 'flex', gap: 'var(--space-3)' }}>
-              <Button variant="primary" onClick={() => setScope('paper')}>
-                Switch to Full Papers
-              </Button>
-              {selectedTopicId && (
-                <Button variant="secondary" onClick={() => handleGoToMission(selectedTopicId)}>
-                  Start mission for this topic
+      {/* Empty State for Topic or Subject Practice with 0 Questions */}
+      {displayedQuestions.length === 0 && filterMode === 'all' && (() => {
+        const isTopicScope = activeTab === 'topic' || scope === 'topic';
+        const emptyTopicSheets =
+          isTopicScope && selectedTopicId
+            ? getRevisionSheetsForTopic(selectedTopicId)
+            : getRevisionSheetsForSubject(selectedSubjectId);
+        const emptyMatchingSheets =
+          emptyTopicSheets.length > 0
+            ? emptyTopicSheets
+            : isTopicScope
+            ? getRevisionSheetsForSubject(selectedSubjectId)
+            : [];
+        const selectedSubjectName =
+          allSubjects.find((s) => s.id === selectedSubjectId)?.name ?? 'this subject';
+
+        return (
+          <StateBlock
+            kind="empty"
+            title={
+              isTopicScope
+                ? 'No Questions Loaded for this Topic'
+                : `No Questions Loaded for ${selectedSubjectName}`
+            }
+            body={
+              isTopicScope
+                ? 'Currently verified papers do not include imported questions for this specific topic yet. Select another topic or practice full papers.'
+                : 'Currently verified papers do not include imported questions for this subject yet. Select another subject or practice full papers.'
+            }
+            action={
+              <div className="practice-empty-actions">
+                <Button variant="primary" onClick={() => handleTabChange('year')}>
+                  Switch to Full Papers
                 </Button>
-              )}
-            </div>
-          }
-          className="practice-empty-state"
-        />
-      )}
+                {isTopicScope && selectedTopicId && (
+                  <Button variant="secondary" onClick={() => handleGoToMission(selectedTopicId)}>
+                    Start mission for this topic
+                  </Button>
+                )}
+                {emptyMatchingSheets.map((sheet) => (
+                  <Button
+                    key={sheet.id}
+                    variant="secondary"
+                    onClick={() => handleOpenRevisionSheet(sheet.id)}
+                  >
+                    Open {sheet.title} Sheet
+                  </Button>
+                ))}
+              </div>
+            }
+            className="practice-empty-state"
+          />
+        );
+      })()}
 
       {/* Result Card when submitted */}
       {isSubmitted && attemptScore && (
-        <div
-          style={{
-            backgroundColor: 'var(--surface)',
-            border: '2px solid var(--green)',
-            borderRadius: 'var(--radius-lg)',
-            padding: 'var(--space-6)',
-            marginBottom: 'var(--space-6)',
-            boxShadow: 'var(--shadow-lift)',
-          }}
-        >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-4)' }}>
-            <h2 style={{ fontSize: 'var(--font-h2-size)', margin: 0 }}>
-              Attempt Results
-            </h2>
+        <div className="practice-result-card">
+          <div className="practice-result-header">
+            <h2 className="practice-result-title">Attempt Results</h2>
             <Badge variant="verified">
               {attemptScore.scoredCount} of {allQuestions.length} questions scored
             </Badge>
           </div>
 
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
-              gap: 'var(--space-4)',
-              marginBottom: 'var(--space-4)',
-            }}
-          >
+          <div className="practice-result-metrics">
             <div>
-              <span style={{ fontSize: 'var(--font-label-size)', color: 'var(--muted)' }}>Scored Marks</span>
-              <div className="tabular-nums" style={{ fontSize: 'var(--font-display-size)', fontWeight: 700, color: 'var(--green)' }}>
+              <span className="practice-metric-label">Scored Marks</span>
+              <div className="practice-metric-score tabular-nums">
                 {attemptScore.scoredTotal}
-                <span style={{ fontSize: 'var(--font-body-size)', color: 'var(--muted)', fontWeight: 400 }}>
+                <span className="practice-metric-score-max">
                   {' '}/ {attemptScore.maxScoredMarks}
                 </span>
               </div>
             </div>
 
             <div>
-              <span style={{ fontSize: 'var(--font-label-size)', color: 'var(--muted)' }}>Verified Correct</span>
-              <div className="tabular-nums" style={{ fontSize: 'var(--font-h2-size)', fontWeight: 600, color: 'var(--correct-text)' }}>
+              <span className="practice-metric-label">Verified Correct</span>
+              <div className="practice-metric-val practice-metric-val--correct tabular-nums">
                 {attemptScore.correctCount}
               </div>
             </div>
 
             <div>
-              <span style={{ fontSize: 'var(--font-label-size)', color: 'var(--muted)' }}>Verified Wrong</span>
-              <div className="tabular-nums" style={{ fontSize: 'var(--font-h2-size)', fontWeight: 600, color: 'var(--wrong-text)' }}>
+              <span className="practice-metric-label">Verified Wrong</span>
+              <div className="practice-metric-val practice-metric-val--wrong tabular-nums">
                 {attemptScore.wrongCount}
               </div>
             </div>
 
             <div>
-              <span style={{ fontSize: 'var(--font-label-size)', color: 'var(--muted)' }}>Unscored Questions</span>
-              <div className="tabular-nums" style={{ fontSize: 'var(--font-h2-size)', fontWeight: 600, color: 'var(--muted)' }}>
+              <span className="practice-metric-label">Unscored Questions</span>
+              <div className="practice-metric-val practice-metric-val--muted tabular-nums">
                 {attemptScore.unscoredCount}
               </div>
             </div>
           </div>
 
-          <p style={{ margin: 0, fontSize: 'var(--font-small-size)', color: 'var(--muted)' }}>
+          <p className="practice-result-footnote">
             * Per Polaris Sacred Answer Key rules, unverified questions (source-key, needs-review, none) are segregated and do not award positive marks or apply negative penalties.
           </p>
         </div>
@@ -924,62 +1109,35 @@ export const PracticeView: React.FC = () => {
           <div
             role="navigation"
             aria-label="Question Stepper"
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 'var(--space-2)',
-              overflowX: 'auto',
-              paddingBottom: 'var(--space-3)',
-              marginBottom: 'var(--space-4)',
-            }}
+            className="practice-stepper"
           >
-            <span style={{ fontSize: 'var(--font-label-size)', color: 'var(--muted)', fontWeight: 600, whiteSpace: 'nowrap', marginRight: 'var(--space-1)' }}>
-              Questions:
-            </span>
+            <span className="practice-stepper-label">Questions:</span>
             {displayedQuestions.map((q: Question, idx: number) => {
-              const isAnswered = responses[q.id] !== undefined && responses[q.id] !== '';
+              const isAnswered = hasResponse(responses[q.id]);
               const isMarked = markedForReview[q.id];
               const isCurrent = idx === currentIndex;
 
-              let bgColor = 'var(--surface)';
-              let textColor = 'var(--ink)';
-              let border = '1px solid var(--line)';
-
+              let stateClass = '';
               if (isCurrent) {
-                bgColor = 'var(--green)';
-                textColor = 'var(--on-green)';
-                border = '1px solid var(--green)';
+                stateClass = 'practice-step-btn--current';
               } else if (isMarked) {
-                bgColor = 'var(--gold)';
-                textColor = 'var(--surface)';
-                border = '1px solid var(--gold)';
+                stateClass = isAnswered
+                  ? 'practice-step-btn--marked-answered'
+                  : 'practice-step-btn--marked';
               } else if (isAnswered) {
-                bgColor = 'var(--sage)';
-                textColor = 'var(--green)';
-                border = '1px solid var(--green)';
+                stateClass = 'practice-step-btn--answered';
               }
 
               return (
                 <button
                   key={q.id}
+                  type="button"
                   onClick={() => handleNavigateQuestion(idx)}
-                  className="tabular-nums"
-                  style={{
-                    minWidth: '44px',
-                    height: '44px',
-                    padding: '0 var(--space-2)',
-                    borderRadius: 'var(--radius-sm)',
-                    border,
-                    backgroundColor: bgColor,
-                    color: textColor,
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontSize: 'var(--font-small-size)',
-                    flexShrink: 0,
-                  }}
+                  className={
+                    stateClass
+                      ? `practice-step-btn tabular-nums ${stateClass}`
+                      : 'practice-step-btn tabular-nums'
+                  }
                   aria-label={`Go to Question ${q.number}`}
                   aria-current={isCurrent ? 'true' : undefined}
                 >
@@ -989,51 +1147,23 @@ export const PracticeView: React.FC = () => {
             })}
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 280px', gap: 'var(--space-6)', alignItems: 'start' }}>
+          <div className="practice-workspace-grid">
             {/* Question Area */}
             {currentQuestion && (
-              <div
-                style={{
-                  backgroundColor: 'var(--surface)',
-                  border: '1px solid var(--line)',
-                  borderRadius: 'var(--radius-lg)',
-                  padding: 'var(--space-6)',
-                  boxShadow: 'var(--shadow-lift)',
-                }}
-              >
+              <div className="practice-question-card">
                 {/* Question Top Metadata Bar */}
-                <div
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    borderBottom: '1px solid var(--line)',
-                    paddingBottom: 'var(--space-3)',
-                    marginBottom: 'var(--space-5)',
-                    flexWrap: 'wrap',
-                    gap: 'var(--space-2)',
-                  }}
-                >
-                  <div style={{ display: 'flex', gap: 'var(--space-3)', alignItems: 'center', flexWrap: 'wrap' }}>
-                    <span style={{ fontWeight: 600, fontSize: 'var(--font-h3-size)' }}>
+                <div className="practice-question-meta">
+                  <div className="practice-question-meta-left">
+                    <h2 ref={questionHeading} tabIndex={-1} className="practice-question-num">
                       Question {currentQuestion.number}
-                    </span>
-                    <span style={{ fontSize: 'var(--font-small-size)', color: 'var(--muted)' }}>
+                    </h2>
+                    <span className="practice-question-marks tabular-nums">
                       ({currentQuestion.type.toUpperCase()} · +{currentQuestion.marks.correct} / -{currentQuestion.marks.negative})
                     </span>
 
                     {/* Per-Question Live Stopwatch */}
                     <span
-                      className="tabular-nums"
-                      style={{
-                        fontSize: 'var(--font-label-size)',
-                        color: 'var(--ink)',
-                        backgroundColor: 'var(--paper)',
-                        padding: '2px 8px',
-                        borderRadius: 'var(--radius-sm)',
-                        border: '1px solid var(--line)',
-                        fontWeight: 600,
-                      }}
+                      className="practice-stopwatch tabular-nums"
                       title="Time spent on this question"
                     >
                       Time: {formatStopwatch(
@@ -1044,7 +1174,7 @@ export const PracticeView: React.FC = () => {
                     </span>
                   </div>
 
-                  <div style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'center' }}>
+                  <div className="practice-question-meta-right">
                     <Badge variant={currentQuestion.answer.status}>
                       {currentQuestion.answer.status === 'verified'
                         ? 'Verified Answer Key'
@@ -1058,10 +1188,10 @@ export const PracticeView: React.FC = () => {
                 </div>
 
                 {/* Question Stem */}
-                <div style={{ fontSize: 'var(--font-body-size)', lineHeight: 'var(--font-body-line)', marginBottom: 'var(--space-6)' }}>
+                <div className="practice-stem">
                   <KaTeXView content={currentQuestion.stem} />
                   {currentQuestion.image && (
-                    <div style={{ marginTop: 'var(--space-4)' }}>
+                    <div className="practice-diagram-wrap">
                       <button
                         type="button"
                         onClick={() =>
@@ -1070,7 +1200,7 @@ export const PracticeView: React.FC = () => {
                             alt: currentQuestion.imageAlt || `Question ${currentQuestion.number} Diagram`,
                           })
                         }
-                        style={{ cursor: 'pointer', padding: 0, border: 'none', background: 'none' }}
+                        className="practice-diagram-btn"
                         aria-label="Enlarge diagram"
                       >
                         <img
@@ -1078,14 +1208,7 @@ export const PracticeView: React.FC = () => {
                           alt={currentQuestion.imageAlt || `Question ${currentQuestion.number} Diagram`}
                           width={640}
                           height={360}
-                          style={{
-                            maxWidth: '100%',
-                            height: 'auto',
-                            aspectRatio: '16 / 9',
-                            objectFit: 'contain',
-                            borderRadius: 'var(--radius-sm)',
-                            border: '1px solid var(--line)',
-                          }}
+                          className="practice-diagram-img"
                         />
                       </button>
                     </div>
@@ -1099,22 +1222,10 @@ export const PracticeView: React.FC = () => {
                   isSubmitted) && (
                   <div
                     data-testid="mistake-root-cause-panel"
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 'var(--space-3)',
-                      backgroundColor: 'var(--paper)',
-                      border: '1px solid var(--line)',
-                      borderRadius: 'var(--radius-md)',
-                      padding: 'var(--space-3) var(--space-4)',
-                      marginBottom: 'var(--space-5)',
-                      flexWrap: 'wrap',
-                    }}
+                    className="practice-root-cause-panel"
                   >
-                    <span style={{ fontSize: 'var(--font-small-size)', fontWeight: 600, color: 'var(--muted)' }}>
-                      Mistake Root Cause:
-                    </span>
-                    <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
+                    <span className="practice-root-cause-label">Mistake Root Cause:</span>
+                    <div className="practice-root-cause-chips">
                       {[
                         { id: 'conceptual_gap' as const, label: 'Conceptual Gap' },
                         { id: 'calculation_slip' as const, label: 'Calculation Slip' },
@@ -1128,17 +1239,11 @@ export const PracticeView: React.FC = () => {
                             data-testid={`root-cause-${rc.id}`}
                             aria-pressed={isSelected}
                             onClick={() => handleSetRootCause(currentQuestion.id, rc.id)}
-                            style={{
-                              padding: '6px 14px',
-                              borderRadius: 'var(--radius-full)',
-                              border: `1.5px solid ${isSelected ? 'var(--green)' : 'var(--line)'}`,
-                              backgroundColor: isSelected ? 'var(--sage)' : 'var(--surface)',
-                              color: isSelected ? 'var(--green)' : 'var(--ink)',
-                              fontWeight: isSelected ? 600 : 400,
-                              fontSize: 'var(--font-small-size)',
-                              cursor: 'pointer',
-                              transition: 'all 0.15s ease',
-                            }}
+                            className={
+                              isSelected
+                                ? 'practice-root-cause-chip practice-root-cause-chip--selected'
+                                : 'practice-root-cause-chip'
+                            }
                           >
                             {rc.label} {isSelected && '✓'}
                           </button>
@@ -1150,7 +1255,7 @@ export const PracticeView: React.FC = () => {
 
                 {/* Options for MCQ / MSQ */}
                 {currentQuestion.type !== 'nat' && (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)', marginBottom: 'var(--space-6)' }}>
+                  <div className="practice-options-list">
                     {currentQuestion.options.map((opt: QuestionOption) => {
                       const isSelected =
                         currentQuestion.type === 'msq'
@@ -1160,35 +1265,20 @@ export const PracticeView: React.FC = () => {
                       return (
                         <button
                           key={opt.label}
+                          type="button"
                           onClick={() => handleSelectOption(currentQuestion.id, opt.label)}
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: 'var(--space-3)',
-                            padding: 'var(--space-3) var(--space-4)',
-                            backgroundColor: isSelected ? 'var(--sage)' : 'var(--paper)',
-                            border: `1px solid ${isSelected ? 'var(--green)' : 'var(--line)'}`,
-                            borderRadius: 'var(--radius-md)',
-                            textAlign: 'left',
-                            cursor: 'pointer',
-                            minHeight: '44px',
-                            width: '100%',
-                            fontFamily: 'inherit',
-                            color: 'var(--ink)',
-                          }}
+                          className={
+                            isSelected
+                              ? 'practice-option-btn practice-option-btn--selected'
+                              : 'practice-option-btn'
+                          }
                         >
                           <span
-                            style={{
-                              fontWeight: 700,
-                              width: '28px',
-                              height: '28px',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              borderRadius: 'var(--radius-sm)',
-                              backgroundColor: isSelected ? 'var(--green)' : 'var(--line)',
-                              color: isSelected ? 'var(--on-green)' : 'var(--ink)',
-                            }}
+                            className={
+                              isSelected
+                                ? 'practice-option-label practice-option-label--selected'
+                                : 'practice-option-label'
+                            }
                           >
                             {opt.label}
                           </span>
@@ -1201,16 +1291,8 @@ export const PracticeView: React.FC = () => {
 
                 {/* NAT Input Field */}
                 {currentQuestion.type === 'nat' && (
-                  <div style={{ marginBottom: 'var(--space-6)' }}>
-                    <label
-                      htmlFor="nat-answer"
-                      style={{
-                        display: 'block',
-                        fontSize: 'var(--font-small-size)',
-                        fontWeight: 500,
-                        marginBottom: 'var(--space-2)',
-                      }}
-                    >
+                  <div className="practice-nat-wrap">
+                    <label htmlFor="nat-answer" className="practice-nat-label">
                       Enter numerical value:
                     </label>
                     <input
@@ -1220,53 +1302,28 @@ export const PracticeView: React.FC = () => {
                       inputMode="decimal"
                       value={responses[currentQuestion.id] ?? ''}
                       onChange={(e) => handleNatInput(currentQuestion.id, e.target.value)}
+                      onBlur={() =>
+                        setNatTouched((prev) => ({ ...prev, [currentQuestion.id]: true }))
+                      }
                       placeholder="e.g. 500"
-                      className="tabular-nums"
-                      style={{
-                        maxWidth: '280px',
-                        minHeight: '44px',
-                        fontSize: 'var(--font-body-size)',
-                        padding: 'var(--space-2) var(--space-3)',
-                        borderRadius: 'var(--radius-md)',
-                        border: '1px solid var(--line)',
-                        backgroundColor: 'var(--surface)',
-                        color: 'var(--ink)',
-                      }}
+                      className="practice-nat-input tabular-nums"
+                      {...getFieldValidationProps(natError, 'nat-answer-error')}
                     />
+                    <FieldError id="nat-answer-error" error={natError} />
                   </div>
                 )}
 
                 {/* Review Notes Warning if applicable */}
                 {currentQuestion.reviewNotes && (
-                  <div
-                    style={{
-                      backgroundColor: 'var(--paper)',
-                      border: '1px solid var(--review)',
-                      borderRadius: 'var(--radius-md)',
-                      padding: 'var(--space-3) var(--space-4)',
-                      marginBottom: 'var(--space-4)',
-                    }}
-                  >
-                    <strong style={{ color: 'var(--review-text)', display: 'block', fontSize: 'var(--font-small-size)' }}>
-                      Question Review Note:
-                    </strong>
-                    <p style={{ margin: 0, fontSize: 'var(--font-small-size)', color: 'var(--ink)' }}>
-                      {currentQuestion.reviewNotes}
-                    </p>
+                  <div className="practice-review-note">
+                    <strong className="practice-review-note-title">Question Review Note:</strong>
+                    <p className="practice-review-note-body">{currentQuestion.reviewNotes}</p>
                   </div>
                 )}
 
-                {/* Practice Mode Actions: Solution Toggle, Copy AI Prompt, Topic-to-Mission */}
-                {mode === 'practice' && (
-                  <div
-                    style={{
-                      display: 'flex',
-                      gap: 'var(--space-3)',
-                      alignItems: 'center',
-                      flexWrap: 'wrap',
-                      marginBottom: 'var(--space-5)',
-                    }}
-                  >
+                {/* Practice or Post-Submit Exam Mode Actions: Solution Toggle, Copy AI Prompt, Topic-to-Mission */}
+                {canRevealSolutions && (
+                  <div className="practice-mode-actions">
                     <Button
                       variant="secondary"
                       onClick={() =>
@@ -1275,17 +1332,12 @@ export const PracticeView: React.FC = () => {
                           [currentQuestion.id]: !showSolution[currentQuestion.id],
                         })
                       }
-                      style={{ minHeight: '40px' }}
                     >
                       {showSolution[currentQuestion.id] ? 'Hide Solution' : 'Show Solution and Working'}
                     </Button>
 
                     {/* Zero-cost Copy AI Prompt button */}
-                    <Button
-                      variant="secondary"
-                      onClick={handleCopyAiPrompt}
-                      style={{ minHeight: '40px' }}
-                    >
+                    <Button variant="secondary" onClick={handleCopyAiPrompt}>
                       {copiedPrompt ? 'Copied prompt!' : 'Copy AI Prompt'}
                     </Button>
 
@@ -1294,76 +1346,194 @@ export const PracticeView: React.FC = () => {
                       <Button
                         variant="secondary"
                         onClick={() => handleGoToMission(currentQuestion.topicId!)}
-                        style={{ minHeight: '40px' }}
                       >
                         Start mission for this topic
                       </Button>
                     )}
+
+                    {/* Revision Sheet deep-link(s) — only when canRevealSolutions is true */}
+                    {(() => {
+                      const topicSheets = currentQuestion.topicId
+                        ? getRevisionSheetsForTopic(currentQuestion.topicId)
+                        : [];
+                      const questionSheets =
+                        topicSheets.length > 0
+                          ? topicSheets
+                          : currentQuestion.subjectId
+                          ? getRevisionSheetsForSubject(currentQuestion.subjectId)
+                          : [];
+
+                      return questionSheets.map((sheet) => (
+                        <Button
+                          key={sheet.id}
+                          variant="secondary"
+                          onClick={() => handleOpenRevisionSheet(sheet.id)}
+                        >
+                          Open {sheet.title} Sheet
+                        </Button>
+                      ));
+                    })()}
                   </div>
                 )}
 
-                {/* Solution display in practice mode */}
-                {mode === 'practice' && showSolution[currentQuestion.id] && (
-                  <div
-                    style={{
-                      marginBottom: 'var(--space-5)',
-                      padding: 'var(--space-4)',
-                      backgroundColor: 'var(--sage)',
-                      borderRadius: 'var(--radius-md)',
-                      border: '1px solid var(--line)',
-                    }}
-                  >
-                    <div style={{ marginBottom: 'var(--space-2)', display: 'flex', gap: 'var(--space-2)', alignItems: 'center' }}>
-                      <strong>Answer:</strong>
-                      <span>
-                        {currentQuestion.answer.status === 'none' || currentQuestion.answer.status === 'needs-review'
-                          ? 'Under verification'
-                          : String(currentQuestion.answer.value)}
-                      </span>
-                      <Badge variant={currentQuestion.answer.status}>
-                        {currentQuestion.answer.status}
-                      </Badge>
-                    </div>
+                {/* Solution & Smart-Notes display in Practice Mode or Post-Submit Exam Mode */}
+                {canRevealSolutions && showSolution[currentQuestion.id] && (() => {
+                  const topicName = currentQuestion.topicId
+                    ? allTopics.find((t) => t.id === currentQuestion.topicId)?.name
+                    : undefined;
+                  const smartMeta = getQuestionSmartNoteMeta(currentQuestion, topicName);
+                  const feynmanId = `feynman-note-${currentQuestion.id}`;
+                  const feynmanErrorId = `feynman-error-${currentQuestion.id}`;
+                  const feynmanDraft = feynmanDrafts[currentQuestion.id] ?? '';
+                  const feynmanErr = feynmanErrors[currentQuestion.id] ?? null;
+                  const isFeynmanSaved = Boolean(feynmanSaved[currentQuestion.id]);
 
-                    {currentQuestion.solution && (
-                      <div>
-                        <strong>Solution:</strong>
-                        <div style={{ marginTop: 'var(--space-2)' }}>
-                          <KaTeXView content={currentQuestion.solution} />
-                        </div>
+                  return (
+                    <div key={currentQuestion.id} className="practice-solution-box">
+                      <div className="practice-solution-meta">
+                        <NoteTierBadge tier={smartMeta.noteTier} />
                       </div>
-                    )}
-                  </div>
-                )}
+
+                      <ActiveRecallGroup showToolbar>
+                        <ActiveRecall label="Answer Key">
+                          <div className="practice-solution-answer-row">
+                            <strong>Answer:</strong>
+                            <span className="tabular-nums">
+                              {currentQuestion.answer.status === 'none' || currentQuestion.answer.status === 'needs-review'
+                                ? 'Under verification'
+                                : String(currentQuestion.answer.value)}
+                            </span>
+                            <Badge variant={currentQuestion.answer.status}>
+                              {currentQuestion.answer.status}
+                            </Badge>
+                          </div>
+                        </ActiveRecall>
+
+                        {currentQuestion.solution && (
+                          <ActiveRecall label="Solution Working">
+                            <div>
+                              <strong>Solution:</strong>
+                              <div className="practice-solution-body">
+                                <MathMarkdown content={currentQuestion.solution} />
+                              </div>
+                            </div>
+                          </ActiveRecall>
+                        )}
+
+                        {smartMeta.recallPrompts.map((rp, idx) => (
+                          <ActiveRecall key={idx} label={rp.prompt}>
+                            <div className="practice-solution-body">
+                              <MathMarkdown content={rp.answer} />
+                            </div>
+                          </ActiveRecall>
+                        ))}
+                      </ActiveRecallGroup>
+
+                      <div className="practice-solution-callouts">
+                        <SmartNoteCallout kind="trap" title="Mistake / Trap Warning">
+                          <MathMarkdown content={smartMeta.trapNote} />
+                        </SmartNoteCallout>
+
+                        <SmartNoteCallout
+                          kind="feynman"
+                          title={
+                            <label htmlFor={feynmanId} className="practice-feynman-label">
+                              Feynman Gap-Check (Plain Intuition)
+                            </label>
+                          }
+                        >
+                          <MathMarkdown content={smartMeta.feynmanIntuition} />
+                          <div className="practice-feynman-form">
+                            <span>Summarize the governing rule and assumptions in your own words:</span>
+                            <textarea
+                              id={feynmanId}
+                              rows={3}
+                              value={feynmanDraft}
+                              onChange={(e) => {
+                                const next = e.target.value;
+                                setFeynmanDrafts((prev) => ({ ...prev, [currentQuestion.id]: next }));
+                                setFeynmanSaved((prev) => ({ ...prev, [currentQuestion.id]: '' }));
+                                if (feynmanErrors[currentQuestion.id]) {
+                                  setFeynmanErrors((prev) => ({
+                                    ...prev,
+                                    [currentQuestion.id]: validateFeynmanNote(next),
+                                  }));
+                                }
+                              }}
+                              placeholder="Explain the core rule, units, and boundary conditions in plain words..."
+                              className="practice-feynman-textarea"
+                              {...getFieldValidationProps(feynmanErr, feynmanErrorId)}
+                            />
+                            <FieldError id={feynmanErrorId} error={feynmanErr} />
+                            <div className="practice-feynman-actions">
+                              <Button
+                                type="button"
+                                variant="secondary"
+                                onClick={() => handleSaveFeynman(currentQuestion)}
+                              >
+                                Save Feynman Check
+                              </Button>
+                              {isFeynmanSaved && (
+                                <span className="practice-feynman-saved">
+                                  Saved locally
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </SmartNoteCallout>
+                      </div>
+                    </div>
+                  );
+                })()}
 
                 {/* Question Bottom Actions */}
-                <div
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    borderTop: '1px solid var(--line)',
-                    paddingTop: 'var(--space-4)',
-                  }}
-                >
-                  <div style={{ display: 'flex', gap: 'var(--space-3)', alignItems: 'center' }}>
+                <div className="practice-bottom-actions">
+                  <div className="practice-bottom-left">
                     <Button
                       variant="quiet"
                       onClick={() => handleToggleMarkReview(currentQuestion.id)}
-                      style={{ color: markedForReview[currentQuestion.id] ? 'var(--gold-text)' : 'var(--muted)' }}
+                      className={
+                        markedForReview[currentQuestion.id]
+                          ? 'practice-bottom-btn-marked'
+                          : 'practice-bottom-btn-muted'
+                      }
                     >
                       {markedForReview[currentQuestion.id] ? '★ Marked for Review' : '☆ Mark for Review'}
                     </Button>
                     <Button
                       variant="quiet"
+                      disabled={flaggedPyqIds.has(currentQuestion.id)}
+                      onClick={() => {
+                        const catalog = getExamTracksCatalog();
+                        const mappedTopic = currentQuestion.topicId
+                          ? getSharedTopicForGateTopic(catalog, currentQuestion.topicId) ??
+                            currentQuestion.topicId
+                          : undefined;
+                        storageAdapter.addQuestionFlag({
+                          sourceKind: 'question',
+                          sourceId: currentQuestion.id,
+                          sourceLabel: selectedPaper?.title || `PYQ ${currentQuestion.subjectId}`,
+                          exam: 'gate-ec',
+                          topic: mappedTopic,
+                          questionRef: `Q${currentQuestion.number} (${currentQuestion.id})`,
+                        });
+                      }}
+                      className="practice-bottom-btn-muted"
+                    >
+                      {flaggedPyqIds.has(currentQuestion.id)
+                        ? 'Flagged in Retry Queue'
+                        : 'Save to Retry Queue'}
+                    </Button>
+                    <Button
+                      variant="quiet"
                       onClick={() => handleClearResponse(currentQuestion.id)}
-                      style={{ color: 'var(--muted)' }}
+                      className="practice-bottom-btn-muted"
                     >
                       Clear Response
                     </Button>
                   </div>
 
-                  <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
+                  <div className="practice-bottom-right">
                     <Button
                       variant="secondary"
                       onClick={() => handleNavigateQuestion(Math.max(0, currentIndex - 1))}
@@ -1384,65 +1554,39 @@ export const PracticeView: React.FC = () => {
             )}
 
             {/* Right Palette Rail */}
-            <div
-              style={{
-                backgroundColor: 'var(--surface)',
-                border: '1px solid var(--line)',
-                borderRadius: 'var(--radius-lg)',
-                padding: 'var(--space-5)',
-              }}
-            >
-              <h2 style={{ fontSize: 'var(--font-h3-size)', marginBottom: 'var(--space-4)' }}>
-                Question Palette
-              </h2>
+            <div className="practice-palette-card">
+              <h2 className="practice-palette-title">Question Palette</h2>
 
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(5, 1fr)',
-                  gap: 'var(--space-2)',
-                  marginBottom: 'var(--space-6)',
-                }}
-              >
+              <div className="practice-palette-grid">
                 {displayedQuestions.map((q: Question, idx: number) => {
-                  const isAnswered = responses[q.id] !== undefined && responses[q.id] !== '';
+                  const isAnswered = hasResponse(responses[q.id]);
                   const isMarked = markedForReview[q.id];
                   const isCurrent = idx === currentIndex;
 
-                  let bgColor = 'var(--paper)';
-                  let textColor = 'var(--ink)';
-
+                  let stateClass = '';
                   if (isCurrent) {
-                    bgColor = 'var(--green)';
-                    textColor = 'var(--on-green)';
+                    stateClass = 'practice-palette-btn--current';
                   } else if (isMarked) {
-                    bgColor = 'var(--gold)';
-                    textColor = 'var(--surface)';
+                    stateClass = isAnswered
+                      ? 'practice-palette-btn--marked-answered'
+                      : 'practice-palette-btn--marked';
                   } else if (isAnswered) {
-                    bgColor = 'var(--sage)';
-                    textColor = 'var(--green)';
+                    stateClass = 'practice-palette-btn--answered';
                   }
 
                   return (
                     <button
                       key={q.id}
-                      onClick={() => handleNavigateQuestion(idx)}
-                      className="tabular-nums"
-                      style={{
-                        height: '40px',
-                        width: '100%',
-                        borderRadius: 'var(--radius-sm)',
-                        border: '1px solid var(--line)',
-                        backgroundColor: bgColor,
-                        color: textColor,
-                        fontWeight: 600,
-                        cursor: 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        fontSize: 'var(--font-small-size)',
-                      }}
+                      type="button"
+                      onClick={() => jumpFromPalette(idx)}
+                      className={
+                        stateClass
+                          ? `practice-palette-btn tabular-nums ${stateClass}`
+                          : 'practice-palette-btn tabular-nums'
+                      }
                       aria-label={`Question ${q.number}`}
+                      aria-current={isCurrent ? 'step' : undefined}
+                      aria-description={`${isAnswered ? 'Answered' : 'Unanswered'}${isMarked ? ', marked for review' : ''}`}
                     >
                       {q.number}
                     </button>
@@ -1450,26 +1594,53 @@ export const PracticeView: React.FC = () => {
                 })}
               </div>
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', fontSize: 'var(--font-label-size)', color: 'var(--muted)', marginBottom: 'var(--space-6)' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-                  <span style={{ width: '12px', height: '12px', borderRadius: '2px', backgroundColor: 'var(--sage)', border: '1px solid var(--green)' }} />
+              <div className="practice-palette-legend">
+                <div className="practice-legend-item">
+                  <span className="practice-legend-swatch practice-legend-swatch--answered" />
                   <span>Answered</span>
+                  <strong>{displayedQuestions.length - unanswered.length} / {displayedQuestions.length}</strong>
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-                  <span style={{ width: '12px', height: '12px', borderRadius: '2px', backgroundColor: 'var(--gold)' }} />
+                <div className="practice-legend-item">
+                  <span className="practice-legend-swatch practice-legend-swatch--marked" />
                   <span>Marked for review</span>
+                  <strong>{marked.length}</strong>
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-                  <span style={{ width: '12px', height: '12px', borderRadius: '2px', backgroundColor: 'var(--paper)', border: '1px solid var(--line)' }} />
+                <div className="practice-legend-item">
+                  <span className="practice-legend-swatch practice-legend-swatch--unanswered" />
                   <span>Unanswered</span>
+                  <strong>{unanswered.length}</strong>
                 </div>
               </div>
 
-              <Button variant="primary" fullWidth onClick={handleSubmit} style={{ minHeight: '48px' }}>
+              <div className="practice-review-jumps">
+                <Button
+                  variant="secondary"
+                  disabled={nextUnanswered === undefined || nextUnanswered === currentIndex}
+                  onClick={() => jumpFromPalette(nextUnanswered)}
+                >
+                  Next unanswered
+                </Button>
+                <Button
+                  variant="secondary"
+                  disabled={nextMarked === undefined || nextMarked === currentIndex}
+                  onClick={() => jumpFromPalette(nextMarked)}
+                >
+                  Next marked
+                </Button>
+              </div>
+
+              <Button
+                variant="primary"
+                fullWidth
+                onClick={handleSubmit}
+                className="practice-submit-btn"
+              >
                 Submit and Score
               </Button>
             </div>
           </div>
+        </>
+      )}
         </>
       )}
 

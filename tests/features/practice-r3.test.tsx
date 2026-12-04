@@ -126,4 +126,74 @@ describe('Practice Screen CBT & Tabs Enhancements (R3)', () => {
     fireEvent.keyDown(window, { key: 'M' });
     expect(markBtn).toHaveTextContent('☆ Mark for Review');
   });
+
+  it('recovers cleanly from empty Mistakes queue via Switch to All Questions (Baseline Bug #1)', () => {
+    render(
+      <MemoryRouter>
+        <PracticeView />
+      </MemoryRouter>
+    );
+
+    fireEvent.click(screen.getByRole('tab', { name: /Mistakes/i }));
+    expect(screen.getByText(/No Missed Questions in Queue/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Switch to All Questions/i }));
+    expect(screen.getByRole('tab', { name: /Year-wise/i })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('button', { name: 'Go to Question 1' })).toBeInTheDocument();
+  });
+
+  it('recovers cleanly from empty Topic-wise selection via Switch to Full Papers (Baseline Bug #1)', () => {
+    render(
+      <MemoryRouter>
+        <PracticeView />
+      </MemoryRouter>
+    );
+
+    fireEvent.click(screen.getByRole('tab', { name: /Topic-wise/i }));
+    const topicSelect = screen.getByLabelText(/Topic:/i) as HTMLSelectElement;
+    // Choose a topic with 0 imported questions if available, or clear topic selection
+    const emptyOpt = Array.from(topicSelect.options).find((o) => o.text.includes('(0 Qs)'));
+    fireEvent.change(topicSelect, { target: { value: emptyOpt ? emptyOpt.value : '' } });
+
+    expect(screen.getByText(/No Questions Loaded for this Topic/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Switch to Full Papers/i }));
+
+    expect(screen.getByRole('tab', { name: /Year-wise/i })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('button', { name: 'Go to Question 1' })).toBeInTheDocument();
+  });
+
+  it('validates NAT input with FieldError without mutating scientific/decimal precision', () => {
+    render(
+      <MemoryRouter>
+        <PracticeView />
+      </MemoryRouter>
+    );
+
+    // Question 3 in gate-ec-2024 is NAT
+    fireEvent.click(screen.getByRole('button', { name: 'Go to Question 3' }));
+    const natInput = screen.getByLabelText(/Enter numerical value:/i) as HTMLInputElement;
+    expect(natInput).toHaveClass('tabular-nums');
+    expect(natInput).not.toHaveAttribute('aria-invalid', 'true');
+
+    // Blur while empty -> inline FieldError
+    fireEvent.blur(natInput);
+    expect(natInput).toHaveAttribute('aria-invalid', 'true');
+    const errId = natInput.getAttribute('aria-describedby');
+    expect(errId).toBeTruthy();
+    expect(document.getElementById(errId!)).toHaveTextContent(/Enter a numerical value/i);
+
+    // Preserves scientific & trailing-decimal precision verbatim without clamping
+    for (const val of ['1e-12', '-5.0', '0.06', '500.00']) {
+      fireEvent.change(natInput, { target: { value: val } });
+      expect(natInput.value).toBe(val);
+      expect(natInput).not.toHaveAttribute('aria-invalid', 'true');
+      expect(document.getElementById(errId!)).toBeNull();
+    }
+
+    // Clear Response clears validation error cleanly
+    fireEvent.change(natInput, { target: { value: '' } });
+    expect(natInput).toHaveAttribute('aria-invalid', 'true');
+    fireEvent.click(screen.getByRole('button', { name: /Clear Response/i }));
+    expect(natInput).not.toHaveAttribute('aria-invalid', 'true');
+  });
 });

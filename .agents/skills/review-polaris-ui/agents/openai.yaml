@@ -1,0 +1,4 @@
+interface:
+  display_name: "Review Polaris UI"
+  short_description: "Review study flows, timer handoffs and tracker navigation"
+  default_prompt: "Use $review-polaris-ui to review the current Polaris study flow and give me a prioritized list of fixes with reproducible checks."

@@ -169,3 +169,17 @@ Measured on real use only. No target number is claimed in the product or in mark
 8. Is the existing Polaris star mark (`mark.svg`) the final logo? Until confirmed, the mission marker is a plain geometric star component that can be swapped.
 
 Scope calls made by the planner, listed so the owner can reverse them: the mock-test log is in the MVP under Tracker; bookmarks, a profile page and an exam picker are not; the assistant drafts mission text as `draft`.
+
+## 11. Unified Multi-Track & Smart-Notes Extensions (Implemented)
+
+- **7 Electronics Exam Tracks:** Polaris now supports multi-track preparation across GATE EC, RRB JE, UPSC ESE (E&T), SSC JE Telecom, ISRO ICRB, DRDO RAC Scientist B, and BARC (`content/exam-tracks.json`, 83 shared topics including a 55-topic Shared ECE starter list and 39 GATE crosswalk entries).
+- **Engineering Mathematics Revision Sheets (`/sheets`, `/sheets/:sheetId`):** Six offline Swiss tear-sheets (Linear Algebra, Numerical Methods, Complex Variables, Differential Equations, Distributions & Statistics, Probability & Random Variables) with 12 inline geometric diagrams, 18 quick-reference tables, 48 traps, 24 active-recall quick checks, and bidirectional deep links from Today, Missions, Practice, and Multi-Exam Checklist.
+- **Outside Practice & Multi-Exam Log:** Log external `Questions`, coaching `Mock`, and `Interview` sessions across any track or `Exam unassigned` with inline assignment repair inside `/practice` (`Outside Log`).
+- **8 Style Atlas Themes & Dual Layouts:** Editorial hairline and Classic card layouts paired with 8 accessible WCAG AA themes, quick-switcher view transitions, Smart-Notes (blur-to-reveal active recall, Feynman gap-checks, wikilinks, Blunder Book), and optional `.env`-gated multi-device cloud sync.
+
+## 12. Full Study Session Loop (Next Public Release)
+
+- **Smart Today Decision Engine (`src/domain/study-planner.ts`):** Open Today slots prioritize (1) confirmed bookings, (2) nearest upcoming exam/mock milestone, (3) unfinished shared topics covered across multiple active tracks, (4) unreviewed flagged questions, and (5) unfinished single-exam topics.
+- **Draft -> Confirm Study Planner & Catch-Up:** Students configure upcoming exam/mock dates and weekly weekday availability, preview a 14-day schedule draft, confirm bookings, resolve missed sessions via explicit catch-up suggestions, and review availability conflict previews without silently shifting confirmed slots or erasing logged minutes.
+- **Topic Practice Logging & Append-Only Revision Undo:** Log outside practice directly from any topic row on the Multi-Exam Checklist (explicit exam choice required when shared), and undo the latest accidental revision append-only via `revisionUndo`.
+- **Flagged Questions & Retry Queue:** Flag workbook or mock questions from Practice Outside Log or Tracker Mock Test Log, review with Exam Room status/exam filters, keep `Mark Reviewed` at zero added attempts, log `Retry` attempts linked via `retryOfFlagId` while keeping original mock scores/dates immutable, and approve or leave `(Mock + Flag)` pairs explicitly at sign-in.

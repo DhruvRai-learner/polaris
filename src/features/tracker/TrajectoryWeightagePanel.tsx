@@ -122,7 +122,7 @@ export const TrajectoryWeightagePanel: React.FC<TrajectoryWeightagePanelProps> =
     <div className="tracker-panel">
       {/* Section 1: Score Trajectory 2025 -> 2026 -> 2027 */}
       <section aria-labelledby="trajectory-heading">
-        <div className="tracker-section-head" style={{ marginBottom: 'var(--space-4)' }}>
+        <div className="tracker-section-head tracker-section-head--spaced">
           <div>
             <h2 id="trajectory-heading" className="tracker-section-title">
               GATE Score Trajectory (2025 to 2027)
@@ -146,7 +146,7 @@ export const TrajectoryWeightagePanel: React.FC<TrajectoryWeightagePanelProps> =
 
             return (
               <article key={rec.year} className="tracker-card">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 'var(--space-2)' }}>
+                <div className="tracker-card-head">
                   <span className="tracker-kpi-label">{rec.label}</span>
                   <Badge variant={rec.year === 2027 ? 'gold' : rec.year === 2026 ? 'verified' : 'status'}>
                     {rec.year}
@@ -183,7 +183,7 @@ export const TrajectoryWeightagePanel: React.FC<TrajectoryWeightagePanelProps> =
                     </div>
                   ) : null}
                   {rec.targetGapLabel ? (
-                    <div style={{ color: 'var(--gold-text)', fontWeight: 600 }}>
+                    <div className="tracker-target-gap">
                       {rec.targetGapLabel}
                     </div>
                   ) : null}
@@ -196,7 +196,7 @@ export const TrajectoryWeightagePanel: React.FC<TrajectoryWeightagePanelProps> =
 
       {/* Section 2: 11-Subject 10-Yr vs 5-Yr Weightage & Synced Progress */}
       <section aria-labelledby="weightage-heading">
-        <div className="tracker-section-head" style={{ marginBottom: 'var(--space-4)' }}>
+        <div className="tracker-section-head tracker-section-head--spaced">
           <div>
             <h2 id="weightage-heading" className="tracker-section-title">
               Subject Weightages (10-Year vs 5-Year Avg)
@@ -206,7 +206,7 @@ export const TrajectoryWeightagePanel: React.FC<TrajectoryWeightagePanelProps> =
             </p>
           </div>
 
-          <div className="tracker-filter-field" style={{ flex: '0 1 260px' }}>
+          <div className="tracker-filter-field tracker-filter-field--sort">
             <label htmlFor="weightage-sort" className="tracker-filter-label">
               Sort subjects by
             </label>
@@ -251,7 +251,7 @@ export const TrajectoryWeightagePanel: React.FC<TrajectoryWeightagePanelProps> =
 
                 return (
                   <tr key={row.id}>
-                    <td style={{ fontWeight: 500 }}>{row.subject}</td>
+                    <td className="tracker-cell-medium">{row.subject}</td>
                     <td>
                       <Badge variant="status">{row.tier}</Badge>
                     </td>
@@ -261,8 +261,8 @@ export const TrajectoryWeightagePanel: React.FC<TrajectoryWeightagePanelProps> =
                     <td className="tabular-nums">
                       {row.w23} / {row.w24} / {row.w25}
                     </td>
-                    <td className="tabular-nums" style={{ minWidth: '170px' }}>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
+                    <td className="tabular-nums tracker-col-progress">
+                      <div className="tracker-progress-stack">
                         <span>
                           {row.done} / {row.total} ({row.lecturePct}%)
                         </span>

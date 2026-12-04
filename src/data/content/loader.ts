@@ -1,25 +1,34 @@
 import type {
   Exam,
+  ExamTracksCatalog,
   Mission,
   MotivationItem,
   Paper,
   Question,
+  RevisionSheet,
+  RevisionSheetId,
   SkillsConfig,
   Syllabus,
 } from '@/domain/types';
+import { REVISION_SHEET_ORDER } from '@/domain/revision-sheets';
+import { RevisionSheetSchema } from './schemas';
 
 import gateEceSyllabusRaw from '../../../content/syllabus/gate-ece.json';
 import skillsConfigRaw from '../../../content/config/skills.json';
 import gateEceExamRaw from '../../../content/exams/gate-ece.json';
 import rrbJeExamRaw from '../../../content/exams/rrb-je-ece.json';
 import sscJeExamRaw from '../../../content/exams/ssc-je.json';
+import { getExamTracksCatalog } from './exam-tracks-catalog';
 import motivationRaw from '../../../content/motivation.json';
 import gateEc2024Raw from '../../../content/questions/gate-ece/gate-ec-2024.json';
 
 // Eagerly glob all mission files
-const missionModules = import.meta.glob<Record<string, unknown>>('../../../content/missions/gate-ece/*.json', {
-  eager: true,
-});
+const missionModules = import.meta.glob<Record<string, unknown>>(
+  '../../../content/missions/gate-ece/*.json',
+  {
+    eager: true,
+  },
+);
 
 const missionsMap = new Map<string, Mission>();
 for (const mod of Object.values(missionModules)) {
@@ -27,6 +36,32 @@ for (const mod of Object.values(missionModules)) {
   if (mission && mission.id) {
     missionsMap.set(mission.id, mission);
   }
+}
+
+const revisionSheetModules = import.meta.glob<Record<string, unknown>>(
+  '../../../content/revision-sheets/*.json',
+  { eager: true },
+);
+
+const revisionSheetsMap = new Map<RevisionSheetId, RevisionSheet>();
+for (const mod of Object.values(revisionSheetModules)) {
+  const raw = (mod['default'] || mod) as unknown;
+  const parsed = RevisionSheetSchema.safeParse(raw);
+  if (parsed.success) {
+    revisionSheetsMap.set(parsed.data.id, parsed.data);
+  }
+}
+
+const orderedRevisionSheets: RevisionSheet[] = REVISION_SHEET_ORDER.map((id) =>
+  revisionSheetsMap.get(id),
+).filter((sheet): sheet is RevisionSheet => sheet !== undefined);
+
+export function getRevisionSheets(): RevisionSheet[] {
+  return [...orderedRevisionSheets];
+}
+
+export function getRevisionSheet(sheetId: string): RevisionSheet | null {
+  return revisionSheetsMap.get(sheetId as RevisionSheetId) ?? null;
 }
 
 export const contentLoader = {
@@ -105,5 +140,17 @@ export const contentLoader = {
 
   getAllMissions(): Mission[] {
     return Array.from(missionsMap.values());
+  },
+
+  getRevisionSheets(): RevisionSheet[] {
+    return getRevisionSheets();
+  },
+
+  getRevisionSheet(sheetId: string): RevisionSheet | null {
+    return getRevisionSheet(sheetId);
+  },
+
+  getExamTracksCatalog(): ExamTracksCatalog {
+    return getExamTracksCatalog();
   },
 };

@@ -1,5 +1,14 @@
 import React, { useEffect, useRef } from 'react';
 import { Button } from '@/ui/Button';
+import {
+  INSTANT_TRANSITION,
+  POPOVER_TRANSITION,
+  UI_SPRING,
+  m,
+  useMotionProviderActive,
+  usePolarisReducedMotion,
+} from '@/ui/motion';
+import './DiagramModal.css';
 
 export interface DiagramModalProps {
   image: { src: string; alt: string } | null;
@@ -9,6 +18,11 @@ export interface DiagramModalProps {
 export const DiagramModal: React.FC<DiagramModalProps> = ({ image, onClose }) => {
   const closeRef = useRef<HTMLButtonElement | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  const motionActive = useMotionProviderActive();
+  const prefersReducedMotion = usePolarisReducedMotion();
+  const shouldAnimate = motionActive && !prefersReducedMotion;
 
   useEffect(() => {
     if (!image) return;
@@ -21,7 +35,7 @@ export const DiagramModal: React.FC<DiagramModalProps> = ({ image, onClose }) =>
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
-        onClose();
+        onCloseRef.current();
       } else if (event.key === 'Tab') {
         event.preventDefault();
         closeRef.current?.focus();
@@ -34,74 +48,46 @@ export const DiagramModal: React.FC<DiagramModalProps> = ({ image, onClose }) =>
       window.removeEventListener('keydown', onKeyDown);
       previousFocusRef.current?.focus();
     };
-  }, [image, onClose]);
+  }, [image]);
 
   if (!image) return null;
 
   return (
-    <div
+    <m.div
       role="presentation"
+      className="diagram-modal-backdrop"
+      initial={shouldAnimate ? { opacity: 0 } : false}
+      animate={{ opacity: 1 }}
+      transition={shouldAnimate ? POPOVER_TRANSITION : INSTANT_TRANSITION}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      style={{
-        position: 'fixed',
-        inset: 0,
-        backgroundColor: 'rgba(18, 26, 22, 0.7)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        zIndex: 1000,
-        padding: 'var(--space-4)',
-      }}
     >
-      <div
+      <m.div
         role="dialog"
         aria-modal="true"
         aria-label="Enlarged diagram"
-        style={{
-          backgroundColor: 'var(--surface)',
-          border: '1px solid var(--line)',
-          borderRadius: 'var(--radius-modal)',
-          maxWidth: '720px',
-          width: '100%',
-          padding: 'var(--space-5)',
-          boxShadow: 'var(--shadow-lift)',
-        }}
+        className="diagram-modal-panel"
+        initial={shouldAnimate ? { opacity: 0, y: 10, scale: 0.98 } : false}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={shouldAnimate ? UI_SPRING : INSTANT_TRANSITION}
       >
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            marginBottom: 'var(--space-4)',
-            borderBottom: '1px solid var(--line)',
-            paddingBottom: 'var(--space-2)',
-          }}
-        >
-          <strong style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--font-h3-size)' }}>
-            Diagram
-          </strong>
+        <div className="diagram-modal-header">
+          <strong className="diagram-modal-title">Diagram</strong>
           <Button ref={closeRef} variant="quiet" onClick={onClose}>
             Close
           </Button>
         </div>
-        <div style={{ display: 'flex', justifyContent: 'center' }}>
+        <div className="diagram-modal-body">
           <img
             src={image.src}
             alt={image.alt}
             width={640}
             height={360}
-            style={{
-              maxWidth: '100%',
-              height: 'auto',
-              aspectRatio: '16 / 9',
-              objectFit: 'contain',
-              borderRadius: 'var(--radius-sm)',
-            }}
+            className="diagram-modal-img"
           />
         </div>
-      </div>
-    </div>
+      </m.div>
+    </m.div>
   );
 };

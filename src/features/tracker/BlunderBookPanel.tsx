@@ -1,15 +1,27 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { SUBJECT_WEIGHTAGES } from '@/domain/gate-tracker-data';
+import { getBlunderSmartNoteMeta, type WikilinkResolutionContext } from '@/domain/smart-notes';
 import { storageAdapter } from '@/data/storage/storage-adapter';
 import type { BlunderEntry, BlunderErrorType, BlunderSource } from '@/domain/types';
-import { Badge } from '@/ui/Badge';
+import { ActiveRecall, ActiveRecallGroup, RevealAllButton } from '@/ui/ActiveRecall';
+import { Badge, NoteTierBadge } from '@/ui/Badge';
 import { Button } from '@/ui/Button';
 import { Dialog } from '@/ui/Dialog';
+import { FieldError, getFieldValidationProps } from '@/ui/FieldError';
+import { MathMarkdown } from '@/ui/MathMarkdown';
 import { StateBlock } from '@/ui/StateBlock';
+import { getDefaultWikilinkContext } from '@/ui/WikilinkText';
 import './TrackerView.css';
 
 interface BlunderBookPanelProps {
   blunders: readonly BlunderEntry[];
+  highlightedBlunderId?: string | null;
+  wikilinkContext?: WikilinkResolutionContext;
+}
+
+interface BlunderFieldErrors {
+  title?: string;
+  note?: string;
 }
 
 type ResolutionFilter = 'ALL' | 'Active' | 'Resolved';
@@ -30,7 +42,11 @@ function formatSourceLabel(source: BlunderSource): string {
   }
 }
 
-export const BlunderBookPanel: React.FC<BlunderBookPanelProps> = ({ blunders }) => {
+export const BlunderBookPanel: React.FC<BlunderBookPanelProps> = ({
+  blunders,
+  highlightedBlunderId = null,
+  wikilinkContext,
+}) => {
   const [subjectFilter, setSubjectFilter] = useState<string>('ALL');
   const [errorTypeFilter, setErrorTypeFilter] = useState<'ALL' | BlunderErrorType>('ALL');
   const [resolutionFilter, setResolutionFilter] = useState<ResolutionFilter>('ALL');
@@ -44,7 +60,24 @@ export const BlunderBookPanel: React.FC<BlunderBookPanelProps> = ({ blunders }) 
   const [draftErrorType, setDraftErrorType] = useState<BlunderErrorType>('Conceptual');
   const [draftTitle, setDraftTitle] = useState('');
   const [draftNote, setDraftNote] = useState('');
+  const [draftFixHeuristic, setDraftFixHeuristic] = useState('');
+  const [draftRederivation, setDraftRederivation] = useState('');
   const [addError, setAddError] = useState<string | null>(null);
+  const [addFieldErrors, setAddFieldErrors] = useState<BlunderFieldErrors>({});
+  const highlightedCardRef = useRef<HTMLElement | null>(null);
+
+  const effectiveWikilinkContext = useMemo(
+    () => wikilinkContext ?? getDefaultWikilinkContext(),
+    [wikilinkContext, blunders],
+  );
+
+  useEffect(() => {
+    if (!highlightedBlunderId) return;
+    const el = highlightedCardRef.current;
+    if (el && typeof el.scrollIntoView === 'function') {
+      el.scrollIntoView({ block: 'nearest' });
+    }
+  }, [highlightedBlunderId]);
 
   const subjectOptions = useMemo(() => {
     const seen = new Set<string>(SUBJECT_WEIGHTAGES.map((s) => s.subject));
@@ -96,27 +129,52 @@ export const BlunderBookPanel: React.FC<BlunderBookPanelProps> = ({ blunders }) 
     setDraftErrorType('Conceptual');
     setDraftTitle('');
     setDraftNote('');
+    setDraftFixHeuristic('');
+    setDraftRederivation('');
     setAddError(null);
+    setAddFieldErrors({});
     setIsAddOpen(true);
   };
 
   const closeAddModal = () => {
     setIsAddOpen(false);
     setAddError(null);
+    setAddFieldErrors({});
   };
 
   const handleAddSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+
+    const nextErrors: BlunderFieldErrors = {};
+    if (!draftTitle.trim()) {
+      nextErrors.title = 'Please enter a concept or question reference.';
+    }
+    if (!draftNote.trim()) {
+      nextErrors.note = 'Please describe what went wrong and the prevention rule.';
+    }
+
+    if (nextErrors.title || nextErrors.note) {
+      setAddFieldErrors(nextErrors);
+      setAddError('Please enter both a concept reference and the mistake description.');
+      return;
+    }
+
     try {
+      setAddFieldErrors({});
       setAddError(null);
       storageAdapter.addBlunder({
         subject: draftSubject,
         errorType: draftErrorType,
         title: draftTitle,
         note: draftNote,
+        noteTier: 'mistake-trap',
+        ...(draftFixHeuristic.trim() ? { fixHeuristic: draftFixHeuristic.trim() } : {}),
+        ...(draftRederivation.trim() ? { rederivationPrompt: draftRederivation.trim() } : {}),
       });
       setDraftTitle('');
       setDraftNote('');
+      setDraftFixHeuristic('');
+      setDraftRederivation('');
       closeAddModal();
     } catch (err) {
       setAddError(err instanceof Error ? err.message : 'Unable to add blunder entry.');
@@ -125,23 +183,27 @@ export const BlunderBookPanel: React.FC<BlunderBookPanelProps> = ({ blunders }) 
 
   return (
     <div className="tracker-panel">
-      <div className="tracker-section-head">
-        <div>
-          <h2 className="tracker-section-title">Blunder Book</h2>
-          <p className="tracker-section-subtitle tabular-nums">
-            Active: {counts.active} | Resolved: {counts.resolved} | Total: {counts.total} (showing{' '}
-            {filteredBlunders.length})
-          </p>
-        </div>
+      <ActiveRecallGroup className="tracker-blunder-recall-group">
+        <div className="tracker-section-head">
+          <div>
+            <h2 className="tracker-section-title">Blunder Book</h2>
+            <p className="tracker-section-subtitle tabular-nums">
+              Active: {counts.active} | Resolved: {counts.resolved} | Total: {counts.total} (showing{' '}
+              {filteredBlunders.length})
+            </p>
+          </div>
 
-        <Button variant="primary" onClick={openAddModal}>
-          Add Blunder
-        </Button>
-      </div>
+          <div className="tracker-section-actions">
+            <RevealAllButton />
+            <Button variant="primary" onClick={openAddModal}>
+              Add Blunder
+            </Button>
+          </div>
+        </div>
 
       {/* Filters Toolbar */}
       <div className="tracker-toolbar">
-        <div className="tracker-filter-field" style={{ flex: '2 1 220px' }}>
+        <div className="tracker-filter-field tracker-filter-field--wide">
           <label htmlFor="blunder-search" className="tracker-filter-label">
             Search blunders
           </label>
@@ -234,11 +296,28 @@ export const BlunderBookPanel: React.FC<BlunderBookPanelProps> = ({ blunders }) 
                 : entry.errorType === 'Silly'
                 ? 'needs-review'
                 : 'none';
+            const meta = getBlunderSmartNoteMeta(entry);
+            const isHighlighted = Boolean(highlightedBlunderId && entry.id === highlightedBlunderId);
+            const rederivationContent = entry.rederivationPrompt?.trim()
+              ? meta.rederivationPrompt
+              : 'Re-state the root cause, governing formula, and boundary check from memory without viewing the note.';
 
             return (
-              <article key={entry.id} className="tracker-blunder-card">
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+              <article
+                key={entry.id}
+                ref={isHighlighted ? highlightedCardRef : undefined}
+                data-blunder-id={entry.id}
+                data-highlighted={isHighlighted ? 'true' : undefined}
+                className={[
+                  'tracker-blunder-card',
+                  isHighlighted ? 'tracker-blunder-card--highlighted' : '',
+                ]
+                  .filter(Boolean)
+                  .join(' ')}
+              >
+                <div className="tracker-blunder-body">
                   <div className="tracker-blunder-badges">
+                    <NoteTierBadge tier={meta.noteTier} />
                     <Badge variant="status">{entry.subject}</Badge>
                     <Badge variant={errorVariant}>{entry.errorType}</Badge>
                     <Badge variant="source-key">{formatSourceLabel(entry.source)}</Badge>
@@ -248,12 +327,29 @@ export const BlunderBookPanel: React.FC<BlunderBookPanelProps> = ({ blunders }) 
                   </div>
 
                   <h3 className="tracker-blunder-title">{entry.title}</h3>
-                  <p className="tracker-blunder-note">{entry.note}</p>
+                  <MathMarkdown
+                    className="tracker-blunder-note"
+                    content={entry.note}
+                    wikilinkContext={effectiveWikilinkContext}
+                  />
+
+                  <ActiveRecall label="Fix Heuristic and Re-derivation">
+                    <div className="tracker-blunder-recall-body">
+                      <p className="tracker-blunder-recall-label">Fix Heuristic</p>
+                      <MathMarkdown
+                        content={meta.fixHeuristic}
+                        wikilinkContext={effectiveWikilinkContext}
+                      />
+                      <p className="tracker-blunder-recall-label">Re-derivation Prompt</p>
+                      <MathMarkdown
+                        content={rederivationContent}
+                        wikilinkContext={effectiveWikilinkContext}
+                      />
+                    </div>
+                  </ActiveRecall>
+
                   {entry.createdAt ? (
-                    <span
-                      className="tabular-nums"
-                      style={{ fontSize: 'var(--font-label-size)', color: 'var(--muted)' }}
-                    >
+                    <span className="tracker-blunder-date tabular-nums">
                       Logged: {entry.createdAt.slice(0, 10)}
                     </span>
                   ) : null}
@@ -281,6 +377,7 @@ export const BlunderBookPanel: React.FC<BlunderBookPanelProps> = ({ blunders }) 
           })}
         </div>
       )}
+      </ActiveRecallGroup>
 
       <Dialog isOpen={isAddOpen} onClose={closeAddModal} title="Add Blunder Entry">
         <form noValidate className="tracker-form" onSubmit={handleAddSubmit}>
@@ -338,9 +435,14 @@ export const BlunderBookPanel: React.FC<BlunderBookPanelProps> = ({ blunders }) 
               type="text"
               className="tracker-control"
               value={draftTitle}
-              onChange={(e) => setDraftTitle(e.target.value)}
+              onChange={(e) => {
+                setDraftTitle(e.target.value);
+                setAddFieldErrors((prev) => ({ ...prev, title: undefined }));
+              }}
               placeholder="e.g. Nyquist encirclement sign convention"
+              {...getFieldValidationProps(addFieldErrors.title, 'blunder-add-title-error')}
             />
+            <FieldError id="blunder-add-title-error" error={addFieldErrors.title} />
           </div>
 
           <div>
@@ -352,8 +454,41 @@ export const BlunderBookPanel: React.FC<BlunderBookPanelProps> = ({ blunders }) 
               rows={3}
               className="tracker-control"
               value={draftNote}
-              onChange={(e) => setDraftNote(e.target.value)}
+              onChange={(e) => {
+                setDraftNote(e.target.value);
+                setAddFieldErrors((prev) => ({ ...prev, note: undefined }));
+              }}
               placeholder="Describe the mistake and how to avoid it next time"
+              {...getFieldValidationProps(addFieldErrors.note, 'blunder-add-note-error')}
+            />
+            <FieldError id="blunder-add-note-error" error={addFieldErrors.note} />
+          </div>
+
+          <div>
+            <label htmlFor="blunder-add-fix-heuristic" className="tracker-filter-label">
+              Fix Heuristic (optional)
+            </label>
+            <input
+              id="blunder-add-fix-heuristic"
+              type="text"
+              className="tracker-control"
+              value={draftFixHeuristic}
+              onChange={(e) => setDraftFixHeuristic(e.target.value)}
+              placeholder="e.g. Zero independent sources and apply 1V test source"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="blunder-add-rederivation" className="tracker-filter-label">
+              Re-derivation Prompt (optional)
+            </label>
+            <input
+              id="blunder-add-rederivation"
+              type="text"
+              className="tracker-control"
+              value={draftRederivation}
+              onChange={(e) => setDraftRederivation(e.target.value)}
+              placeholder="e.g. Derive Rth from Vtest / Itest without notes"
             />
           </div>
 

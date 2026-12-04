@@ -1,5 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { storageAdapter } from '@/data/storage/storage-adapter';
+import { USER_THEMES } from '@/domain/themes';
+import { getStoredDeviceLayout, getStoredDeviceTheme } from '@/data/firestore/local-cache';
 
 describe('StorageAdapter import/export', () => {
   beforeEach(() => {
@@ -166,5 +168,42 @@ describe('StorageAdapter import/export', () => {
     // Resolve mistake removes it
     storageAdapter.resolveMistake('q-101');
     expect(storageAdapter.getMissedQuestionIds()).toEqual(['q-102']);
+  });
+
+  it('persists and imports all 9 UserTheme values and LayoutMode while keeping schemaVersion 1 compatibility', () => {
+    for (const theme of USER_THEMES) {
+      storageAdapter.updateProfile({ theme, layoutMode: 'card' });
+      const exported = storageAdapter.exportUserData();
+      expect(exported.schemaVersion).toBe(1);
+      expect(exported.profile.theme).toBe(theme);
+      expect(exported.profile.layoutMode).toBe('card');
+
+      storageAdapter.updateProfile({ theme: 'light', layoutMode: 'hairline' });
+      const result = storageAdapter.importUserData(JSON.stringify(exported));
+      expect(result.success).toBe(true);
+      expect(storageAdapter.getProfile().theme).toBe(theme);
+      expect(storageAdapter.getProfile().layoutMode).toBe('card');
+      expect(getStoredDeviceTheme()).toBe(theme);
+      expect(getStoredDeviceLayout()).toBe('card');
+    }
+
+    // Legacy v1 backup without layoutMode imports cleanly
+    const legacyBackup = storageAdapter.exportUserData();
+    delete legacyBackup.profile.layoutMode;
+    legacyBackup.profile.theme = 'editorial-ivory';
+    const legacyResult = storageAdapter.importUserData(JSON.stringify(legacyBackup));
+    expect(legacyResult.success).toBe(true);
+    expect(storageAdapter.getProfile().theme).toBe('editorial-ivory');
+    expect(getStoredDeviceTheme()).toBe('editorial-ivory');
+  });
+
+  it('deleteAccountData preserves active Style Atlas theme and layoutMode from device storage', () => {
+    storageAdapter.updateProfile({ theme: 'carbon-obsidian', layoutMode: 'card' });
+    storageAdapter.deleteAccountData();
+
+    expect(getStoredDeviceTheme()).toBe('carbon-obsidian');
+    expect(getStoredDeviceLayout()).toBe('card');
+    expect(storageAdapter.getProfile().theme).toBe('carbon-obsidian');
+    expect(storageAdapter.getProfile().layoutMode).toBe('card');
   });
 });

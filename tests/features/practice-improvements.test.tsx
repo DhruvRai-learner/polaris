@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import { contentLoader } from '@/data/content/loader';
 import { storageAdapter } from '@/data/storage/storage-adapter';
 import { PracticeView } from '@/features/practice/PracticeView';
 import { MissionsView } from '@/features/missions/MissionsView';
@@ -295,5 +296,104 @@ describe('Practice Flow Improvements Integration', () => {
 
     // Verify question is still Question 1 (didn't navigate or select)
     expect(screen.getByText(/Question 1/i)).toBeInTheDocument();
+  });
+
+  it('8. suppresses CBT shortcuts (1, Enter, C, M, N, P) while DiagramModal is open', () => {
+    const realPapers = contentLoader.getPapers('gate-ece');
+    const papersWithDiagram = realPapers.map((paper, pIdx) =>
+      pIdx === 0
+        ? {
+            ...paper,
+            questions: paper.questions.map((q, qIdx) =>
+              qIdx === 1
+                ? { ...q, image: '/sample-diagram.png', imageAlt: 'Q2 Circuit Diagram' }
+                : q
+            ),
+          }
+        : paper
+    );
+    const papersSpy = vi.spyOn(contentLoader, 'getPapers').mockReturnValue(papersWithDiagram);
+
+    try {
+      render(
+        <MemoryRouter>
+          <PracticeView />
+        </MemoryRouter>
+      );
+
+      // Navigate to Question 2 and select Option A
+      fireEvent.keyDown(window, { key: 'n' });
+      expect(screen.getByText('Question 2')).toBeInTheDocument();
+      fireEvent.keyDown(window, { key: '1' });
+
+      const selectedBefore = document.querySelectorAll('.practice-option-btn--selected');
+      expect(selectedBefore).toHaveLength(1);
+      expect(selectedBefore[0]).toHaveTextContent(/^A/);
+      expect(screen.getByRole('button', { name: /☆ Mark for Review/i })).toBeInTheDocument();
+
+      // Open DiagramModal
+      fireEvent.click(screen.getByRole('button', { name: /Enlarge diagram/i }));
+      expect(screen.getByRole('dialog', { name: /Enlarged diagram/i })).toBeInTheDocument();
+
+      // All CBT shortcuts must be suppressed while DiagramModal is open
+      for (const key of ['2', 'Enter', 'c', 'm', 'n', 'p']) {
+        fireEvent.keyDown(window, { key });
+      }
+
+      // Close DiagramModal and assert Question 2 state is untouched
+      fireEvent.click(screen.getByRole('button', { name: /Close/i }));
+      expect(screen.queryByRole('dialog', { name: /Enlarged diagram/i })).not.toBeInTheDocument();
+
+      expect(screen.getByText('Question 2')).toBeInTheDocument();
+      const selectedAfter = document.querySelectorAll('.practice-option-btn--selected');
+      expect(selectedAfter).toHaveLength(1);
+      expect(selectedAfter[0]).toHaveTextContent(/^A/);
+      expect(screen.getByRole('button', { name: /☆ Mark for Review/i })).toBeInTheDocument();
+    } finally {
+      papersSpy.mockRestore();
+    }
+  });
+
+  it('9. suppresses CBT shortcuts (1, Enter, C, M, N, P) while focus is in a <select> control', () => {
+    render(
+      <MemoryRouter>
+        <PracticeView />
+      </MemoryRouter>
+    );
+
+    // 1) Test #paper-select on Question 2 with Option A selected
+    fireEvent.keyDown(window, { key: 'n' });
+    expect(screen.getByText('Question 2')).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: '1' });
+
+    const paperSelect = screen.getByLabelText(/Select Paper:/i);
+    paperSelect.focus();
+    for (const key of ['2', 'Enter', 'c', 'm', 'n', 'p']) {
+      fireEvent.keyDown(paperSelect, { key });
+    }
+
+    expect(screen.getByText('Question 2')).toBeInTheDocument();
+    const selectedAfterPaper = document.querySelectorAll('.practice-option-btn--selected');
+    expect(selectedAfterPaper).toHaveLength(1);
+    expect(selectedAfterPaper[0]).toHaveTextContent(/^A/);
+    expect(screen.getByRole('button', { name: /☆ Mark for Review/i })).toBeInTheDocument();
+
+    // 2) Test #subject-select in Topic Practice
+    fireEvent.click(screen.getByRole('button', { name: /Topic Practice/i }));
+    const topicSelect = screen.getByLabelText(/Topic:/i);
+    fireEvent.change(topicSelect, { target: { value: 'networks-kcl-kvl-theorems' } });
+    fireEvent.keyDown(window, { key: '1' });
+
+    const subjectSelect = screen.getByLabelText(/Subject:/i);
+    subjectSelect.focus();
+    for (const key of ['2', 'Enter', 'c', 'm', 'n', 'p']) {
+      fireEvent.keyDown(subjectSelect, { key });
+    }
+
+    expect(screen.getByText('Question 1')).toBeInTheDocument();
+    const selectedAfterSubject = document.querySelectorAll('.practice-option-btn--selected');
+    expect(selectedAfterSubject).toHaveLength(1);
+    expect(selectedAfterSubject[0]).toHaveTextContent(/^A/);
+    expect(screen.getByRole('button', { name: /☆ Mark for Review/i })).toBeInTheDocument();
   });
 });

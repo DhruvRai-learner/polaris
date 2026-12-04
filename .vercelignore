@@ -1,0 +1,8 @@
+polaris-archive/
+.env
+.env.*
+!.env.example
+.firebase/
+coverage/
+node_modules/
+dist/

@@ -14,8 +14,9 @@ Status: draft for owner approval. Depends on PRD.md. Data shapes live in DATABAS
 | Validation | Zod | One schema validates content files at build and user data at the edge. |
 | Math display | KaTeX | GATE questions need equations. |
 | Backend | Firebase Auth and Cloud Firestore, hosted on Firebase Hosting | Accounts, sync and offline cache without running a server. |
-| Styling | Plain CSS with design tokens (CSS custom properties) | See DESIGN_SYSTEM.md. No utility-class framework. |
-| Tests | Vitest, Testing Library, Playwright, Firebase emulators | See TESTING.md. |
+| Styling | Plain CSS with design tokens (CSS custom properties), 8 themes, and `hairline` / `card` layout modes | See DESIGN_SYSTEM.md. No utility-class framework. |
+| Motion | `motion` (`LazyMotion` + `domAnimation` + `MotionConfig reducedMotion="user"`) for UI drawers, modals, and tabs; inline SVG `stroke-dashoffset` CSS transitions for Focus timer | Timer rings remain zero-dependency; UI transitions respect reduced motion. |
+| Tests | Vitest, Testing Library, `vitest.e2e.config.ts` E2E suite, Chrome DevTools live audit, Firebase rules check | See TESTING.md and UI_REDESIGN_PLAN.md. |
 
 Versions are pinned in the lockfile at project start. Do not upgrade major versions without an ADR note in this file.
 
@@ -50,11 +51,11 @@ polaris/
   src/
     app/                     routes, providers, shell
     features/                missions, practice, tracker, focus, skills, countdown, profile, settings
-    domain/                  scoring, skills, missions, picker, countdown, timer
-    data/                    content/, firestore/
-    ui/                      shared components
-    styles/                  tokens.css, base.css
-  scripts/                   validate-content, import-papers, import-workbook, verify-questions, publish-papers
+    domain/                  scoring, skills, missions, picker, countdown, timer, themes, smart-notes
+    data/                    content/, firestore/, storage/
+    ui/                      shared components (Button, Dialog, Tabs, Badge, KaTeXView, MathMarkdown, ActiveRecall, SmartNoteCallout, WikilinkText, FieldError, StarMarker, StateBlock)
+    styles/                  tokens.css, base.css, layout.css
+  scripts/                   validate-content, check-contrast, verify-questions, test-rules, bundle-katex-fonts, import-papers, import-workbook, publish-papers
   tests/e2e/
   firestore.rules
   firestore.indexes.json
@@ -103,3 +104,10 @@ Every data-backed screen implements four states: loading, empty, error, ready. E
 ## 10. Reference material
 
 The old Polaris build, the GATE ECE ledger and the OIR mock files are reference only. Port data through scripts in `scripts/`. Do not copy their code wholesale: the old build is a 164 KB single page with plain script tags and a hardcoded owner name.
+
+## 11. Multi-Track Catalog, Lazy Cloud Adapter & Bundle Splitting
+
+- `src/data/content/exam-tracks-catalog.ts` loads `content/exam-tracks.json` independently of `loader.ts` (keeping Node CLI checks free of Vite `import.meta.glob` macros and keeping entry bundles small).
+- `vite.config.ts` splits `vendor`, `katex`, `motion`, `cloud` (`firebase` / `@firebase`), `revision-sheets`, and `missions-content` chunks cleanly with zero CDN dependencies.
+- `src/data/firestore/firebase-client.ts` and `cloud-sync.ts` lazily dynamic-import `firebase/app`, `firebase/auth`, and `firebase/firestore/lite` strictly when all four `VITE_FIREBASE_*` environment variables are configured; unconfigured offline builds make zero network calls.
+- `src/domain/exam-tracks.ts` and `src/domain/backup.ts` keep `deriveTrackWorkspaceState`, `convertV1ToTrackEvents`, and `validateBackupJson` (supporting both `schemaVersion: 1` and `schemaVersion: 2`) pure and deterministic.

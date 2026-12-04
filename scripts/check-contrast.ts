@@ -1,6 +1,76 @@
 /**
- * Evaluates WCAG 2.1 relative luminance and contrast ratio between foreground and background hex colors.
+ * Evaluates WCAG 2.1 relative luminance and contrast ratio across all shipped
+ * themes defined in src/styles/tokens.css and cross-checks THEME_REGISTRY swatches.
  */
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { SHIPPED_THEME_IDS, THEME_REGISTRY, type ShippedThemeId } from '../src/domain/themes';
+
+const REQUIRED_COLOR_TOKENS = [
+  '--paper',
+  '--surface',
+  '--sage',
+  '--line',
+  '--border-interactive',
+  '--ink',
+  '--muted',
+  '--green',
+  '--on-green',
+  '--accent',
+  '--on-accent',
+  '--gold',
+  '--gold-text',
+  '--correct',
+  '--correct-text',
+  '--wrong',
+  '--wrong-text',
+  '--review',
+  '--review-text',
+  '--missed',
+  '--missed-text',
+  '--focus-ring-color',
+] as const;
+
+type ColorToken = (typeof REQUIRED_COLOR_TOKENS)[number];
+
+interface ContrastPairSpec {
+  label: string;
+  fg: ColorToken;
+  bg: ColorToken;
+  min: number;
+}
+
+const CONTRAST_PAIR_SPECS: readonly ContrastPairSpec[] = [
+  { label: 'ink on paper', fg: '--ink', bg: '--paper', min: 4.5 },
+  { label: 'ink on surface', fg: '--ink', bg: '--surface', min: 4.5 },
+  { label: 'ink on sage', fg: '--ink', bg: '--sage', min: 4.5 },
+  { label: 'muted on paper', fg: '--muted', bg: '--paper', min: 4.5 },
+  { label: 'muted on surface', fg: '--muted', bg: '--surface', min: 4.5 },
+  { label: 'muted on sage', fg: '--muted', bg: '--sage', min: 4.5 },
+  { label: 'on-accent on accent', fg: '--on-accent', bg: '--accent', min: 4.5 },
+  { label: 'accent on paper', fg: '--accent', bg: '--paper', min: 4.5 },
+  { label: 'accent on surface', fg: '--accent', bg: '--surface', min: 4.5 },
+  { label: 'accent on sage', fg: '--accent', bg: '--sage', min: 4.5 },
+  { label: 'gold-text on paper', fg: '--gold-text', bg: '--paper', min: 4.5 },
+  { label: 'gold-text on surface', fg: '--gold-text', bg: '--surface', min: 4.5 },
+  { label: 'gold-text on sage', fg: '--gold-text', bg: '--sage', min: 4.5 },
+  { label: 'correct-text on paper', fg: '--correct-text', bg: '--paper', min: 4.5 },
+  { label: 'correct-text on surface', fg: '--correct-text', bg: '--surface', min: 4.5 },
+  { label: 'correct-text on sage', fg: '--correct-text', bg: '--sage', min: 4.5 },
+  { label: 'wrong-text on paper', fg: '--wrong-text', bg: '--paper', min: 4.5 },
+  { label: 'wrong-text on surface', fg: '--wrong-text', bg: '--surface', min: 4.5 },
+  { label: 'wrong-text on sage', fg: '--wrong-text', bg: '--sage', min: 4.5 },
+  { label: 'review-text on paper', fg: '--review-text', bg: '--paper', min: 4.5 },
+  { label: 'review-text on surface', fg: '--review-text', bg: '--surface', min: 4.5 },
+  { label: 'missed-text on paper', fg: '--missed-text', bg: '--paper', min: 4.5 },
+  { label: 'missed-text on surface', fg: '--missed-text', bg: '--surface', min: 4.5 },
+  { label: 'focus-ring on paper', fg: '--focus-ring-color', bg: '--paper', min: 3.0 },
+  { label: 'focus-ring on surface', fg: '--focus-ring-color', bg: '--surface', min: 3.0 },
+  { label: 'focus-ring on sage', fg: '--focus-ring-color', bg: '--sage', min: 3.0 },
+  { label: 'border-interactive on paper', fg: '--border-interactive', bg: '--paper', min: 3.0 },
+  { label: 'border-interactive on surface', fg: '--border-interactive', bg: '--surface', min: 3.0 },
+];
 
 function hexToRgb(hex: string): [number, number, number] {
   const clean = hex.replace('#', '');
@@ -27,61 +97,163 @@ export function contrastRatio(hex1: string, hex2: string): number {
   return Math.round(((lighter + 0.05) / (darker + 0.05)) * 100) / 100;
 }
 
-export function runContrastCheck(): { pass: boolean; results: { pair: string; ratio: number; required: number; pass: boolean }[] } {
-  const lightPairs = [
-    { name: 'Light: ink on paper', fg: '#283e35', bg: '#f3f1e9', min: 4.5 },
-    { name: 'Light: ink on surface', fg: '#283e35', bg: '#fffef9', min: 4.5 },
-    { name: 'Light: muted on paper', fg: '#5b6358', bg: '#f3f1e9', min: 4.5 },
-    { name: 'Light: muted on surface', fg: '#5b6358', bg: '#fffef9', min: 4.5 },
-    { name: 'Light: muted on sage', fg: '#5b6358', bg: '#e4e9dc', min: 4.5 },
-    { name: 'Light: green on paper', fg: '#284f42', bg: '#f3f1e9', min: 4.5 },
-    { name: 'Light: on-green on green', fg: '#fffef9', bg: '#284f42', min: 4.5 },
-    { name: 'Light: gold-text on paper', fg: '#7a5a1e', bg: '#f3f1e9', min: 4.5 },
-    { name: 'Light: correct-text on paper', fg: '#1c6b3b', bg: '#f3f1e9', min: 4.5 },
-    { name: 'Light: wrong-text on paper', fg: '#a8231f', bg: '#f3f1e9', min: 4.5 },
-    { name: 'Light: review-text on paper', fg: '#8a4b08', bg: '#f3f1e9', min: 4.5 },
-    { name: 'Light: missed-text on paper', fg: '#8f4a3d', bg: '#f3f1e9', min: 4.5 },
-  ];
+function stripCssComments(css: string): string {
+  return css.replace(/\/\*[\s\S]*?\*\//g, '');
+}
 
-  const darkPairs = [
-    { name: 'Dark: text on bg', fg: '#ece9dc', bg: '#121a16', min: 4.5 },
-    { name: 'Dark: text on surface', fg: '#ece9dc', bg: '#1a2520', min: 4.5 },
-    { name: 'Dark: muted on bg', fg: '#a4ab9b', bg: '#121a16', min: 4.5 },
-    { name: 'Dark: accent-green on bg', fg: '#a9c79b', bg: '#121a16', min: 4.5 },
-    { name: 'Dark: text on accent-green button', fg: '#121a16', bg: '#a9c79b', min: 4.5 },
-    { name: 'Dark: gold on bg', fg: '#d9b877', bg: '#121a16', min: 4.5 },
-    { name: 'Dark: correct on bg', fg: '#6fd08c', bg: '#121a16', min: 4.5 },
-    { name: 'Dark: wrong on bg', fg: '#f08a80', bg: '#121a16', min: 4.5 },
-    { name: 'Dark: review on bg', fg: '#e7b45f', bg: '#121a16', min: 4.5 },
-    { name: 'Dark: missed on bg', fg: '#e0a091', bg: '#121a16', min: 4.5 },
-  ];
+function parseDeclarations(blockBody: string): Record<string, string> {
+  const vars: Record<string, string> = {};
+  const regex = /(--[a-zA-Z0-9-]+)\s*:\s*([^;]+);/g;
+  let match: RegExpExecArray | null = regex.exec(blockBody);
+  while (match !== null) {
+    const key = match[1]?.trim();
+    const val = match[2]?.trim();
+    if (key && val) {
+      vars[key] = val;
+    }
+    match = regex.exec(blockBody);
+  }
+  return vars;
+}
 
-  const allPairs = [...lightPairs, ...darkPairs];
+function resolveCssVar(
+  token: string,
+  vars: Record<string, string>,
+  seen = new Set<string>(),
+): string | null {
+  if (seen.has(token)) return null;
+  const raw = vars[token];
+  if (!raw) return null;
+  if (/^#[0-9a-fA-F]{6}$/.test(raw)) {
+    return raw.toLowerCase();
+  }
+  const varMatch = /^var\(\s*(--[a-zA-Z0-9-]+)\s*\)$/.exec(raw);
+  if (!varMatch || !varMatch[1]) return null;
+  const nextSeen = new Set(seen);
+  nextSeen.add(token);
+  return resolveCssVar(varMatch[1], vars, nextSeen);
+}
+
+export function parseThemeTokensFromCss(cssContent: string): Record<ShippedThemeId, Record<ColorToken, string>> {
+  const cleanCss = stripCssComments(cssContent);
+  const rawThemeBlocks = new Map<string, Record<string, string>>();
+
+  const blockRegex = /([^{}]+)\{([^{}]*)\}/g;
+  let match: RegExpExecArray | null = blockRegex.exec(cleanCss);
+  while (match !== null) {
+    const selectorGroup = match[1]?.trim() ?? '';
+    const body = match[2] ?? '';
+    const decls = parseDeclarations(body);
+    if (Object.keys(decls).length > 0) {
+      const selectors = selectorGroup.split(',').map((s) => s.trim());
+      for (const sel of selectors) {
+        if (sel === ':root' || sel === '[data-theme="light"]') {
+          const prev = rawThemeBlocks.get('light') ?? {};
+          rawThemeBlocks.set('light', { ...prev, ...decls });
+        } else {
+          const themeMatch = /^\[data-theme="([a-z0-9-]+)"\]$/.exec(sel);
+          if (themeMatch && themeMatch[1]) {
+            const prev = rawThemeBlocks.get(themeMatch[1]) ?? {};
+            rawThemeBlocks.set(themeMatch[1], { ...prev, ...decls });
+          }
+        }
+      }
+    }
+    match = blockRegex.exec(cleanCss);
+  }
+
+  const rootVars = rawThemeBlocks.get('light') ?? {};
+  const resolved = {} as Record<ShippedThemeId, Record<ColorToken, string>>;
+
+  for (const themeId of SHIPPED_THEME_IDS) {
+    const themeSpecific = rawThemeBlocks.get(themeId);
+    if (!themeSpecific) {
+      throw new Error(`Missing [data-theme="${themeId}"] block in src/styles/tokens.css`);
+    }
+    const mergedVars: Record<string, string> = {
+      ...rootVars,
+      ...themeSpecific,
+    };
+    const tokenMap = {} as Record<ColorToken, string>;
+    for (const token of REQUIRED_COLOR_TOKENS) {
+      const hex = resolveCssVar(token, mergedVars);
+      if (!hex) {
+        throw new Error(`Theme "${themeId}" token "${token}" did not resolve to a 6-digit hex color`);
+      }
+      tokenMap[token] = hex;
+    }
+    resolved[themeId] = tokenMap;
+  }
+
+  return resolved;
+}
+
+export function runContrastCheck(): {
+  pass: boolean;
+  results: { pair: string; ratio: number; required: number; pass: boolean }[];
+} {
+  const tokensPath = path.resolve(process.cwd(), 'src/styles/tokens.css');
+  const cssContent = fs.readFileSync(tokensPath, 'utf8');
+  const themeTokens = parseThemeTokensFromCss(cssContent);
+
+  const results: { pair: string; ratio: number; required: number; pass: boolean }[] = [];
   let allPass = true;
-  const results = allPairs.map((p) => {
-    const ratio = contrastRatio(p.fg, p.bg);
-    const pass = ratio >= p.min;
-    if (!pass) allPass = false;
-    return { pair: p.name, ratio, required: p.min, pass };
-  });
+
+  // Cross-check THEME_REGISTRY swatches against parsed tokens.css
+  for (const meta of THEME_REGISTRY) {
+    const tokens = themeTokens[meta.id];
+    for (const swatch of meta.swatches) {
+      const cssHex = tokens[swatch.token];
+      const registryHex = swatch.hex.toLowerCase();
+      const match = cssHex === registryHex;
+      if (!match) {
+        allPass = false;
+        results.push({
+          pair: `${meta.id}: registry swatch ${swatch.token} (${registryHex}) matches tokens.css (${cssHex})`,
+          ratio: 0,
+          required: 1,
+          pass: false,
+        });
+      }
+    }
+  }
+
+  // Evaluate 28 WCAG 2.1 contrast pairs for every shipped theme (8 x 28 = 224)
+  for (const themeId of SHIPPED_THEME_IDS) {
+    const tokens = themeTokens[themeId];
+    for (const spec of CONTRAST_PAIR_SPECS) {
+      const fg = tokens[spec.fg];
+      const bg = tokens[spec.bg];
+      const ratio = contrastRatio(fg, bg);
+      const pass = ratio >= spec.min;
+      if (!pass) allPass = false;
+      results.push({
+        pair: `${themeId}: ${spec.label}`,
+        ratio,
+        required: spec.min,
+        pass,
+      });
+    }
+  }
 
   return { pass: allPass, results };
 }
 
 if (process.argv[1]?.endsWith('check-contrast.ts')) {
-  console.log('Running WCAG 2.1 color contrast checks for design system tokens...\n');
+  console.log('Running WCAG 2.1 color contrast checks for all 8 Style Atlas themes...\n');
   const { pass, results } = runContrastCheck();
 
   for (const r of results) {
     const symbol = r.pass ? '✓' : '✗';
-    console.log(`${symbol} ${r.pair.padEnd(36)} -> ${r.ratio}:1 (required: ${r.required}:1)`);
+    console.log(`${symbol} ${r.pair.padEnd(46)} -> ${r.ratio}:1 (required: ${r.required}:1)`);
   }
 
+  console.log(`\nTotal checks evaluated: ${results.length}`);
   if (pass) {
-    console.log('\nAll token contrast checks passed WCAG AA requirements.');
+    console.log('All token contrast checks passed WCAG AA requirements across all 8 themes.');
     process.exit(0);
   } else {
-    console.error('\nSome contrast checks failed.');
+    console.error('Some contrast checks failed.');
     process.exit(1);
   }
 }

@@ -1,0 +1,175 @@
+.calc-root {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-width: 480px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.calc-display-panel {
+  background-color: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+  text-align: right;
+}
+
+.calc-status-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: var(--font-label-size);
+  color: var(--muted);
+  margin-bottom: var(--space-1);
+  gap: var(--space-2);
+}
+
+.calc-status-badges {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.calc-angle-badge {
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.calc-angle-badge--deg {
+  color: var(--green);
+}
+
+.calc-memory-badge {
+  color: var(--gold-text);
+  font-weight: 700;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.calc-expression {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--font-small-size);
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 240px;
+}
+
+.calc-main-display {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--font-h1-size);
+  line-height: var(--font-h1-line);
+  font-weight: 700;
+  color: var(--ink);
+  min-height: 40px;
+  overflow-x: auto;
+}
+
+.calc-main-display--error {
+  color: var(--wrong-text);
+}
+
+.calc-keypad-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-bottom: var(--space-1);
+}
+
+.calc-control-row,
+.calc-keypad-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(44px, 1fr));
+  gap: var(--space-1);
+}
+
+.calc-key {
+  min-height: var(--touch-min);
+  min-width: var(--touch-min);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-interactive);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 var(--space-1);
+}
+
+.calc-key--deg {
+  background-color: var(--sage);
+  color: var(--green);
+  font-weight: 700;
+  font-size: var(--font-label-size);
+}
+
+.calc-key--control {
+  background-color: var(--surface);
+  color: var(--ink);
+  font-size: var(--font-label-size);
+  font-weight: 600;
+}
+
+.calc-key--secondary {
+  background-color: var(--surface);
+  color: var(--ink);
+  font-size: var(--font-label-size);
+  font-weight: 500;
+}
+
+.calc-key--ac {
+  color: var(--wrong-text);
+  font-weight: 700;
+}
+
+.calc-key--op {
+  background-color: var(--sage);
+  color: var(--green);
+  font-size: var(--font-body-size);
+  font-weight: 700;
+}
+
+.calc-key--num {
+  background-color: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--font-body-size);
+  font-weight: 600;
+}
+
+.calc-bottom-row {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+
+.calc-key--clear {
+  min-height: var(--touch-min);
+  min-width: var(--touch-min);
+  background-color: var(--paper);
+  color: var(--muted);
+  border: 1px solid var(--border-interactive);
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+  cursor: pointer;
+  font-size: var(--font-body-size);
+}
+
+.calc-key--equals {
+  min-height: var(--touch-min);
+  min-width: var(--touch-min);
+  background-color: var(--green);
+  color: var(--on-green);
+  border: none;
+  border-radius: var(--radius-sm);
+  font-weight: 700;
+  font-size: var(--font-h3-size);
+  cursor: pointer;
+}

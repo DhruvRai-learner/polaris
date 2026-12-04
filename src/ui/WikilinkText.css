@@ -1,0 +1,91 @@
+.polaris-wikilink-wrapper {
+  position: relative;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.polaris-wikilink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch-min);
+  min-width: var(--touch-min);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--border-interactive);
+  border-radius: var(--radius-sm);
+  background-color: var(--sage);
+  color: var(--accent);
+  font-family: inherit;
+  font-size: inherit;
+  line-height: 1.3;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+  cursor: pointer;
+  vertical-align: middle;
+}
+
+.polaris-wikilink:hover {
+  border-color: var(--accent);
+}
+
+.polaris-wikilink:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+.polaris-wikilink--unresolved {
+  background-color: var(--surface);
+  color: var(--review-text);
+  border-style: dashed;
+  border-color: var(--review);
+}
+
+.polaris-wikilink-popover {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-lift);
+  font-size: var(--font-small-size);
+  line-height: var(--font-small-line);
+}
+
+.polaris-wikilink-popover-text {
+  color: var(--ink);
+}
+
+.polaris-wikilink-popover-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch-min);
+  min-width: var(--touch-min);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--border-interactive);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface);
+  color: var(--accent);
+  font-size: var(--font-small-size);
+  font-weight: 500;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.polaris-wikilink-popover-action:hover {
+  background-color: var(--sage);
+  border-color: var(--accent);
+}
+
+.polaris-wikilink-popover-action:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}

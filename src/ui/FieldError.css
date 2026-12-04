@@ -1,0 +1,6 @@
+.polaris-field-error {
+  margin: var(--space-1) 0 0;
+  font-size: var(--font-small-size);
+  line-height: var(--font-small-line);
+  color: var(--wrong-text);
+}

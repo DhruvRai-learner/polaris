@@ -224,7 +224,7 @@ describe('Tier 5 TrackerView UI & Accessibility Hardening', () => {
     const syllabusTab = screen.getByRole('tab', { name: /Syllabus Grid/i });
     const sprintTab = screen.getByRole('tab', { name: /40-Day Sprint/i });
     const testSeriesTab = screen.getByRole('tab', { name: /Test Series/i });
-    const planTab = screen.getByRole('tab', { name: /30-Day Plan/i });
+    const sharedChecklistTab = screen.getByRole('tab', { name: /Multi-Exam Checklist/i });
 
     syllabusTab.focus();
     expect(document.activeElement).toBe(syllabusTab);
@@ -241,9 +241,9 @@ describe('Tier 5 TrackerView UI & Accessibility Hardening', () => {
     expect(document.activeElement).toBe(sprintTab);
 
     fireEvent.keyDown(sprintTab, { key: 'End' });
-    expect(document.activeElement).toBe(planTab);
+    expect(document.activeElement).toBe(sharedChecklistTab);
 
-    fireEvent.keyDown(planTab, { key: 'Home' });
+    fireEvent.keyDown(sharedChecklistTab, { key: 'Home' });
     expect(document.activeElement).toBe(syllabusTab);
 
     // Dialog focus entry, Escape restoration, and backdrop close

@@ -10,11 +10,19 @@ import type {
 import { Badge } from '@/ui/Badge';
 import { Button } from '@/ui/Button';
 import { Dialog } from '@/ui/Dialog';
+import { FieldError, getFieldValidationProps } from '@/ui/FieldError';
 import { StateBlock } from '@/ui/StateBlock';
 import './TrackerView.css';
 
 interface TestSeriesPanelProps {
   testSeries: readonly TestSeriesEntry[];
+}
+
+interface TestLogFieldErrors {
+  marks?: string;
+  timeTaken?: string;
+  silly?: string;
+  conceptual?: string;
 }
 
 type SeriesFilter = TestSeriesProvider | 'ALL';
@@ -50,6 +58,7 @@ export const TestSeriesPanel: React.FC<TestSeriesPanelProps> = ({ testSeries }) 
   const [draftConceptual, setDraftConceptual] = useState('0');
   const [draftAction, setDraftAction] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
+  const [formFieldErrors, setFormFieldErrors] = useState<TestLogFieldErrors>({});
 
   const madeEasyCount = useMemo(
     () => testSeries.filter((t) => t.series === 'Made Easy').length,
@@ -148,11 +157,13 @@ export const TestSeriesPanel: React.FC<TestSeriesPanelProps> = ({ testSeries }) 
     setDraftConceptual(String(entry.conceptual));
     setDraftAction(entry.action);
     setFormError(null);
+    setFormFieldErrors({});
   };
 
   const closeLogModal = () => {
     setEditingId(null);
     setFormError(null);
+    setFormFieldErrors({});
   };
 
   const selectedEntry = useMemo(
@@ -164,30 +175,57 @@ export const TestSeriesPanel: React.FC<TestSeriesPanelProps> = ({ testSeries }) 
     e.preventDefault();
     if (!selectedEntry) return;
 
+    const nextFieldErrors: TestLogFieldErrors = {};
+
     let parsedMarks: number | null = null;
     if (draftMarks.trim() !== '') {
       const n = Number(draftMarks);
       if (!Number.isFinite(n)) {
-        setFormError('Marks obtained must be a finite number.');
-        return;
+        nextFieldErrors.marks = 'Marks obtained must be a finite number.';
+      } else if (n < -33) {
+        nextFieldErrors.marks = 'Marks obtained cannot be below -33.';
+      } else if (n > selectedEntry.maxMarks) {
+        nextFieldErrors.marks = `Marks obtained cannot exceed maximum marks (${selectedEntry.maxMarks}).`;
+      } else {
+        parsedMarks = n;
       }
-      parsedMarks = n;
     }
 
     let parsedTime: number | null = null;
     if (draftTimeTaken.trim() !== '') {
       const n = Number(draftTimeTaken);
-      if (!Number.isFinite(n)) {
-        setFormError('Time taken must be a finite non-negative number.');
-        return;
+      if (!Number.isFinite(n) || n < 0) {
+        nextFieldErrors.timeTaken = 'Time taken must be a finite non-negative number.';
+      } else {
+        parsedTime = n;
       }
-      parsedTime = n;
     }
 
     const parsedSilly = draftSilly.trim() === '' ? 0 : Number(draftSilly);
+    if (!Number.isInteger(parsedSilly) || parsedSilly < 0) {
+      nextFieldErrors.silly = 'Silly error count must be a non-negative integer.';
+    }
+
     const parsedConceptual = draftConceptual.trim() === '' ? 0 : Number(draftConceptual);
+    if (!Number.isInteger(parsedConceptual) || parsedConceptual < 0) {
+      nextFieldErrors.conceptual = 'Conceptual error count must be a non-negative integer.';
+    }
+
+    const firstFieldError =
+      nextFieldErrors.marks ??
+      nextFieldErrors.timeTaken ??
+      nextFieldErrors.silly ??
+      nextFieldErrors.conceptual ??
+      null;
+
+    if (firstFieldError) {
+      setFormFieldErrors(nextFieldErrors);
+      setFormError(firstFieldError);
+      return;
+    }
 
     try {
+      setFormFieldErrors({});
       setFormError(null);
       storageAdapter.updateTestSeriesEntry(selectedEntry.id, {
         status: draftStatus,
@@ -279,7 +317,7 @@ export const TestSeriesPanel: React.FC<TestSeriesPanelProps> = ({ testSeries }) 
               <span>
                 {bar.category} ({bar.durationLabel})
               </span>
-              <span className="tabular-nums" style={{ color: 'var(--muted)', fontWeight: 500 }}>
+              <span className="tracker-readiness-meta tabular-nums">
                 {bar.done} / {bar.total} ({bar.pct}%)
               </span>
             </div>
@@ -300,7 +338,7 @@ export const TestSeriesPanel: React.FC<TestSeriesPanelProps> = ({ testSeries }) 
 
       {/* Filter Toolbar */}
       <div className="tracker-toolbar">
-        <div className="tracker-filter-field" style={{ flex: '2 1 220px' }}>
+        <div className="tracker-filter-field tracker-filter-field--wide">
           <label htmlFor="test-series-search" className="tracker-filter-label">
             Search tests
           </label>
@@ -389,15 +427,13 @@ export const TestSeriesPanel: React.FC<TestSeriesPanelProps> = ({ testSeries }) 
             <tbody>
               {filteredEntries.map((t) => (
                 <tr key={t.id}>
-                  <td className="tabular-nums" style={{ fontWeight: 600, whiteSpace: 'nowrap' }}>
+                  <td className="tabular-nums tracker-cell-strong tracker-cell-nowrap">
                     {t.id}
                   </td>
-                  <td style={{ minWidth: '210px' }}>
-                    <div style={{ fontWeight: 500 }}>{t.title}</div>
+                  <td className="tracker-col-topic">
+                    <div className="tracker-test-title">{t.title}</div>
                     {t.availability ? (
-                      <div style={{ fontSize: 'var(--font-label-size)', color: 'var(--muted)' }}>
-                        {t.availability}
-                      </div>
+                      <div className="tracker-test-availability">{t.availability}</div>
                     ) : null}
                   </td>
                   <td>
@@ -405,7 +441,7 @@ export const TestSeriesPanel: React.FC<TestSeriesPanelProps> = ({ testSeries }) 
                       {t.category}
                     </Badge>
                   </td>
-                  <td className="tabular-nums" style={{ whiteSpace: 'nowrap' }}>
+                  <td className="tabular-nums tracker-cell-nowrap">
                     {t.mins}m / {t.maxMarks}M{t.qs !== null ? ` (${t.qs}Q)` : ''}
                   </td>
                   <td>
@@ -421,13 +457,13 @@ export const TestSeriesPanel: React.FC<TestSeriesPanelProps> = ({ testSeries }) 
                       {t.status}
                     </Badge>
                   </td>
-                  <td className="tabular-nums" style={{ whiteSpace: 'nowrap' }}>
+                  <td className="tabular-nums tracker-cell-nowrap">
                     {t.marks !== null ? `${t.marks} / ${t.maxMarks}` : 'Not logged'}
                   </td>
-                  <td className="tabular-nums" style={{ whiteSpace: 'nowrap' }}>
+                  <td className="tabular-nums tracker-cell-nowrap">
                     {t.silly}S / {t.conceptual}C
                   </td>
-                  <td style={{ minWidth: '170px' }}>{t.action || '-'}</td>
+                  <td className="tracker-col-action">{t.action || '-'}</td>
                   <td>
                     <Button
                       variant="secondary"
@@ -451,7 +487,7 @@ export const TestSeriesPanel: React.FC<TestSeriesPanelProps> = ({ testSeries }) 
       >
         {selectedEntry ? (
           <form noValidate className="tracker-form" onSubmit={handleLogSubmit}>
-            <div style={{ fontSize: 'var(--font-small-size)', color: 'var(--muted)' }}>
+            <div className="tracker-modal-meta">
               {selectedEntry.title} ({selectedEntry.series}, {selectedEntry.mins} mins, max{' '}
               {selectedEntry.maxMarks} marks)
             </div>
@@ -487,7 +523,7 @@ export const TestSeriesPanel: React.FC<TestSeriesPanelProps> = ({ testSeries }) 
                 <input
                   id="test-log-date"
                   type="date"
-                  className="tracker-control tabular-nums"
+                  className="tracker-control tracker-control--mono tabular-nums"
                   value={draftDate}
                   onChange={(e) => setDraftDate(e.target.value)}
                 />
@@ -503,11 +539,16 @@ export const TestSeriesPanel: React.FC<TestSeriesPanelProps> = ({ testSeries }) 
                   id="test-log-marks"
                   type="number"
                   step="0.25"
-                  className="tracker-control tabular-nums"
+                  className="tracker-control tracker-control--mono tabular-nums"
                   value={draftMarks}
-                  onChange={(e) => setDraftMarks(e.target.value)}
+                  onChange={(e) => {
+                    setDraftMarks(e.target.value);
+                    setFormFieldErrors((prev) => ({ ...prev, marks: undefined }));
+                  }}
                   placeholder="Leave blank if unattempted"
+                  {...getFieldValidationProps(formFieldErrors.marks, 'test-log-marks-error')}
                 />
+                <FieldError id="test-log-marks-error" error={formFieldErrors.marks} />
               </div>
               <div>
                 <label htmlFor="test-log-time" className="tracker-filter-label">
@@ -517,10 +558,15 @@ export const TestSeriesPanel: React.FC<TestSeriesPanelProps> = ({ testSeries }) 
                   id="test-log-time"
                   type="number"
                   min={0}
-                  className="tracker-control tabular-nums"
+                  className="tracker-control tracker-control--mono tabular-nums"
                   value={draftTimeTaken}
-                  onChange={(e) => setDraftTimeTaken(e.target.value)}
+                  onChange={(e) => {
+                    setDraftTimeTaken(e.target.value);
+                    setFormFieldErrors((prev) => ({ ...prev, timeTaken: undefined }));
+                  }}
+                  {...getFieldValidationProps(formFieldErrors.timeTaken, 'test-log-time-error')}
                 />
+                <FieldError id="test-log-time-error" error={formFieldErrors.timeTaken} />
               </div>
             </div>
 
@@ -534,10 +580,15 @@ export const TestSeriesPanel: React.FC<TestSeriesPanelProps> = ({ testSeries }) 
                   type="number"
                   min={0}
                   step={1}
-                  className="tracker-control tabular-nums"
+                  className="tracker-control tracker-control--mono tabular-nums"
                   value={draftSilly}
-                  onChange={(e) => setDraftSilly(e.target.value)}
+                  onChange={(e) => {
+                    setDraftSilly(e.target.value);
+                    setFormFieldErrors((prev) => ({ ...prev, silly: undefined }));
+                  }}
+                  {...getFieldValidationProps(formFieldErrors.silly, 'test-log-silly-error')}
                 />
+                <FieldError id="test-log-silly-error" error={formFieldErrors.silly} />
               </div>
               <div>
                 <label htmlFor="test-log-conceptual" className="tracker-filter-label">
@@ -548,10 +599,15 @@ export const TestSeriesPanel: React.FC<TestSeriesPanelProps> = ({ testSeries }) 
                   type="number"
                   min={0}
                   step={1}
-                  className="tracker-control tabular-nums"
+                  className="tracker-control tracker-control--mono tabular-nums"
                   value={draftConceptual}
-                  onChange={(e) => setDraftConceptual(e.target.value)}
+                  onChange={(e) => {
+                    setDraftConceptual(e.target.value);
+                    setFormFieldErrors((prev) => ({ ...prev, conceptual: undefined }));
+                  }}
+                  {...getFieldValidationProps(formFieldErrors.conceptual, 'test-log-conceptual-error')}
                 />
+                <FieldError id="test-log-conceptual-error" error={formFieldErrors.conceptual} />
               </div>
             </div>
 

@@ -1,0 +1,186 @@
+.skills-view {
+  min-width: 0;
+}
+
+.skills-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: var(--space-6);
+  border-bottom: var(--panel-rule);
+  padding-bottom: var(--space-4);
+}
+
+.skills-title {
+  font-size: var(--font-h1-size);
+  line-height: var(--font-h1-line);
+  margin-bottom: var(--space-1);
+}
+
+.skills-subtitle {
+  color: var(--muted);
+  font-size: var(--font-body-size);
+}
+
+/* Fibonacci Grid: Skill cards (5fr) + Activity stream (3fr) on wide desktop */
+.skills-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+  align-items: start;
+}
+
+.skills-grid > * {
+  min-width: 0;
+}
+
+@media (min-width: 960px) {
+  .skills-grid {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 3fr);
+  }
+}
+
+.skills-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+.skills-card {
+  background-color: var(--panel-bg);
+  border: var(--panel-border);
+  border-top: var(--panel-rule);
+  border-bottom: var(--panel-rule);
+  border-radius: var(--panel-radius);
+  padding: var(--space-5) 0;
+  min-width: 0;
+}
+
+[data-layout="card"] .skills-card {
+  padding: var(--space-5);
+  box-shadow: var(--shadow-lift);
+}
+
+.skills-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.skills-card-name {
+  font-size: var(--font-h3-size);
+  line-height: var(--font-h3-line);
+  margin: 0;
+  color: var(--ink);
+}
+
+.skills-card-desc {
+  font-size: var(--font-label-size);
+  color: var(--muted);
+}
+
+.skills-level-pill {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  background-color: var(--paper);
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--line);
+  flex-shrink: 0;
+}
+
+.skills-level-text {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  font-size: var(--font-small-size);
+  color: var(--gold-text);
+}
+
+.skills-progress-wrap {
+  margin-bottom: var(--space-3);
+}
+
+.skills-progress-track {
+  height: 8px;
+  background-color: var(--paper);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  border: 1px solid var(--line);
+}
+
+.skills-progress-fill {
+  height: 100%;
+  background-color: var(--green);
+  transition: width 300ms ease-out;
+}
+
+.skills-card-footer {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--font-label-size);
+  color: var(--muted);
+}
+
+.skills-activity-panel {
+  background-color: var(--panel-bg);
+  border: var(--panel-border);
+  border-top: var(--panel-rule);
+  border-bottom: var(--panel-rule);
+  border-radius: var(--panel-radius);
+  padding: var(--space-5) 0;
+  min-width: 0;
+}
+
+[data-layout="card"] .skills-activity-panel {
+  padding: var(--space-6);
+}
+
+.skills-activity-title {
+  font-size: var(--font-h2-size);
+  line-height: var(--font-h2-line);
+  margin-bottom: var(--space-4);
+}
+
+.skills-activity-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.skills-activity-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  background-color: var(--paper);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line);
+  font-size: var(--font-small-size);
+}
+
+.skills-activity-kind {
+  color: var(--ink);
+}
+
+.skills-activity-meta {
+  color: var(--muted);
+  margin-left: var(--space-2);
+}
+
+.skills-activity-time {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  font-size: var(--font-label-size);
+}

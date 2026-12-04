@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { storageAdapter } from '@/data/storage/storage-adapter';
 import { contentLoader } from '@/data/content/loader';
 import {
@@ -12,7 +12,35 @@ import { Button } from '@/ui/Button';
 import { Badge } from '@/ui/Badge';
 import { Dialog } from '@/ui/Dialog';
 import { StateBlock } from '@/ui/StateBlock';
-import type { MotivationItem, Run } from '@/domain/types';
+import { FieldError, getFieldValidationProps } from '@/ui/FieldError';
+import { MathMarkdown } from '@/ui/MathMarkdown';
+import { getMissionSmartNoteMeta } from '@/domain/smart-notes';
+import type { MotivationItem, Run, SharedStudyState } from '@/domain/types';
+import './FocusView.css';
+
+function validateTaskMinutes(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    return 'Target time limit is required (5 to 240 minutes).';
+  }
+  const parsed = Number(trimmed);
+  if (!Number.isFinite(parsed) || !Number.isInteger(parsed) || parsed < 5 || parsed > 240) {
+    return 'Enter a whole number between 5 and 240 minutes.';
+  }
+  return null;
+}
+
+function validateTestScore(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    return 'Enter a test score between 0 and 100.';
+  }
+  const parsed = Number(trimmed);
+  if (!Number.isFinite(parsed) || parsed < 0 || parsed > 100) {
+    return 'Test score must be a number between 0 and 100.';
+  }
+  return null;
+}
 
 export const FocusView: React.FC = () => {
   const [activeRun, setActiveRun] = useState<Run | null>(null);
@@ -20,12 +48,21 @@ export const FocusView: React.FC = () => {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [checklist, setChecklist] = useState<Record<number, boolean>>({});
   const [testScorePercent, setTestScorePercent] = useState<number>(75);
+  const [testScoreInput, setTestScoreInput] = useState<string>('75');
+  const [testScoreError, setTestScoreError] = useState<string | null>(null);
   const [motivationLine, setMotivationLine] = useState<MotivationItem | null>(null);
   const [freeTaskLabel, setFreeTaskLabel] = useState('');
   const [freeTaskMinutes, setFreeTaskMinutes] = useState(25);
+  const [freeTaskMinutesInput, setFreeTaskMinutesInput] = useState('25');
+  const [taskMinutesError, setTaskMinutesError] = useState<string | null>(null);
   const [abandonConfirm, setAbandonConfirm] = useState(false);
   const [masteredOfferTopicId, setMasteredOfferTopicId] = useState<string | null>(null);
   const [isResumedNotice, setIsResumedNotice] = useState(false);
+  const [isReflectionOpen, setIsReflectionOpen] = useState(false);
+  const [reflectionNote, setReflectionNote] = useState('');
+  const [loggedMinutesInput, setLoggedMinutesInput] = useState<string>('25');
+  const [sharedTopicProgress, setSharedTopicProgress] = useState<SharedStudyState | ''>('Studying');
+  const syncedRunIdRef = useRef<string | null>(null);
 
   const reloadRun = (currentDate = new Date()): Run | null => {
     try {
@@ -35,9 +72,17 @@ export const FocusView: React.FC = () => {
       if (run?.studyChecklist) {
         setChecklist(run.studyChecklist);
       }
+      if (run && syncedRunIdRef.current !== run.id) {
+        syncedRunIdRef.current = run.id;
+        setLoggedMinutesInput(String(run.limitMinutes));
+        setSharedTopicProgress(run.sharedTopicId ? 'Studying' : '');
+      } else if (!run) {
+        syncedRunIdRef.current = null;
+      }
       return run;
-    } catch (err: any) {
-      setLoadError(err?.message || 'Unable to load active focus session.');
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Unable to load active focus session.';
+      setLoadError(message || 'Unable to load active focus session.');
       return null;
     }
   };
@@ -51,8 +96,9 @@ export const FocusView: React.FC = () => {
           setIsResumedNotice(true);
         }
       }
-    } catch (err: any) {
-      setLoadError(err?.message || 'Unable to load active focus session.');
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Unable to load active focus session.';
+      setLoadError(message || 'Unable to load active focus session.');
     }
     return storageAdapter.subscribe(() => reloadRun());
   }, []);
@@ -124,8 +170,30 @@ export const FocusView: React.FC = () => {
     }
   }, [activeRun, now, motivationLine]);
 
+  const handleTaskMinutesChange = (raw: string) => {
+    setFreeTaskMinutesInput(raw);
+    const err = validateTaskMinutes(raw);
+    setTaskMinutesError(err);
+    if (!err) {
+      setFreeTaskMinutes(Number(raw.trim()));
+    }
+  };
+
+  const handlePresetMinutes = (minutes: number) => {
+    setFreeTaskMinutes(minutes);
+    setFreeTaskMinutesInput(String(minutes));
+    setTaskMinutesError(null);
+  };
+
   // Start a free task
-  const handleStartFreeTask = (minutes: number) => {
+  const handleStartFreeTask = () => {
+    const err = validateTaskMinutes(freeTaskMinutesInput);
+    setTaskMinutesError(err);
+    if (err) {
+      return;
+    }
+
+    const minutes = Number(freeTaskMinutesInput.trim());
     const label = freeTaskLabel.trim() || 'Free study task';
     const startTime = new Date();
     const deadline = new Date(startTime.getTime() + minutes * 60_000);
@@ -164,9 +232,34 @@ export const FocusView: React.FC = () => {
     }
   };
 
+  const handleTestScoreChange = (raw: string) => {
+    setTestScoreInput(raw);
+    const err = validateTestScore(raw);
+    setTestScoreError(err);
+    if (!err) {
+      setTestScorePercent(Number(raw.trim()));
+    }
+  };
+
   // Finish session
   const handleFinishRun = () => {
     if (!activeRun) return;
+
+    const mission =
+      activeRun.kind === 'mission' && activeRun.topicId
+        ? contentLoader.getMission(activeRun.topicId)
+        : null;
+
+    if (activeRun.kind === 'mission' && mission) {
+      const scoreErr = validateTestScore(testScoreInput);
+      setTestScoreError(scoreErr);
+      if (scoreErr) {
+        return;
+      }
+    }
+
+    const effectiveScore =
+      activeRun.kind === 'mission' && mission ? Number(testScoreInput.trim()) : testScorePercent;
 
     const finishTime = new Date().toISOString();
     const outcome = evaluateRunOutcome(
@@ -179,14 +272,11 @@ export const FocusView: React.FC = () => {
     let isChecklistComplete = true;
     let isTestPassed = true;
 
-    if (activeRun.kind === 'mission' && activeRun.topicId) {
-      const mission = contentLoader.getMission(activeRun.topicId);
-      if (mission) {
-        const totalSteps = mission.studySteps.length;
-        const checkedSteps = Object.values(checklist).filter(Boolean).length;
-        isChecklistComplete = checkedSteps >= totalSteps;
-        isTestPassed = testScorePercent >= mission.test.passPercent;
-      }
+    if (activeRun.kind === 'mission' && activeRun.topicId && mission) {
+      const totalSteps = mission.studySteps.length;
+      const checkedSteps = Object.values(checklist).filter(Boolean).length;
+      isChecklistComplete = checkedSteps >= totalSteps;
+      isTestPassed = effectiveScore >= mission.test.passPercent;
     }
 
     const credit = evaluateRunCredit(activeRun.kind, isChecklistComplete, isTestPassed);
@@ -221,10 +311,27 @@ export const FocusView: React.FC = () => {
       payload: {},
     });
 
+    const parsedLogged = Number.parseInt(loggedMinutesInput, 10);
+    const sessionMinutes =
+      Number.isInteger(parsedLogged) && parsedLogged > 0 ? parsedLogged : activeRun.limitMinutes;
+    const targetTopic = activeRun.sharedTopicId ?? activeRun.topicId;
+    storageAdapter.completeStudySession({
+      date: todayLocal,
+      minutes: sessionMinutes,
+      label: activeRun.taskLabel || (mission ? `Mission: ${mission.id}` : 'Focus study session'),
+      bookingId: activeRun.bookingId,
+      topicId: targetTopic,
+      exam: activeRun.examTrackId,
+      flagId: activeRun.flagId,
+      markTopicState:
+        targetTopic && sharedTopicProgress ? (sharedTopicProgress as SharedStudyState) : undefined,
+      runId: activeRun.id,
+    });
+
     setMotivationLine(null);
 
-    // If mission test was passed, prompt student to decide if topic should be marked as mastered
-    if (activeRun.kind === 'mission' && activeRun.topicId && isTestPassed) {
+    // Baseline bug #2 fix: Full credit & mastery dialog require BOTH all study steps checked AND test passed
+    if (activeRun.kind === 'mission' && activeRun.topicId && isChecklistComplete && isTestPassed) {
       setMasteredOfferTopicId(activeRun.topicId);
     }
   };
@@ -247,13 +354,14 @@ export const FocusView: React.FC = () => {
     setMotivationLine(null);
   };
 
+  const pad = (n: number) => n.toString().padStart(2, '0');
+
   // Format digital numerals into HH:MM:SS or MM:SS (always positive)
   const formatDigitalTime = (totalSeconds: number): string => {
     const abs = Math.abs(totalSeconds);
     const hrs = Math.floor(abs / 3600);
     const mins = Math.floor((abs % 3600) / 60);
     const secs = abs % 60;
-    const pad = (n: number) => n.toString().padStart(2, '0');
 
     if (hrs > 0) {
       return `${hrs}:${pad(mins)}:${pad(secs)}`;
@@ -281,11 +389,9 @@ export const FocusView: React.FC = () => {
     return `${Math.max(1, mins)} min left`;
   };
 
-  const pad = (n: number) => n.toString().padStart(2, '0');
-
   if (loadError) {
     return (
-      <div className="focus-view" style={{ maxWidth: '800px', margin: '0 auto', padding: 'var(--space-6) 0' }}>
+      <div className="focus-view focus-error-wrap">
         <StateBlock
           kind="error"
           title="Failed to Load Focus Session"
@@ -303,31 +409,18 @@ export const FocusView: React.FC = () => {
   if (!activeRun) {
     return (
       <div className="focus-view">
-        <div style={{ borderBottom: '1px solid var(--line)', paddingBottom: 'var(--space-4)', marginBottom: 'var(--space-6)' }}>
-          <h1 style={{ fontSize: 'var(--font-h1-size)', marginBottom: 'var(--space-1)' }}>Focus</h1>
-          <p style={{ color: 'var(--muted)', fontSize: 'var(--font-body-size)' }}>
+        <div className="focus-header">
+          <h1 className="focus-title">Focus</h1>
+          <p className="focus-subtitle">
             True deadline timers that keep you on pace and accountable.
           </p>
         </div>
 
-        <div
-          style={{
-            backgroundColor: 'var(--surface)',
-            border: '1px solid var(--line)',
-            borderRadius: 'var(--radius-lg)',
-            padding: 'var(--space-6)',
-            maxWidth: '600px',
-          }}
-        >
-          <h2 style={{ fontSize: 'var(--font-h2-size)', marginBottom: 'var(--space-4)' }}>
-            Start a Free Study Task
-          </h2>
+        <div className="focus-launcher-card">
+          <h2 className="focus-section-heading">Start a Free Study Task</h2>
 
-          <div style={{ marginBottom: 'var(--space-4)' }}>
-            <label
-              htmlFor="task-label"
-              style={{ display: 'block', fontSize: 'var(--font-small-size)', marginBottom: 'var(--space-1)' }}
-            >
+          <div className="focus-field-group">
+            <label htmlFor="task-label" className="focus-field-label">
               Task Description
             </label>
             <input
@@ -336,43 +429,43 @@ export const FocusView: React.FC = () => {
               value={freeTaskLabel}
               onChange={(e) => setFreeTaskLabel(e.target.value)}
               placeholder="e.g. Solve 10 PYQs on Thevenin theorem"
-              style={{ width: '100%' }}
+              className="focus-text-input"
             />
           </div>
 
-          <div style={{ marginBottom: 'var(--space-5)' }}>
-            <label
-              htmlFor="task-minutes"
-              style={{ display: 'block', fontSize: 'var(--font-small-size)', marginBottom: 'var(--space-1)' }}
-            >
+          <div className="focus-field-group focus-field-group--minutes">
+            <label htmlFor="task-minutes" className="focus-field-label">
               Target Time Limit (Minutes)
             </label>
-            <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap', alignItems: 'center' }}>
+            <div className="focus-minutes-row">
               <input
                 id="task-minutes"
                 type="number"
                 min="5"
                 max="240"
-                value={freeTaskMinutes}
-                onChange={(e) => setFreeTaskMinutes(Math.max(5, parseInt(e.target.value, 10) || 5))}
-                style={{ width: '90px' }}
+                value={freeTaskMinutesInput}
+                onChange={(e) => handleTaskMinutesChange(e.target.value)}
+                onBlur={() => setTaskMinutesError(validateTaskMinutes(freeTaskMinutesInput))}
+                className="focus-minutes-input font-mono tabular-nums"
+                {...getFieldValidationProps(taskMinutesError, 'task-minutes-error')}
               />
-              <Button variant="secondary" onClick={() => setFreeTaskMinutes(25)}>
+              <Button variant="secondary" onClick={() => handlePresetMinutes(25)}>
                 25 min (Pomodoro)
               </Button>
-              <Button variant="secondary" onClick={() => setFreeTaskMinutes(50)}>
+              <Button variant="secondary" onClick={() => handlePresetMinutes(50)}>
                 50 min
               </Button>
-              <Button variant="secondary" onClick={() => setFreeTaskMinutes(90)}>
+              <Button variant="secondary" onClick={() => handlePresetMinutes(90)}>
                 90 min
               </Button>
             </div>
+            <FieldError id="task-minutes-error" error={taskMinutesError} />
           </div>
 
           <Button
             variant="primary"
-            onClick={() => handleStartFreeTask(freeTaskMinutes)}
-            style={{ minHeight: '48px', width: '100%' }}
+            onClick={handleStartFreeTask}
+            className="focus-start-btn"
           >
             Start Focus Session ({freeTaskMinutes} min)
           </Button>
@@ -384,10 +477,10 @@ export const FocusView: React.FC = () => {
           onClose={() => setMasteredOfferTopicId(null)}
           title="Mission Test Passed!"
         >
-          <p style={{ color: 'var(--ink)', marginBottom: 'var(--space-4)', fontSize: 'var(--font-body-size)' }}>
+          <p className="focus-dialog-copy">
             You completed all study steps and achieved a passing score on the topic test. Would you like to mark this topic as Mastered in your Syllabus Tracker?
           </p>
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 'var(--space-3)' }}>
+          <div className="focus-dialog-actions">
             <Button
               variant="secondary"
               onClick={() => setMasteredOfferTopicId(null)}
@@ -420,42 +513,53 @@ export const FocusView: React.FC = () => {
   const topic = activeRun.topicId
     ? contentLoader.getSyllabus('gate-ece')?.topics.find((t) => t.id === activeRun.topicId)
     : null;
+  const hasMissionChecklist = activeRun.kind === 'mission' && Boolean(mission);
+
+  const timerCardClass = [
+    'focus-timer-card',
+    isOverdue ? 'focus-timer-card--overdue' : isNear ? 'focus-timer-card--near' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+  const digitsClass = [
+    'focus-timer-digits font-mono tabular-nums',
+    isOverdue ? 'focus-timer-digits--overdue' : isNear ? 'focus-timer-digits--near' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+  const plainLineClass = [
+    'focus-plain-line',
+    isOverdue ? 'focus-plain-line--overdue' : isNear ? 'focus-plain-line--near' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   return (
     <div className="focus-view">
-      <div
-        style={{
-          borderBottom: '1px solid var(--line)',
-          paddingBottom: 'var(--space-4)',
-          marginBottom: 'var(--space-6)',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'baseline',
-          flexWrap: 'wrap',
-          gap: 'var(--space-4)',
-        }}
-      >
+      <div className="focus-header focus-header--active">
         <div>
-          <span style={{ fontSize: 'var(--font-label-size)', color: 'var(--muted)', textTransform: 'uppercase' }}>
+          <span className="focus-eyebrow">
             Active Session · {activeRun.kind === 'mission' ? 'Topic Mission' : 'Free Task'}
           </span>
-          <h1 style={{ fontSize: 'var(--font-h1-size)', margin: 'var(--space-1) 0' }}>
+          <h1 className="focus-title focus-title--active">
             {activeRun.kind === 'mission' ? topic?.name || activeRun.topicId : activeRun.taskLabel}
           </h1>
         </div>
 
         <div>
           {!abandonConfirm ? (
-            <Button variant="quiet" onClick={() => setAbandonConfirm(true)} style={{ color: 'var(--muted)' }}>
+            <Button variant="quiet" onClick={() => setAbandonConfirm(true)} className="focus-abandon-trigger">
               Abandon Run
             </Button>
           ) : (
-            <div style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'center' }}>
-              <span style={{ fontSize: 'var(--font-small-size)', color: 'var(--wrong-text)' }}>Abandon session?</span>
-              <Button variant="danger" onClick={handleAbandonRun} style={{ minHeight: '36px', padding: '0 12px' }}>
+            <div className="focus-abandon-confirm">
+              <span className="focus-abandon-prompt">Abandon session?</span>
+              <Button variant="danger" onClick={handleAbandonRun}>
                 Yes, Abandon
               </Button>
-              <Button variant="secondary" onClick={() => setAbandonConfirm(false)} style={{ minHeight: '36px', padding: '0 12px' }}>
+              <Button variant="secondary" onClick={() => setAbandonConfirm(false)}>
                 Cancel
               </Button>
             </div>
@@ -465,254 +569,236 @@ export const FocusView: React.FC = () => {
 
       {/* Timer Resumed Notice on Reload */}
       {isResumedNotice && (
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 'var(--space-2)',
-            backgroundColor: 'var(--sage)',
-            border: '1px solid var(--green)',
-            borderRadius: 'var(--radius-md)',
-            padding: 'var(--space-2) var(--space-4)',
-            marginBottom: 'var(--space-4)',
-            fontSize: 'var(--font-small-size)',
-            color: 'var(--ink)',
-          }}
-        >
-          <span style={{ color: 'var(--green)', fontWeight: 700 }}>✓</span>
+        <div className="focus-resumed-notice">
+          <span className="focus-resumed-check">✓</span>
           <strong>Resumed active timer</strong>
-          <span style={{ color: 'var(--muted)' }}>
+          <span className="focus-resumed-meta">
             (Restored from startedAt/deadlineAt timestamps · 100% reload-safe)
           </span>
         </div>
       )}
 
-      {/* Main Countdown Display */}
+      {/* Active Workspace: 5:8 Split when mission checklist is active */}
       <div
-        style={{
-          backgroundColor: isOverdue ? 'var(--surface)' : isNear ? 'var(--sage)' : 'var(--surface)',
-          border: `2px solid ${isOverdue ? 'var(--wrong)' : isNear ? 'var(--review)' : 'var(--line)'}`,
-          borderRadius: 'var(--radius-lg)',
-          padding: 'var(--space-8) var(--space-6)',
-          textAlign: 'center',
-          marginBottom: 'var(--space-6)',
-          boxShadow: 'var(--shadow-lift)',
-        }}
+        className={`focus-active-grid ${hasMissionChecklist ? 'focus-active-grid--split' : ''}`}
+        data-grid={hasMissionChecklist ? 'fibonacci' : undefined}
       >
-        <div style={{ marginBottom: 'var(--space-2)' }}>
-          {isOverdue ? (
-            <Badge variant="none">Deadline Passed</Badge>
-          ) : isNear ? (
-            <Badge variant="needs-review">[!] Almost out of time</Badge>
-          ) : (
-            <Badge variant="status">Paced on Schedule</Badge>
+        {/* Main Countdown Display */}
+        <div className={timerCardClass}>
+          <div className="focus-status-badge-wrap">
+            {isOverdue ? (
+              <Badge variant="none">Deadline Passed</Badge>
+            ) : isNear ? (
+              <Badge variant="needs-review">[!] Almost out of time</Badge>
+            ) : (
+              <Badge variant="status">Paced on Schedule</Badge>
+            )}
+          </div>
+
+          {/* Zero-Dependency SVG Circular Countdown Ring framing digits */}
+          <div className="focus-ring-frame">
+            <svg
+              data-testid="focus-countdown-ring"
+              width="240"
+              height="240"
+              viewBox="0 0 240 240"
+              role="img"
+              aria-label={`Timer countdown ring: ${formatDigitalTime(remainingSecs)} remaining`}
+              className="focus-ring-svg"
+            >
+              <circle
+                cx="120"
+                cy="120"
+                r={96}
+                fill="none"
+                stroke="var(--line)"
+                strokeWidth="10"
+              />
+              <circle
+                data-testid="focus-countdown-circle"
+                cx="120"
+                cy="120"
+                r={96}
+                fill="none"
+                stroke={isOverdue ? 'var(--wrong)' : isNear ? 'var(--review)' : 'var(--green)'}
+                strokeWidth="10"
+                strokeDasharray={2 * Math.PI * 96}
+                strokeDashoffset={
+                  2 *
+                  Math.PI *
+                  96 *
+                  (1 - Math.max(0, Math.min(1, remainingSecs / Math.max(1, (activeRun.limitMinutes || 25) * 60))))
+                }
+                strokeLinecap="round"
+                transform="rotate(-90 120 120)"
+                style={{ transition: 'stroke-dashoffset 0.5s ease' }}
+              />
+            </svg>
+            <div className="focus-ring-overlay">
+              <div className={digitsClass}>
+                {formatDigitalTime(remainingSecs)}
+              </div>
+            </div>
+          </div>
+
+          <div className={plainLineClass}>
+            {formatPlainLanguage(remainingSecs)}
+          </div>
+
+          <p className="focus-limit-meta font-mono tabular-nums">
+            Allotted limit: {activeRun.limitMinutes} minutes · Deadline:{' '}
+            {new Date(activeRun.deadlineAt).toLocaleTimeString()}
+          </p>
+
+          {/* Motivational quote when deadline passes */}
+          {isOverdue && motivationLine && (
+            <div className="focus-motivation-box">
+              <p className="focus-motivation-text">"{motivationLine.text}"</p>
+              {motivationLine.author && (
+                <span className="focus-motivation-author">{motivationLine.author}</span>
+              )}
+            </div>
           )}
         </div>
 
-        {/* SVG Circular Countdown Ring framing digits */}
-        <div
-          style={{
-            position: 'relative',
-            width: '240px',
-            height: '240px',
-            margin: 'var(--space-4) auto var(--space-2)',
-          }}
-        >
-          <svg
-            data-testid="focus-countdown-ring"
-            width="240"
-            height="240"
-            viewBox="0 0 240 240"
-            role="img"
-            aria-label={`Timer countdown ring: ${formatDigitalTime(remainingSecs)} remaining`}
-            style={{ display: 'block' }}
-          >
-            <circle
-              cx="120"
-              cy="120"
-              r={96}
-              fill="none"
-              stroke="var(--line)"
-              strokeWidth="10"
-            />
-            <circle
-              data-testid="focus-countdown-circle"
-              cx="120"
-              cy="120"
-              r={96}
-              fill="none"
-              stroke={isOverdue ? 'var(--wrong)' : isNear ? 'var(--review)' : 'var(--green)'}
-              strokeWidth="10"
-              strokeDasharray={2 * Math.PI * 96}
-              strokeDashoffset={2 * Math.PI * 96 * (1 - Math.max(0, Math.min(1, remainingSecs / Math.max(1, (activeRun.limitMinutes || 25) * 60))))}
-              strokeLinecap="round"
-              transform="rotate(-90 120 120)"
-              style={{ transition: 'stroke-dashoffset 0.5s ease' }}
-            />
-          </svg>
-          <div
-            style={{
-              position: 'absolute',
-              inset: 0,
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <div
-              className="tabular-nums"
-              style={{
-                fontSize: '52px',
-                lineHeight: '56px',
-                fontFamily: 'var(--font-sans)',
-                fontWeight: 700,
-                color: isOverdue ? 'var(--wrong-text)' : isNear ? 'var(--review-text)' : 'var(--ink)',
-              }}
-            >
-              {formatDigitalTime(remainingSecs)}
+        {/* Mission Checklist & Short Test Section */}
+        {activeRun.kind === 'mission' && mission && (
+          <div className="focus-checklist-card">
+            <h2 className="focus-section-heading">
+              Mission Study Steps & Verification Checklist
+            </h2>
+
+            <div className="focus-steps-list">
+              {mission.studySteps.map((step, idx) => (
+                <label
+                  key={idx}
+                  className={`focus-step-label ${checklist[idx] ? 'focus-step-label--checked' : ''}`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={!!checklist[idx]}
+                    onChange={() => handleToggleStep(idx)}
+                    className="focus-step-checkbox"
+                  />
+                  <div>
+                    <strong>{step.title}</strong>
+                    <div className="focus-step-body">
+                      <MathMarkdown content={step.body} />
+                    </div>
+                  </div>
+                </label>
+              ))}
             </div>
-          </div>
-        </div>
 
-        <div
-          style={{
-            fontSize: 'var(--font-h3-size)',
-            fontFamily: 'var(--font-sans)',
-            fontWeight: 600,
-            color: isOverdue ? 'var(--wrong-text)' : isNear ? 'var(--review-text)' : 'var(--green)',
-            marginBottom: 'var(--space-2)',
-          }}
-        >
-          {formatPlainLanguage(remainingSecs)}
-        </div>
+            <div className="focus-reflection-section">
+              <button
+                type="button"
+                className="focus-reflection-toggle"
+                aria-expanded={isReflectionOpen}
+                onClick={() => setIsReflectionOpen((prev) => !prev)}
+              >
+                {isReflectionOpen
+                  ? 'Hide Feynman / Active Recall Reflection'
+                  : 'Optional Feynman / Active Recall Reflection'}
+              </button>
 
-        <p style={{ color: 'var(--muted)', fontSize: 'var(--font-small-size)', margin: 0 }}>
-          Allotted limit: {activeRun.limitMinutes} minutes · Deadline: {new Date(activeRun.deadlineAt).toLocaleTimeString()}
-        </p>
+              {isReflectionOpen && (
+                <div className="focus-reflection-panel">
+                  <div className="focus-reflection-prompt">
+                    <MathMarkdown
+                      content={getMissionSmartNoteMeta(mission, topic?.name).feynmanIntuition}
+                    />
+                  </div>
+                  <label htmlFor="focus-feynman-reflection" className="focus-field-label">
+                    Feynman / Active Recall Reflection (optional)
+                  </label>
+                  <textarea
+                    id="focus-feynman-reflection"
+                    rows={3}
+                    value={reflectionNote}
+                    onChange={(e) => setReflectionNote(e.target.value)}
+                    placeholder="Capture key equations, boundary conditions, or blind spots without pausing your timer..."
+                    className="focus-reflection-textarea"
+                  />
+                </div>
+              )}
+            </div>
 
-        {/* Motivational quote when deadline passes */}
-        {isOverdue && motivationLine && (
-          <div
-            style={{
-              marginTop: 'var(--space-6)',
-              padding: 'var(--space-4)',
-              backgroundColor: 'var(--paper)',
-              borderRadius: 'var(--radius-md)',
-              border: '1px solid var(--line)',
-              maxWidth: '640px',
-              margin: 'var(--space-6) auto 0',
-            }}
-          >
-            <p style={{ fontStyle: 'italic', marginBottom: 'var(--space-1)', color: 'var(--ink)' }}>
-              "{motivationLine.text}"
-            </p>
-            {motivationLine.author && (
-              <span style={{ fontSize: 'var(--font-label-size)', color: 'var(--muted)' }}>
-                {motivationLine.author}
+            <div className="focus-score-bar">
+              <div>
+                <label htmlFor="test-score-input" className="focus-field-label">
+                  Short Test Score Percent (Pass required:{' '}
+                  <span className="font-mono tabular-nums">{mission.test.passPercent}%</span>)
+                </label>
+                <div className="focus-score-input-row">
+                  <input
+                    id="test-score-input"
+                    type="number"
+                    min="0"
+                    max="100"
+                    value={testScoreInput}
+                    onChange={(e) => handleTestScoreChange(e.target.value)}
+                    onBlur={() => setTestScoreError(validateTestScore(testScoreInput))}
+                    className="focus-score-input font-mono tabular-nums"
+                    {...getFieldValidationProps(testScoreError, 'test-score-error')}
+                  />
+                  <span className="focus-score-unit">%</span>
+                </div>
+                <FieldError id="test-score-error" error={testScoreError} />
+              </div>
+
+              <span className="focus-score-note">
+                Note: Full skill credit requires all study steps checked and test score &ge;{' '}
+                <span className="font-mono tabular-nums">{mission.test.passPercent}%</span>.
               </span>
-            )}
+            </div>
           </div>
         )}
       </div>
 
-      {/* Mission Checklist & Short Test Section */}
-      {activeRun.kind === 'mission' && mission && (
-        <div
-          style={{
-            backgroundColor: 'var(--surface)',
-            border: '1px solid var(--line)',
-            borderRadius: 'var(--radius-lg)',
-            padding: 'var(--space-6)',
-            marginBottom: 'var(--space-6)',
-          }}
-        >
-          <h2 style={{ fontSize: 'var(--font-h2-size)', marginBottom: 'var(--space-4)' }}>
-            Mission Study Steps & Verification Checklist
-          </h2>
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)', marginBottom: 'var(--space-6)' }}>
-            {mission.studySteps.map((step, idx) => (
-              <label
-                key={idx}
-                style={{
-                  display: 'flex',
-                  alignItems: 'flex-start',
-                  gap: 'var(--space-3)',
-                  padding: 'var(--space-3) var(--space-4)',
-                  backgroundColor: checklist[idx] ? 'var(--sage)' : 'var(--paper)',
-                  borderRadius: 'var(--radius-md)',
-                  border: '1px solid var(--line)',
-                  cursor: 'pointer',
-                }}
-              >
-                <input
-                  type="checkbox"
-                  checked={!!checklist[idx]}
-                  onChange={() => handleToggleStep(idx)}
-                  style={{ width: '20px', height: '20px', marginTop: '2px', minHeight: 'auto' }}
-                />
-                <div>
-                  <strong>{step.title}</strong>
-                  <p style={{ margin: 0, fontSize: 'var(--font-small-size)', color: 'var(--muted)' }}>
-                    {step.body}
-                  </p>
-                </div>
-              </label>
-            ))}
-          </div>
-
-          <div
-            style={{
-              borderTop: '1px solid var(--line)',
-              paddingTop: 'var(--space-4)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              flexWrap: 'wrap',
-              gap: 'var(--space-4)',
-            }}
-          >
-            <div>
-              <label
-                htmlFor="test-score-input"
-                style={{ display: 'block', fontSize: 'var(--font-small-size)', marginBottom: 'var(--space-1)' }}
-              >
-                Short Test Score Percent (Pass required: {mission.test.passPercent}%)
-              </label>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-                <input
-                  id="test-score-input"
-                  type="number"
-                  min="0"
-                  max="100"
-                  value={testScorePercent}
-                  onChange={(e) => setTestScorePercent(parseInt(e.target.value, 10) || 0)}
-                  style={{ width: '80px' }}
-                />
-                <span style={{ fontSize: 'var(--font-small-size)', color: 'var(--muted)' }}>%</span>
-              </div>
-            </div>
-
-            <span style={{ fontSize: 'var(--font-small-size)', color: 'var(--muted)' }}>
-              Note: Full skill credit requires all study steps checked and test score &ge; {mission.test.passPercent}%.
-            </span>
-          </div>
-        </div>
-      )}
-
       {/* Finish Action Bar */}
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'flex-end',
-          gap: 'var(--space-4)',
-        }}
-      >
+      <div className="focus-finish-bar">
+        <div className="focus-finish-inputs">
+          <div className="focus-finish-field">
+            <label htmlFor="focus-logged-minutes" className="focus-field-label">
+              Logged Minutes
+            </label>
+            <input
+              id="focus-logged-minutes"
+              type="number"
+              min="1"
+              max="1440"
+              className="focus-minutes-input font-mono tabular-nums"
+              value={loggedMinutesInput}
+              onChange={(e) => setLoggedMinutesInput(e.target.value)}
+            />
+          </div>
+
+          {activeRun.sharedTopicId && (
+            <div className="focus-finish-field">
+              <label htmlFor="focus-shared-progress" className="focus-field-label">
+                Shared Topic Progress
+              </label>
+              <select
+                id="focus-shared-progress"
+                className="focus-text-input"
+                value={sharedTopicProgress}
+                onChange={(e) =>
+                  setSharedTopicProgress(e.target.value as SharedStudyState | '')
+                }
+              >
+                <option value="Studying">Mark Studying (both tracks)</option>
+                <option value="Studied">Mark Studied (both tracks)</option>
+                <option value="">Keep current status</option>
+              </select>
+            </div>
+          )}
+        </div>
+
         <Button
           variant="primary"
           onClick={handleFinishRun}
-          style={{ minHeight: '52px', padding: '0 var(--space-8)', fontSize: '18px' }}
+          className="focus-finish-btn"
         >
           Finish and Score Session
         </Button>
@@ -724,10 +810,10 @@ export const FocusView: React.FC = () => {
         onClose={() => setMasteredOfferTopicId(null)}
         title="Mission Test Passed!"
       >
-        <p style={{ color: 'var(--ink)', marginBottom: 'var(--space-4)', fontSize: 'var(--font-body-size)' }}>
+        <p className="focus-dialog-copy">
           You completed all study steps and achieved a passing score on the topic test. Would you like to mark this topic as Mastered in your Syllabus Tracker?
         </p>
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 'var(--space-3)' }}>
+        <div className="focus-dialog-actions">
           <Button
             variant="secondary"
             onClick={() => setMasteredOfferTopicId(null)}

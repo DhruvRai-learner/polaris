@@ -5,6 +5,7 @@ import {
   formatCalculatorNumber,
   type AngleMode,
 } from '@/domain/calculator';
+import './GateCalculator.css';
 
 interface GateCalculatorProps {
   isOpen: boolean;
@@ -348,274 +349,142 @@ export const GateCalculator: React.FC<GateCalculatorProps> = ({ isOpen, onClose 
 
   return (
     <Dialog isOpen={isOpen} onClose={onClose} title="GATE Scientific Calculator">
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)', maxWidth: '480px', margin: '0 auto' }}>
+      <div className="calc-root">
         {/* Calculator Display Panel */}
-        <div
-          style={{
-            backgroundColor: 'var(--paper)',
-            border: '1px solid var(--line)',
-            borderRadius: 'var(--radius-md)',
-            padding: 'var(--space-3) var(--space-4)',
-            textAlign: 'right',
-          }}
-        >
+        <div className="calc-display-panel">
           {/* Top Status line: Deg/Rad & Memory Status */}
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              fontSize: 'var(--font-label-size)',
-              color: 'var(--muted)',
-              marginBottom: 'var(--space-1)',
-            }}
-          >
-            <div style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'center' }}>
+          <div className="calc-status-row">
+            <div className="calc-status-badges">
               <span
-                style={{
-                  fontWeight: 600,
-                  color: angleMode === 'deg' ? 'var(--green)' : 'var(--muted)',
-                }}
+                className={
+                  angleMode === 'deg' ? 'calc-angle-badge calc-angle-badge--deg' : 'calc-angle-badge'
+                }
               >
                 [{angleMode.toUpperCase()}]
               </span>
               {memory !== 0 && (
-                <span style={{ color: 'var(--gold-text)', fontWeight: 700 }}>
+                <span className="calc-memory-badge tabular-nums">
                   [M = {formatCalculatorNumber(memory)}]
                 </span>
               )}
             </div>
 
-            <span
-              className="tabular-nums"
-              style={{
-                fontSize: 'var(--font-small-size)',
-                color: 'var(--muted)',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                whiteSpace: 'nowrap',
-                maxWidth: '240px',
-              }}
-            >
+            <span className="calc-expression tabular-nums">
               {expression || ' '}
             </span>
           </div>
 
           {/* Large Main Display */}
           <div
-            className="tabular-nums"
-            style={{
-              fontSize: 'var(--font-h1-size)',
-              lineHeight: 'var(--font-h1-line)',
-              fontWeight: 700,
-              color: display === 'Error' ? 'var(--wrong-text)' : 'var(--ink)',
-              minHeight: '40px',
-              overflowX: 'auto',
-            }}
+            className={
+              display === 'Error'
+                ? 'calc-main-display calc-main-display--error tabular-nums'
+                : 'calc-main-display tabular-nums'
+            }
           >
             {display}
           </div>
         </div>
 
-        {/* Deg/Rad & Memory Control Bar */}
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(6, 1fr)',
-            gap: 'var(--space-1)',
-          }}
-        >
-          <button
-            onClick={() => setAngleMode((prev) => (prev === 'deg' ? 'rad' : 'deg'))}
-            style={{
-              minHeight: '44px',
-              backgroundColor: 'var(--sage)',
-              color: 'var(--green)',
-              fontWeight: 700,
-              border: '1px solid var(--line)',
-              borderRadius: 'var(--radius-sm)',
-              cursor: 'pointer',
-              fontSize: 'var(--font-label-size)',
-            }}
-            title="Toggle Degree / Radian"
-          >
-            {angleMode.toUpperCase()}
-          </button>
-          <button
-            onClick={handleMemoryClear}
-            style={btnControl}
-          >
-            MC
-          </button>
-          <button
-            onClick={handleMemoryRecall}
-            style={btnControl}
-          >
-            MR
-          </button>
-          <button
-            onClick={handleMemoryStore}
-            style={btnControl}
-          >
-            MS
-          </button>
-          <button
-            onClick={handleMemoryAdd}
-            style={btnControl}
-          >
-            M+
-          </button>
-          <button
-            onClick={handleMemorySubtract}
-            style={btnControl}
-          >
-            M-
-          </button>
-        </div>
+        {/* Scrollable Keypad Wrapper for 320px safety */}
+        <div className="calc-keypad-scroll">
+          {/* Deg/Rad & Memory Control Bar */}
+          <div className="calc-control-row">
+            <button
+              type="button"
+              onClick={() => setAngleMode((prev) => (prev === 'deg' ? 'rad' : 'deg'))}
+              className="calc-key calc-key--deg"
+              title="Toggle Degree / Radian"
+            >
+              {angleMode.toUpperCase()}
+            </button>
+            <button type="button" onClick={handleMemoryClear} className="calc-key calc-key--control">
+              MC
+            </button>
+            <button type="button" onClick={handleMemoryRecall} className="calc-key calc-key--control">
+              MR
+            </button>
+            <button type="button" onClick={handleMemoryStore} className="calc-key calc-key--control">
+              MS
+            </button>
+            <button type="button" onClick={handleMemoryAdd} className="calc-key calc-key--control">
+              M+
+            </button>
+            <button type="button" onClick={handleMemorySubtract} className="calc-key calc-key--control">
+              M-
+            </button>
+          </div>
 
-        {/* Scientific & Arithmetic Keypad */}
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(6, 1fr)',
-            gap: 'var(--space-1)',
-          }}
-        >
-          {/* Row 1 */}
-          <button onClick={() => handleFunction('sin')} style={btnSecondary}>sin</button>
-          <button onClick={() => handleFunction('cos')} style={btnSecondary}>cos</button>
-          <button onClick={() => handleFunction('tan')} style={btnSecondary}>tan</button>
-          <button onClick={() => handleFunction('ln')} style={btnSecondary}>ln</button>
-          <button onClick={() => handleFunction('log')} style={btnSecondary}>log</button>
-          <button onClick={handleAllClear} style={{ ...btnSecondary, color: 'var(--wrong-text)', fontWeight: 700 }}>AC</button>
+          {/* Scientific & Arithmetic Keypad */}
+          <div className="calc-keypad-grid">
+            {/* Row 1 */}
+            <button type="button" onClick={() => handleFunction('sin')} className="calc-key calc-key--secondary">sin</button>
+            <button type="button" onClick={() => handleFunction('cos')} className="calc-key calc-key--secondary">cos</button>
+            <button type="button" onClick={() => handleFunction('tan')} className="calc-key calc-key--secondary">tan</button>
+            <button type="button" onClick={() => handleFunction('ln')} className="calc-key calc-key--secondary">ln</button>
+            <button type="button" onClick={() => handleFunction('log')} className="calc-key calc-key--secondary">log</button>
+            <button type="button" onClick={handleAllClear} className="calc-key calc-key--secondary calc-key--ac">AC</button>
 
-          {/* Row 2 */}
-          <button onClick={() => handleFunction('asin')} style={btnSecondary}>asin</button>
-          <button onClick={() => handleFunction('acos')} style={btnSecondary}>acos</button>
-          <button onClick={() => handleFunction('atan')} style={btnSecondary}>atan</button>
-          <button onClick={() => handlePower('exp')} style={btnSecondary}>eˣ</button>
-          <button onClick={() => handlePower('tenPow')} style={btnSecondary}>10ˣ</button>
-          <button onClick={handleBackspace} style={btnSecondary} aria-label="Backspace">⌫</button>
+            {/* Row 2 */}
+            <button type="button" onClick={() => handleFunction('asin')} className="calc-key calc-key--secondary">asin</button>
+            <button type="button" onClick={() => handleFunction('acos')} className="calc-key calc-key--secondary">acos</button>
+            <button type="button" onClick={() => handleFunction('atan')} className="calc-key calc-key--secondary">atan</button>
+            <button type="button" onClick={() => handlePower('exp')} className="calc-key calc-key--secondary">eˣ</button>
+            <button type="button" onClick={() => handlePower('tenPow')} className="calc-key calc-key--secondary">10ˣ</button>
+            <button type="button" onClick={handleBackspace} className="calc-key calc-key--secondary" aria-label="Backspace">⌫</button>
 
-          {/* Row 3 */}
-          <button onClick={() => handleFunction('sinh')} style={btnSecondary}>sinh</button>
-          <button onClick={() => handleFunction('cosh')} style={btnSecondary}>cosh</button>
-          <button onClick={() => handleFunction('tanh')} style={btnSecondary}>tanh</button>
-          <button onClick={() => handlePower('sq')} style={btnSecondary}>x²</button>
-          <button onClick={() => handlePower('cb')} style={btnSecondary}>x³</button>
-          <button onClick={() => handleOperator('÷')} style={btnOp}>÷</button>
+            {/* Row 3 */}
+            <button type="button" onClick={() => handleFunction('sinh')} className="calc-key calc-key--secondary">sinh</button>
+            <button type="button" onClick={() => handleFunction('cosh')} className="calc-key calc-key--secondary">cosh</button>
+            <button type="button" onClick={() => handleFunction('tanh')} className="calc-key calc-key--secondary">tanh</button>
+            <button type="button" onClick={() => handlePower('sq')} className="calc-key calc-key--secondary">x²</button>
+            <button type="button" onClick={() => handlePower('cb')} className="calc-key calc-key--secondary">x³</button>
+            <button type="button" onClick={() => handleOperator('÷')} className="calc-key calc-key--op">÷</button>
 
-          {/* Row 4 */}
-          <button onClick={() => handleFunction('sqrt')} style={btnSecondary}>√x</button>
-          <button onClick={() => handleFunction('cbrt')} style={btnSecondary}>∛x</button>
-          <button onClick={() => handlePower('pow')} style={btnSecondary}>xʸ</button>
-          <button onClick={() => handleDigit('7')} style={btnNum}>7</button>
-          <button onClick={() => handleDigit('8')} style={btnNum}>8</button>
-          <button onClick={() => handleDigit('9')} style={btnNum}>9</button>
+            {/* Row 4 */}
+            <button type="button" onClick={() => handleFunction('sqrt')} className="calc-key calc-key--secondary">√x</button>
+            <button type="button" onClick={() => handleFunction('cbrt')} className="calc-key calc-key--secondary">∛x</button>
+            <button type="button" onClick={() => handlePower('pow')} className="calc-key calc-key--secondary">xʸ</button>
+            <button type="button" onClick={() => handleDigit('7')} className="calc-key calc-key--num">7</button>
+            <button type="button" onClick={() => handleDigit('8')} className="calc-key calc-key--num">8</button>
+            <button type="button" onClick={() => handleDigit('9')} className="calc-key calc-key--num">9</button>
 
-          {/* Row 5 */}
-          <button onClick={() => handlePower('inv')} style={btnSecondary}>1/x</button>
-          <button onClick={() => handleFunction('fact')} style={btnSecondary}>n!</button>
-          <button onClick={() => handleOperator('×')} style={btnOp}>×</button>
-          <button onClick={() => handleDigit('4')} style={btnNum}>4</button>
-          <button onClick={() => handleDigit('5')} style={btnNum}>5</button>
-          <button onClick={() => handleDigit('6')} style={btnNum}>6</button>
+            {/* Row 5 */}
+            <button type="button" onClick={() => handlePower('inv')} className="calc-key calc-key--secondary">1/x</button>
+            <button type="button" onClick={() => handleFunction('fact')} className="calc-key calc-key--secondary">n!</button>
+            <button type="button" onClick={() => handleOperator('×')} className="calc-key calc-key--op">×</button>
+            <button type="button" onClick={() => handleDigit('4')} className="calc-key calc-key--num">4</button>
+            <button type="button" onClick={() => handleDigit('5')} className="calc-key calc-key--num">5</button>
+            <button type="button" onClick={() => handleDigit('6')} className="calc-key calc-key--num">6</button>
 
-          {/* Row 6 */}
-          <button onClick={() => handleConstant('pi')} style={btnSecondary}>π</button>
-          <button onClick={() => handleConstant('e')} style={btnSecondary}>e</button>
-          <button onClick={() => handleOperator('-')} style={btnOp}>-</button>
-          <button onClick={() => handleDigit('1')} style={btnNum}>1</button>
-          <button onClick={() => handleDigit('2')} style={btnNum}>2</button>
-          <button onClick={() => handleDigit('3')} style={btnNum}>3</button>
+            {/* Row 6 */}
+            <button type="button" onClick={() => handleConstant('pi')} className="calc-key calc-key--secondary">π</button>
+            <button type="button" onClick={() => handleConstant('e')} className="calc-key calc-key--secondary">e</button>
+            <button type="button" onClick={() => handleOperator('-')} className="calc-key calc-key--op">-</button>
+            <button type="button" onClick={() => handleDigit('1')} className="calc-key calc-key--num">1</button>
+            <button type="button" onClick={() => handleDigit('2')} className="calc-key calc-key--num">2</button>
+            <button type="button" onClick={() => handleDigit('3')} className="calc-key calc-key--num">3</button>
 
-          {/* Row 7 */}
-          <button onClick={() => handleParenthesis('(')} style={btnSecondary}>(</button>
-          <button onClick={() => handleParenthesis(')')} style={btnSecondary}>)</button>
-          <button onClick={() => handleOperator('+')} style={btnOp}>+</button>
-          <button onClick={handleNegate} style={btnSecondary}>+/-</button>
-          <button onClick={() => handleDigit('0')} style={btnNum}>0</button>
-          <button onClick={handleDecimal} style={btnNum}>.</button>
+            {/* Row 7 */}
+            <button type="button" onClick={() => handleParenthesis('(')} className="calc-key calc-key--secondary">(</button>
+            <button type="button" onClick={() => handleParenthesis(')')} className="calc-key calc-key--secondary">)</button>
+            <button type="button" onClick={() => handleOperator('+')} className="calc-key calc-key--op">+</button>
+            <button type="button" onClick={handleNegate} className="calc-key calc-key--secondary">+/-</button>
+            <button type="button" onClick={() => handleDigit('0')} className="calc-key calc-key--num">0</button>
+            <button type="button" onClick={handleDecimal} className="calc-key calc-key--num">.</button>
+          </div>
         </div>
 
         {/* Row 8: Equals and Clear */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: 'var(--space-2)', marginTop: 'var(--space-1)' }}>
-          <button
-            onClick={handleClear}
-            style={{
-              minHeight: '44px',
-              backgroundColor: 'var(--paper)',
-              color: 'var(--muted)',
-              border: '1px solid var(--line)',
-              borderRadius: 'var(--radius-sm)',
-              fontWeight: 600,
-              cursor: 'pointer',
-              fontSize: 'var(--font-body-size)',
-            }}
-          >
+        <div className="calc-bottom-row">
+          <button type="button" onClick={handleClear} className="calc-key--clear">
             Clear (C)
           </button>
-          <button
-            onClick={handleCalculate}
-            style={{
-              minHeight: '44px',
-              backgroundColor: 'var(--green)',
-              color: 'var(--on-green)',
-              border: 'none',
-              borderRadius: 'var(--radius-sm)',
-              fontWeight: 700,
-              fontSize: 'var(--font-h3-size)',
-              cursor: 'pointer',
-            }}
-          >
+          <button type="button" onClick={handleCalculate} className="calc-key--equals">
             =
           </button>
         </div>
       </div>
     </Dialog>
   );
-};
-
-const btnControl: React.CSSProperties = {
-  minHeight: '44px',
-  backgroundColor: 'var(--surface)',
-  color: 'var(--ink)',
-  border: '1px solid var(--line)',
-  borderRadius: 'var(--radius-sm)',
-  cursor: 'pointer',
-  fontSize: 'var(--font-label-size)',
-  fontWeight: 600,
-};
-
-const btnSecondary: React.CSSProperties = {
-  minHeight: '44px',
-  backgroundColor: 'var(--surface)',
-  color: 'var(--ink)',
-  border: '1px solid var(--line)',
-  borderRadius: 'var(--radius-sm)',
-  fontSize: 'var(--font-label-size)',
-  fontWeight: 500,
-  cursor: 'pointer',
-};
-
-const btnOp: React.CSSProperties = {
-  minHeight: '44px',
-  backgroundColor: 'var(--sage)',
-  color: 'var(--green)',
-  border: '1px solid var(--line)',
-  borderRadius: 'var(--radius-sm)',
-  fontSize: 'var(--font-body-size)',
-  fontWeight: 700,
-  cursor: 'pointer',
-};
-
-const btnNum: React.CSSProperties = {
-  minHeight: '44px',
-  backgroundColor: 'var(--surface)',
-  color: 'var(--ink)',
-  border: '1px solid var(--line)',
-  borderRadius: 'var(--radius-sm)',
-  fontSize: 'var(--font-body-size)',
-  fontWeight: 600,
-  cursor: 'pointer',
 };
