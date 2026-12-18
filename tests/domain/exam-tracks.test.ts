@@ -51,7 +51,7 @@ describe('Multi-Exam 7-Track Catalog & Projection Engine', () => {
     expect(getRevisionSheetsForSharedTopic('constructor')).toEqual([]);
 
     expect(topicStatusToSharedState('mastered')).toBe('Studied');
-    expect(sharedStateToTopicStatus('Studied')).toBe('mastered');
+    expect(sharedStateToTopicStatus('Studied')).toBe('in-progress');
   });
 
   it('projects track selection, shared study state, revisions, custom add/rename/split/hide, practice, assign, and legacy chunks', () => {
@@ -137,7 +137,12 @@ describe('Multi-Exam 7-Track Catalog & Projection Engine', () => {
     expect(getSelectedTracksCoveringTopic(catalog, state, 'boolean')).toEqual(['gate-ec', 'rrb-je']);
 
     const byExam = getTopicPracticeStatsByExam(state.practice, 'boolean');
-    expect(byExam.get('rrb-je')).toEqual({ sessions: 1, attempted: 10, correct: 7 });
+    expect(byExam.get('rrb-je')).toEqual({ sessions: 1, attempted: 10, scored: 10, correct: 7 });
+    const record = state.practice.find((item) => item.exam === 'rrb-je')!;
+    const mixed = getTopicPracticeStatsByExam([
+      record, { ...record, count: 2, correct: undefined }, { ...record, count: 1, correct: 0 },
+    ], 'boolean');
+    expect(mixed.get('rrb-je')).toEqual({ sessions: 3, attempted: 13, scored: 11, correct: 7 });
     expect(byExam.get('gate-ec')).toBeUndefined();
   });
 });

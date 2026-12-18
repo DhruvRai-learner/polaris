@@ -520,12 +520,16 @@ export function getMissionSmartNoteMeta(
   feynmanIntuition: string;
   commonTraps: string[];
   recallPrompts: RecallPrompt[];
+  rationale: string;
 } {
   const noteTier: NoteTier = mission.noteTier ?? 'permanent';
-  const topicLabel = topicName?.trim() || mission.topicId;
+  const topicLabel = topicName?.trim() || 'this topic';
+  const rationale = /^Mastering .+ is a key requirement for the GATE ECE examination\.$/.test(mission.why)
+    ? ''
+    : mission.why;
 
   const soiSummary: SoiSummary = mission.soiSummary ?? {
-    coreClaim: mission.why,
+    coreClaim: rationale,
     boundaryConditions:
       mission.scope.out.length > 0
         ? `In scope: ${mission.scope.in.join('; ')}. Out of scope: ${mission.scope.out.join('; ')}.`
@@ -561,6 +565,7 @@ export function getMissionSmartNoteMeta(
     feynmanIntuition,
     commonTraps,
     recallPrompts,
+    rationale,
   };
 }
 

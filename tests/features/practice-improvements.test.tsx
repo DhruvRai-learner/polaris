@@ -33,6 +33,18 @@ describe('Practice Flow Improvements Integration', () => {
       fireEvent.click(calcBtn);
       expect(screen.getByText('GATE Scientific Calculator')).toBeInTheDocument();
 
+      const rootKey = screen.getByRole('button', { name: 'Nth root' });
+      const eraseKey = screen.getByRole('button', { name: 'Backspace' });
+      expect(rootKey.querySelector('svg')).toBeInTheDocument();
+      expect(eraseKey.querySelector('svg')).toBeInTheDocument();
+      fireEvent.keyDown(window, { key: '4' });
+      fireEvent.click(rootKey);
+      for (const key of ['1', '6', '0']) fireEvent.keyDown(window, { key });
+      fireEvent.click(eraseKey);
+      fireEvent.keyDown(window, { key: 'Enter' });
+      expect(document.querySelector('.calc-main-display')).toHaveTextContent(/^2$/);
+      fireEvent.click(screen.getByRole('button', { name: 'AC' }));
+
       // Deg / Rad toggle
       const toggleBtn = screen.getByTitle('Toggle Degree / Radian');
       expect(toggleBtn).toHaveTextContent('DEG');
@@ -248,7 +260,7 @@ describe('Practice Flow Improvements Integration', () => {
     );
 
     // Mission card is automatically presented for this topic
-    expect(screen.getByText(/KCL, KVL/i)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /KCL, KVL/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Accept mission/i })).toBeInTheDocument();
   });
 

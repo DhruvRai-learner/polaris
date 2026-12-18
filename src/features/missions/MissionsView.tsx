@@ -1,15 +1,19 @@
 import React, { useState } from 'react';
-import { useInRouterContext, useNavigate, useLocation } from 'react-router-dom';
+import { Link, useInRouterContext, useNavigate, useLocation } from 'react-router-dom';
 import { contentLoader } from '@/data/content/loader';
 import { storageAdapter } from '@/data/storage/storage-adapter';
+import { getExamTracksCatalog } from '@/data/content/exam-tracks-catalog';
+import { getSharedTopicForGateTopic } from '@/domain/exam-tracks';
 import { pickTopic } from '@/domain/picker';
 import { Button } from '@/ui/Button';
-import { Badge, NoteTierBadge } from '@/ui/Badge';
+import { NoteTierBadge, TopicStatusBadges } from '@/ui/Badge';
 import { StarMarker } from '@/ui/StarMarker';
 import { FieldError, getFieldValidationProps } from '@/ui/FieldError';
 import { MathMarkdown } from '@/ui/MathMarkdown';
+import { KaTeXView } from '@/ui/KaTeXView';
 import { ActiveRecall, ActiveRecallGroup } from '@/ui/ActiveRecall';
 import { SmartNoteCallout } from '@/ui/SmartNoteCallout';
+import { StudyDisclosure } from '@/ui/StudyDisclosure';
 import { getMissionSmartNoteMeta } from '@/domain/smart-notes';
 import { getRevisionSheetsForTopic } from '@/domain/revision-sheets';
 import { usePolarisReducedMotion } from '@/ui/motion';
@@ -80,6 +84,7 @@ export const MissionsView: React.FC = () => {
   const [currentMission, setCurrentMission] = useState<Mission | null>(null);
   const [isDrawing, setIsDrawing] = useState(false);
   const [isSettling, setIsSettling] = useState(false);
+  const [drawOptionsOpen, setDrawOptionsOpen] = useState(false);
   const [customMinutes, setCustomMinutes] = useState<number | null>(null);
   const [limitInputText, setLimitInputText] = useState<string>('');
   const [limitError, setLimitError] = useState<string | null>(null);
@@ -192,7 +197,7 @@ export const MissionsView: React.FC = () => {
     setLimitError(null);
   };
 
-  const handleAcceptMission = () => {
+  const handleAcceptMission = (stepIndex?: number) => {
     if (!currentMission || !selectedTopic || isAccepting || isAcceptingRef.current) return;
     if (storageAdapter.getActiveRun()) return;
 
@@ -223,6 +228,7 @@ export const MissionsView: React.FC = () => {
       id: runId,
       kind: 'mission',
       topicId: selectedTopic.id,
+      sharedTopicId: getSharedTopicForGateTopic(getExamTracksCatalog(), selectedTopic.id) ?? undefined,
       startedAt: now.toISOString(),
       deadlineAt: deadline.toISOString(),
       limitMinutes: limitMins,
@@ -247,14 +253,14 @@ export const MissionsView: React.FC = () => {
     const navDelay = prefersReducedMotion ? 0 : 500;
 
     setTimeout(() => {
-      goToRoute('/focus');
+      goToRoute(stepIndex === undefined ? '/focus' : `/focus#mission-step-${stepIndex + 1}`);
     }, navDelay);
   };
 
   const activeRun = storageAdapter.getActiveRun();
 
   return (
-    <div className="missions-view">
+    <div className="missions-view" data-selected={Boolean(selectedTopic && currentMission)} data-draw-open={drawOptionsOpen}>
       {inRouter && (
         <MissionRouterSync
           allTopics={allTopics}
@@ -266,11 +272,17 @@ export const MissionsView: React.FC = () => {
         <div>
           <h1 className="missions-title">Missions</h1>
           <p className="missions-subtitle">
-            Draw a syllabus topic, commit to its par time, and finish the mission run.
+            Choose a GATE EC topic or draw one for a timed study session.
           </p>
         </div>
 
-        <div className="missions-filters">
+        {selectedTopic && currentMission && (
+          <button type="button" className="mission-draw-toggle" aria-expanded={drawOptionsOpen}
+            aria-controls="mission-filters mission-draw" onClick={() => setDrawOptionsOpen(!drawOptionsOpen)}>
+            Draw options <span aria-hidden="true">{drawOptionsOpen ? '−' : '+'}</span>
+          </button>
+        )}
+        <div className="missions-filters" id="mission-filters">
           <label className="mission-checkbox-label">
             <input
               type="checkbox"
@@ -312,7 +324,7 @@ export const MissionsView: React.FC = () => {
       )}
 
       {/* Draw Section */}
-      <div className="mission-draw-section">
+      <div className="mission-draw-section" id="mission-draw">
         <p className="mission-pool-meta">
           Eligible Topics in Pool: <strong className="font-mono tabular-nums">{eligibleTopics.length}</strong> of{' '}
           <span className="font-mono tabular-nums">{allTopics.length}</span>
@@ -325,7 +337,7 @@ export const MissionsView: React.FC = () => {
 
         <Button
           variant="primary"
-          onClick={handleDrawTopic}
+          onClick={() => { setDrawOptionsOpen(false); handleDrawTopic(); }}
           disabled={isDrawing || eligibleTopics.length === 0}
           className="mission-draw-btn"
         >
@@ -339,10 +351,30 @@ export const MissionsView: React.FC = () => {
         )}
       </div>
 
+      {!selectedTopic && !isDrawing && eligibleTopics.length>0 && <section className="mission-choices">
+        <h2>Choose a mission</h2>
+        <p>Each mission includes a checklist, a timer and a short test.</p>
+        {eligibleTopics.slice(0,3).map(topic=>{
+          const task=contentLoader.getMission(topic.id);
+          return task && <button key={topic.id} onClick={()=>handleSelectTopicFromBridge(topic)}>
+            <span>{topic.name}</span><strong>{task.parMinutes} min →</strong>
+          </button>;
+        })}
+        {inRouter && <Link to="/tracker">See all topics →</Link>}
+      </section>}
+
       {/* Mission Card Display */}
       {currentMission && selectedTopic && (() => {
-        const smartMeta = getMissionSmartNoteMeta(currentMission);
+        const smartMeta = getMissionSmartNoteMeta(currentMission, selectedTopic.name);
         const topicSheets = getRevisionSheetsForTopic(selectedTopic.id);
+        const sharedId = getSharedTopicForGateTopic(getExamTracksCatalog(),selectedTopic.id);
+        const practiceLink = contentLoader.getQuestionsForTopic(selectedTopic.id).length
+          ? '/practice?topicId='+encodeURIComponent(selectedTopic.id)
+          : '/practice?tab=log'+(sharedId?'&sharedTopic='+encodeURIComponent(sharedId):'');
+        const stepWarnings = currentMission.commonTraps?.length
+          ? currentMission.commonTraps
+          : currentMission.scope.out;
+        const resumeSelected = activeRun?.kind === 'mission' && activeRun.topicId === selectedTopic.id;
         const connectedLinksContent = smartMeta.soiSummary.connectedConcepts
           .map((item) => (item.includes('[[') ? item : `[[${item}]]`))
           .join(', ');
@@ -360,10 +392,9 @@ export const MissionsView: React.FC = () => {
               </div>
 
               <div className="mission-header-badges">
+                <TopicStatusBadges tier={syllabus?.subjects.find(s => s.id === selectedTopic.subjectId)?.tier}
+                  progress={progressMap[selectedTopic.id]} />
                 <NoteTierBadge tier={smartMeta.noteTier} />
-                {currentMission.reviewStatus === 'draft' && (
-                  <Badge variant="draft">Draft, not reviewed</Badge>
-                )}
               </div>
             </div>
 
@@ -382,35 +413,65 @@ export const MissionsView: React.FC = () => {
               </span>
             </div>
 
-            {topicSheets.length > 0 && (
-              <div className="mission-sheet-links">
-                {topicSheets.map((sheet) => (
-                  <Button
-                    key={sheet.id}
-                    variant="secondary"
-                    className="mission-sheet-btn"
-                    onClick={() => goToRoute(`/sheets/${sheet.id}`)}
-                  >
-                    Open {sheet.title} Sheet
-                  </Button>
-                ))}
-              </div>
-            )}
           </div>
+
+            {/* Par time tightening and Acceptance */}
+            <div className="mission-accept-bar">
+              <div>
+                <label htmlFor="custom-limit" className="mission-limit-label">
+                  Target limit in minutes (5–{currentMission.parMinutes})
+                </label>
+                <div className="mission-limit-row">
+                  <input
+                    id="custom-limit"
+                    type="number"
+                    min="5"
+                    max={currentMission.parMinutes}
+                    value={limitInputText}
+                    onChange={(e) => handleCustomLimitChange(e.target.value)}
+                    onBlur={handleCustomLimitBlur}
+                    className="mission-limit-input font-mono tabular-nums"
+                    {...getFieldValidationProps(limitError, 'custom-limit-error')}
+                  />
+                  <span className="mission-limit-unit">minutes</span>
+                </div>
+                <FieldError id="custom-limit-error" error={limitError} />
+              </div>
+
+              <Button
+                variant="primary"
+                disabled={isAccepting || Boolean(activeRun && !resumeSelected)}
+                onClick={() => resumeSelected ? goToRoute('/focus') : handleAcceptMission()}
+                className="mission-accept-btn"
+              >
+                {resumeSelected ? 'Resume mission' : 'Accept Mission and Start Timer'}
+              </Button>
+            </div>
+
+          {(inRouter || topicSheets.length > 0) && (
+            <div className="mission-sheet-links">
+              {inRouter && <Link className="mission-practice-link" to={practiceLink}>Practice this topic</Link>}
+              {topicSheets.map((sheet) => (
+                <Button key={sheet.id} variant="secondary" className="mission-sheet-btn"
+                  onClick={() => goToRoute(`/sheets/${sheet.id}`)}>
+                  Open {sheet.title} Sheet
+                </Button>
+              ))}
+            </div>
+          )}
 
           {/* Body Sections (Fibonacci 5:8 Split on >= 768px) */}
           <div className="mission-sheet-body">
             <div className="mission-sheet-grid" data-grid="fibonacci">
               <div className="mission-sheet-aside">
-                {/* 1. Why */}
-                <div>
+                {smartMeta.rationale && <div>
                   <h3 className="mission-section-heading">
                     1. Why This Topic Is Worth Learning
                   </h3>
                   <div className="mission-body-copy">
-                    <MathMarkdown content={currentMission.why} />
+                    <MathMarkdown content={smartMeta.rationale} />
                   </div>
-                </div>
+                </div>}
 
                 {/* 2. Scope */}
                 <div>
@@ -470,18 +531,32 @@ export const MissionsView: React.FC = () => {
                   </h3>
                   <div className="mission-steps-list">
                     {currentMission.studySteps.map((step, idx) => (
-                      <div key={idx} className="mission-step-card">
-                        <div className="mission-step-head">
-                          <strong>
-                            Step {idx + 1}: <MathMarkdown content={step.title} inline />
-                          </strong>
-                          <span className="mission-step-time font-mono tabular-nums">
-                            ~{step.estimateMinutes} min
-                          </span>
-                        </div>
-                        <div className="mission-step-body">
+                      <div key={currentMission.id + '-' + idx} className="mission-step-card">
+                        <StudyDisclosure heading="h4" title={
+                          <span>Step {idx + 1}: <KaTeXView content={step.title} inline /></span>
+                        }>
+                          <span className="mission-step-time font-mono tabular-nums">{step.estimateMinutes} min</span>
                           <MathMarkdown content={step.body} />
-                        </div>
+                          {stepWarnings.length > 0 && (
+                            <SmartNoteCallout kind="trap" title={currentMission.commonTraps?.length ? 'Watch for' : 'Outside the mission scope'}>
+                              {stepWarnings.map((warning) => (
+                                <MathMarkdown key={warning} content={warning} />
+                              ))}
+                            </SmartNoteCallout>
+                          )}
+                          <div>
+                            <Button
+                              variant="secondary"
+                              disabled={isAccepting || Boolean(activeRun && !resumeSelected)}
+                              onClick={() => {
+                                if (resumeSelected) goToRoute(`/focus#mission-step-${idx + 1}`);
+                                else handleAcceptMission(idx);
+                              }}
+                            >
+                              {resumeSelected ? 'Resume Focus' : 'Start Focus'}
+                            </Button>
+                          </div>
+                        </StudyDisclosure>
                       </div>
                     ))}
                   </div>
@@ -511,10 +586,10 @@ export const MissionsView: React.FC = () => {
             {/* Smart-Notes Cognitive Layer: SOI Scaffold, Feynman, Traps & Active Recall */}
             <div className="mission-smart-notes">
               <SmartNoteCallout kind="soi" title="SOI Rule Scaffold">
-                <div className="mission-soi-field">
+                {smartMeta.soiSummary.coreClaim && <div className="mission-soi-field">
                   <strong className="mission-soi-label">Core Claim in Own Words</strong>
                   <MathMarkdown content={smartMeta.soiSummary.coreClaim} />
-                </div>
+                </div>}
                 <div className="mission-soi-field">
                   <strong className="mission-soi-label">Boundary Conditions</strong>
                   <MathMarkdown content={smartMeta.soiSummary.boundaryConditions} />
@@ -555,39 +630,7 @@ export const MissionsView: React.FC = () => {
               </div>
             </div>
 
-            {/* Par time tightening and Acceptance */}
-            <div className="mission-accept-bar">
-              <div>
-                <label htmlFor="custom-limit" className="mission-limit-label">
-                  Target Limit in Minutes (Par:{' '}
-                  <span className="font-mono tabular-nums">{currentMission.parMinutes}</span> mins, may tighten, never loosen past par)
-                </label>
-                <div className="mission-limit-row">
-                  <input
-                    id="custom-limit"
-                    type="number"
-                    min="5"
-                    max={currentMission.parMinutes}
-                    value={limitInputText}
-                    onChange={(e) => handleCustomLimitChange(e.target.value)}
-                    onBlur={handleCustomLimitBlur}
-                    className="mission-limit-input font-mono tabular-nums"
-                    {...getFieldValidationProps(limitError, 'custom-limit-error')}
-                  />
-                  <span className="mission-limit-unit">minutes</span>
-                </div>
-                <FieldError id="custom-limit-error" error={limitError} />
-              </div>
 
-              <Button
-                variant="primary"
-                disabled={isAccepting}
-                onClick={handleAcceptMission}
-                className="mission-accept-btn"
-              >
-                Accept Mission and Start Timer
-              </Button>
-            </div>
           </div>
         </div>
         );

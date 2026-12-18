@@ -98,9 +98,11 @@ describe('Layout, UX Laws, Focus Traps & Interruptible Motion E2E (FA-4 & FA-5 /
     renderResult.unmount();
   });
 
-  it('[FA4-T1.2] Fibonacci grid structure is applied across redesigned views without horizontal overflow hazards', () => {
+  it('[FA4-T1.2] Today groups the countdown with its next action while Settings and Skills retain their grids', () => {
     mountApp('/');
-    expect(document.querySelector('[data-grid="fibonacci"], .polaris-fibonacci-grid, .countdown-hero-grid')).not.toBeNull();
+    const overview = screen.getByRole('region', { name: 'Exam countdown' }).parentElement;
+    expect(overview).toHaveClass('today-overview');
+    expect(overview).toContainElement(screen.getByRole('region', { name: 'Next Study Session' }));
 
     navigateViaShell(/^Settings$/i);
     expect(document.querySelector('[data-grid="fibonacci"], .polaris-fibonacci-grid, .settings-grid')).not.toBeNull();
@@ -319,14 +321,11 @@ describe('Layout, UX Laws, Focus Traps & Interruptible Motion E2E (FA-4 & FA-5 /
   it('[FA5-T1.2 & FA5-T1.3] Monospace/tabular-nums continuity, sentence-case labels, and Von Restorff primary button restraint', () => {
     mountApp('/');
 
-    // Countdown sentence-case "Exam target" (not uppercase wide-tracked)
-    const examTargetLabel = screen.getByText(/Exam target/i);
-    expect(window.getComputedStyle(examTargetLabel).textTransform).not.toBe('uppercase');
-
-    // Hero primary CTA restraint: <= 2 primary buttons in Countdown hero
-    const primaryButtons = Array.from(document.querySelectorAll('button.polaris-button-primary'));
-    expect(primaryButtons.length).toBeGreaterThanOrEqual(1);
-    expect(primaryButtons.length).toBeLessThanOrEqual(3);
+    const next = screen.getByRole('region', { name: 'Next Study Session' });
+    const primary = within(next).getByRole('link', { name: /Open mission checklist/ });
+    expect(primary).toHaveClass('today-start');
+    expect(next.querySelectorAll('.today-start')).toHaveLength(1);
+    expect(window.getComputedStyle(primary).textTransform).not.toBe('uppercase');
 
     // PracticeView NAT input & stopwatch carry tabular-nums / monospace continuity
     navigateViaShell(/^Practice$/i);

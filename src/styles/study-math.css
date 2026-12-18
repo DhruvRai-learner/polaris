@@ -1,0 +1,60 @@
+/* The font metrics inside a KaTeX expression depend on its own classes.
+   Apply sizing to the outer container and let KaTeX position the glyphs. */
+.katex-rendered-view {min-width:0;max-width:100%;text-indent:0}
+.katex-rendered-view .katex {
+  letter-spacing:normal;word-spacing:normal;text-transform:none;
+  font-variant-numeric:normal;font-synthesis:none;overflow-wrap:normal;word-break:normal;
+}
+.katex-rendered-view .katex-display {
+  max-width:100%;overflow-x:auto;overflow-y:hidden;padding-block:.28em;
+  margin:.45em 0;scrollbar-width:thin;
+}
+.katex-rendered-view .katex-display > .katex {min-width:max-content}
+.polaris-math-markdown {line-height:1.7;overflow-wrap:anywhere}
+.polaris-math-markdown .katex-rendered-view:not(:has(.katex-display)) .katex {font-size:1.11em}
+.revision-sheets-view .sheet-eq {grid-template-columns:minmax(0,1fr);overflow:visible;font-variant-numeric:normal}
+.revision-sheets-view .sheet-ml {min-width:0;width:100%;font-size:clamp(16px,1.5vw,19px)}
+.sheet-ml .katex-display > .katex,.study-equation .katex-display > .katex {text-align:left}
+.sheet-ml .katex-display,.study-equation .katex-display {margin:0}
+.study-equation {
+  min-width:0;max-width:100%;padding:11px 14px;margin:10px 0 14px;
+  background:var(--paper);border-radius:9px;color:var(--ink);
+  font-size:clamp(16px,1.4vw,18px);font-weight:400;
+}
+.study-equation .katex {font-size:1.15em}
+.formula-grid .study-equation {background:var(--surface);padding:9px 11px;font-size:16px;color:var(--green)}
+.worked-layout {display:grid;grid-template-columns:minmax(220px, .72fr) minmax(0,1.7fr);gap:clamp(18px,3vw,46px);padding:10px 0 4px;border-top:1px solid var(--line)}
+.worked-index,.worked-page {min-width:0}
+.worked-index select,.worked-index label {display:none}
+.worked-index nav {display:grid;gap:3px}
+.worked-index button {display:flex;gap:10px;align-items:baseline;text-align:left;cursor:pointer;padding:11px 9px;
+  font:500 14px/1.45 var(--font-sans);color:var(--ink);background:none;min-height:44px;border:1px solid transparent;border-radius:8px}
+.worked-index button span {font:500 12px/1.4 var(--font-mono);color:var(--muted)}
+.worked-index button[aria-current] {background:var(--sage);color:var(--green);font-weight:700}
+.worked-index button:hover {border-color:var(--border-interactive)}
+.worked-page {max-width:68ch;padding-block:10px;line-height:1.65}
+.worked-page .worked-subject,.worked-page h4 {
+  color:var(--green);font:700 12px/1.4 var(--font-sans);
+  letter-spacing:.085em;text-transform:uppercase;
+}
+.worked-page .worked-subject {color:var(--gold-text)}
+.worked-notes .worked-page h3 {font:550 clamp(23px,2.5vw,31px)/1.2 var(--font-serif);letter-spacing:-.022em;margin:7px 0 12px}
+.worked-page h4 {margin:18px 0 5px}
+.worked-page aside {padding:2px 0 2px 14px;border-left:3px solid var(--gold);margin:18px 0;font-size:15px}
+.worked-page aside strong {color:var(--gold-text)}
+.worked-recall {border-top:1px solid var(--line)}
+.worked-page .polaris-math-markdown {font-size:16px;color:var(--ink)}
+.worked-page .katex-rendered-view {max-width:100%}
+@media(max-width:820px){
+  .worked-layout {grid-template-columns:minmax(0,1fr);gap:4px}
+  .worked-index nav {display:none}
+  .worked-index label {display:block;color:var(--muted);font-size:13px;margin-bottom:5px}
+  .worked-index select {display:block;width:100%;max-width:100%;min-height:46px;padding:8px 10px;
+    background:var(--surface);border-radius:9px;color:var(--ink);font:500 16px var(--font-body);border:1px solid var(--border-interactive)}
+  .worked-page {padding-top:14px}
+  .study-equation,.formula-grid .study-equation {padding:8px 9px}
+}
+@media(max-width:420px){
+  .formula-grid .study-equation .katex {font-size:1.03em}
+  .formula-grid .study-equation {margin-inline:-6px;max-width:calc(100% + 12px)}
+}

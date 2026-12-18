@@ -1,3 +1,4 @@
+import { gatePaper } from './exam-dates';
 import type {
   BlunderEntry,
   BlunderErrorType,
@@ -46,7 +47,7 @@ export const TRAJECTORY_DELTAS = {
   yoyGain: 16.0,
   gapToTarget: 27.67,
   stretchTargetMarks: 78.0,
-  examDate: '2027-02-06',
+  examDate: gatePaper.date,
 } as const;
 
 export const SUBJECT_WEIGHTAGES: readonly SubjectWeightageRecord[] = [

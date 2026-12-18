@@ -1,9 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import {
-  HISTORICAL_TRAJECTORY,
-  SUBJECT_WEIGHTAGES,
-  TRAJECTORY_DELTAS,
-} from '@/domain/gate-tracker-data';
+import { SUBJECT_WEIGHTAGES } from '@/domain/gate-tracker-data';
+import { storageAdapter } from '@/data/storage/storage-adapter';
 import type { SprintTopic } from '@/domain/types';
 import { Badge } from '@/ui/Badge';
 import './TrackerView.css';
@@ -120,77 +117,17 @@ export const TrajectoryWeightagePanel: React.FC<TrajectoryWeightagePanelProps> =
 
   return (
     <div className="tracker-panel">
-      {/* Section 1: Score Trajectory 2025 -> 2026 -> 2027 */}
       <section aria-labelledby="trajectory-heading">
-        <div className="tracker-section-head tracker-section-head--spaced">
-          <div>
-            <h2 id="trajectory-heading" className="tracker-section-title">
-              GATE Score Trajectory (2025 to 2027)
-            </h2>
-            <p className="tracker-section-subtitle tabular-nums">
-              YoY Gain: +{TRAJECTORY_DELTAS.yoyGain.toFixed(2)} marks | Gap to 2027 Target: +
-              {TRAJECTORY_DELTAS.gapToTarget.toFixed(2)} marks | Stretch Target:{' '}
-              {TRAJECTORY_DELTAS.stretchTargetMarks.toFixed(2)}+ / 100 | Exam Date:{' '}
-              {TRAJECTORY_DELTAS.examDate}
-            </p>
-          </div>
-        </div>
-
+        <h2 id="trajectory-heading" className="tracker-section-title">Score trajectory</h2>
+        <p className="tracker-section-subtitle">Your recorded mock results, most recent first.</p>
         <div className="tracker-kpi-grid">
-          {HISTORICAL_TRAJECTORY.map((rec) => {
-            const pct = rec.maxMarks > 0 ? Math.min(100, Math.round((rec.marks / rec.maxMarks) * 100)) : 0;
-            const marksText =
-              rec.year === 2027
-                ? `${rec.marks.toFixed(2)}+ / ${rec.maxMarks}`
-                : `${rec.marks.toFixed(2)} / ${rec.maxMarks}`;
-
-            return (
-              <article key={rec.year} className="tracker-card">
-                <div className="tracker-card-head">
-                  <span className="tracker-kpi-label">{rec.label}</span>
-                  <Badge variant={rec.year === 2027 ? 'gold' : rec.year === 2026 ? 'verified' : 'status'}>
-                    {rec.year}
-                  </Badge>
-                </div>
-
-                <div className="tracker-kpi-value tabular-nums">{marksText}</div>
-
-                <div className="tracker-progress-track">
-                  <div
-                    className="tracker-progress-fill"
-                    style={{ width: `${pct}%` }}
-                    role="progressbar"
-                    aria-valuenow={rec.marks}
-                    aria-valuemin={0}
-                    aria-valuemax={rec.maxMarks}
-                    aria-label={`${rec.label} marks out of ${rec.maxMarks}`}
-                  />
-                </div>
-
-                <div className="tracker-kpi-meta tabular-nums">
-                  {rec.score !== null ? (
-                    <div>
-                      Score {rec.score} | AIR {rec.air}
-                      {rec.totalCandidates !== null ? ` / ${rec.totalCandidates.toLocaleString('en-US')}` : ''}
-                    </div>
-                  ) : (
-                    <div>AIR {rec.air}</div>
-                  )}
-                  {rec.cutoff !== null ? <div>Cutoff: {rec.cutoff.toFixed(1)}</div> : null}
-                  {rec.year === 2026 ? (
-                    <div className="tracker-delta-pos">
-                      +{TRAJECTORY_DELTAS.yoyGain.toFixed(2)} YoY gain
-                    </div>
-                  ) : null}
-                  {rec.targetGapLabel ? (
-                    <div className="tracker-target-gap">
-                      {rec.targetGapLabel}
-                    </div>
-                  ) : null}
-                </div>
-              </article>
-            );
-          })}
+          {storageAdapter.getMocks().length === 0 && <p>Log your first mock to see your scores here.</p>}
+          {storageAdapter.getMocks().slice().sort((a,b) => b.date.localeCompare(a.date)).slice(0,3).map(mock =>
+            <article className="tracker-card" key={mock.id}>
+              <Badge variant="status">{mock.date}</Badge>
+              <h3>{mock.label}</h3>
+              <div className="tracker-kpi-value tabular-nums">{mock.score} / {mock.maxScore}</div>
+            </article>)}
         </div>
       </section>
 

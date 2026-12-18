@@ -1,4 +1,5 @@
 import { fileURLToPath } from 'node:url';
+import { realpathSync } from 'node:fs';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
@@ -13,6 +14,9 @@ export default defineConfig({
   server: {
     port: 3000,
     open: false,
+    // Linked dependencies resolve outside the project on some development machines.
+    fs: { allow: [fileURLToPath(new URL('.',import.meta.url)),
+      realpathSync(fileURLToPath(new URL('./node_modules/katex/dist/fonts',import.meta.url)))] },
   },
   build: {
     chunkSizeWarningLimit: 600,

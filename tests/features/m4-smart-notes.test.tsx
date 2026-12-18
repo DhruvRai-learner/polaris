@@ -239,21 +239,15 @@ describe('M4 Smart-Notes, Active Recall & MathMarkdown Feature Integration', () 
     });
   });
 
-  describe('CountdownView Wikilink Suggestion', () => {
-    it('renders a safe [[topic-id|Topic Name]] wikilink in .countdown-next-card inside Router', () => {
-      render(
-        <MemoryRouter>
-          <CountdownView />
-        </MemoryRouter>
-      );
-
-      const nextCard = screen.getByLabelText(/Next study move/i);
-      const topicLink = within(nextCard).getByRole('button', { name: /Numerical Ability/i });
-      expect(topicLink).toHaveClass('polaris-wikilink');
-      expect(screen.getByText('Today')).toBeInTheDocument();
-      expect(screen.getByText('Exam target')).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /Draw Next Mission/i })).toBeInTheDocument();
-      expect(screen.getByText(/Next unmastered topic:/i)).toBeInTheDocument();
+  describe('Today topic navigation', () => {
+    it('opens the recommended mission and practice with the same topic selected', () => {
+      render(<MemoryRouter><CountdownView /></MemoryRouter>);
+      const card = within(screen.getByRole('region', { name: 'Next Study Session' }));
+      expect(card.getByRole('heading', { name: /Linear Algebra/i })).toBeInTheDocument();
+      expect(card.getByRole('link', { name: /Open mission checklist/i }))
+        .toHaveAttribute('href', '/missions?topicId=eng-math-linear-algebra');
+      expect(card.getByRole('link', { name: 'Practice this topic' }))
+        .toHaveAttribute('href', '/practice?topicId=eng-math-linear-algebra');
     });
   });
 });

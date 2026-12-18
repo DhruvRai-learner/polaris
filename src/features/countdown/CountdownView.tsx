@@ -1,28 +1,39 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Link, useInRouterContext, useNavigate } from 'react-router-dom';
-import { daysRemaining, getLocalTodayDate, isValidCalendarDate } from '@/domain/days-remaining';
+import { daysRemaining, isValidCalendarDate } from '@/domain/days-remaining';
+import { calendarDateLabel } from '@/domain/exam-dates';
+import { useExamCalendar } from './useExamCalendar';
 import { storageAdapter } from '@/data/storage/storage-adapter';
 import { contentLoader } from '@/data/content/loader';
 import { getExamTracksCatalog } from '@/data/content/exam-tracks-catalog';
-import { getExamTrackMeta, getTrackProgressSummary } from '@/domain/exam-tracks';
+import { getExamTrackMeta, getTrackProgressSummary, getGateTopicsForSharedTopic } from '@/domain/exam-tracks';
 import {
   computeTodayRecommendation,
   evaluateAvailabilityChange,
   findMissedBookingsAndCatchUpSlots,
 } from '@/domain/study-planner';
 import { Button } from '@/ui/Button';
-import { StarMarker } from '@/ui/StarMarker';
-import { Badge } from '@/ui/Badge';
+import { CountdownCompass } from './CountdownCompass';
+import { StudyWeek } from './StudyWeek';
 import { FieldError, getFieldValidationProps } from '@/ui/FieldError';
-import { MathMarkdown } from '@/ui/MathMarkdown';
+import { countTopicProgress, StudyMetrics } from '@/ui/StudyMetrics';
 import { HabitsTodaySection } from '@/features/habits/HabitsTodaySection';
-import type { ExamTarget, MockLogEntry } from '@/domain/types';
+import {SetupActions, StudySetup} from '@/features/setup/StudySetup';
+import {evaluateHabitDay} from '@/domain/habits';
+import {weekdayOfIsoDate} from '@/domain/study-planner';
+import { startFocusSession } from '@/features/focus/start-focus-session';
+import type { MockLogEntry } from '@/domain/types';
 import './CountdownView.css';
+import './TodayOverview.css';
 
-function validateTargetDate(value: string): string | null {
+function countdownLabel(days: number) {
+  return days === 0 ? 'Today' : days + (days === 1 ? ' day left' : ' days left');
+}
+
+function validateTargetDate(value: string, gate: boolean): string | null {
   const trimmed = value.trim();
   if (!trimmed) {
-    return 'Official window start date is required.';
+    return gate ? 'Official window start date is required.' : 'Enter an exam date.';
   }
   if (!isValidCalendarDate(trimmed)) {
     return 'Enter a valid date in YYYY-MM-DD format.';
@@ -45,8 +56,8 @@ export const CountdownView: React.FC = () => {
   const inRouter = useInRouterContext();
   const navigate = inRouter ? useNavigate() : null;
   const catalog = useMemo(() => getExamTracksCatalog(), []);
-  const [target, setTarget] = useState<ExamTarget | null>(null);
   const [isEditing, setIsEditing] = useState(false);
+  const [setup,setSetup]=useState(false);
   const [editDate, setEditDate] = useState('');
   const [editLabel, setEditLabel] = useState('');
   const [editPaperDay, setEditPaperDay] = useState('');
@@ -54,47 +65,32 @@ export const CountdownView: React.FC = () => {
   const [paperDayError, setPaperDayError] = useState<string | null>(null);
   const [trackWorkspace, setTrackWorkspace] = useState(() => storageAdapter.getTrackWorkspaceState());
 
-  const reloadTarget = () => {
-    setTrackWorkspace(storageAdapter.getTrackWorkspaceState());
-    const t = storageAdapter.getTarget('gate-ece');
-    setTarget(t);
-    if (t) {
-      setEditDate(t.date);
-      setEditLabel(t.label);
-      setEditPaperDay(t.paperDay || '');
-    }
-  };
+  const reloadTarget = () => setTrackWorkspace(storageAdapter.getTrackWorkspaceState());
 
   useEffect(() => {
     reloadTarget();
     return storageAdapter.subscribe(reloadTarget);
   }, []);
 
-  const todayLocal = getLocalTodayDate();
-  const effectiveTargetDate = target?.paperDay || target?.date || '2027-02-06';
-  const remaining = target ? daysRemaining(todayLocal, effectiveTargetDate) : 0;
+  const { today: todayLocal, target: pinDate, active, gate: target, upcoming, planningWorkspace } = useExamCalendar(trackWorkspace);
+  const pin = catalog.tracks.find(t => t.id === trackWorkspace.primaryExam);
+  const activeName = catalog.tracks.find(t => t.id === active)?.name;
+  const gateTarget = active === 'gate-ec';
+  useEffect(() => { setIsEditing(false); }, [active]);
+  const effectiveTargetDate = pinDate?.date;
+  const remaining = effectiveTargetDate ? daysRemaining(todayLocal,effectiveTargetDate) : null;
+  const due = [...trackWorkspace.habits.values()].map(h=>evaluateHabitDay(h,trackWorkspace,todayLocal)).filter(day=>day.due);
+  const minutes = trackWorkspace.studySessions.filter(s=>s.date===todayLocal).reduce((n,s)=>n+s.minutes,0);
+  const goal = trackWorkspace.availability[weekdayOfIsoDate(todayLocal)];
 
   const todayRecommendation = useMemo(
     () =>
       computeTodayRecommendation({
         todayLocal,
         catalog,
-        workspace: trackWorkspace,
+        workspace: planningWorkspace,
       }),
-    [todayLocal, catalog, trackWorkspace],
-  );
-
-  const totalLoggedMinutes = useMemo(
-    () => trackWorkspace.studySessions.reduce((acc, s) => acc + s.minutes, 0),
-    [trackWorkspace.studySessions],
-  );
-
-  const todayLoggedMinutes = useMemo(
-    () =>
-      trackWorkspace.studySessions
-        .filter((s) => s.date === todayLocal)
-        .reduce((acc, s) => acc + s.minutes, 0),
-    [trackWorkspace.studySessions, todayLocal],
+    [todayLocal, catalog, planningWorkspace],
   );
 
   const catchUpSuggestions = useMemo(
@@ -118,57 +114,24 @@ export const CountdownView: React.FC = () => {
   );
 
   const handleStartTodaySession = () => {
-    const startTime = new Date();
-    const limitMinutes = Math.max(5, Math.min(240, todayRecommendation.plannedMinutes));
-    const deadline = new Date(startTime.getTime() + limitMinutes * 60_000);
-    const runId = `run-${Date.now()}`;
-
-    storageAdapter.startRun({
-      id: runId,
-      kind: 'free',
-      taskLabel: todayRecommendation.title,
-      topicId: todayRecommendation.topicId,
-      sharedTopicId: todayRecommendation.topicId,
-      examTrackId: todayRecommendation.exam ?? null,
-      flagId: todayRecommendation.flagId,
-      bookingId: todayRecommendation.bookingId,
-      startedAt: startTime.toISOString(),
-      deadlineAt: deadline.toISOString(),
-      limitMinutes,
-      awayMs: 0,
-    });
-
-    storageAdapter.appendEvent({
-      id: `ev-${Date.now()}`,
-      kind: 'run_started',
-      at: startTime.toISOString(),
-      payload: {
-        kind: 'free',
-        taskLabel: todayRecommendation.title,
-        limitMinutes,
-      },
-    });
-
-    if (navigate) {
-      navigate('/focus');
-    }
+    if (navigate) startFocusSession(todayRecommendation, navigate);
   };
 
   const handleToggleEdit = () => {
     const next = !isEditing;
     setIsEditing(next);
     setDateError(null);
-    setPaperDayError(null);
-    if (next && target) {
-      setEditDate(target.date);
-      setEditLabel(target.label);
-      setEditPaperDay(target.paperDay || '');
+    if (next) {
+      const hasPaperDay = gateTarget && target?.paperDay && (!pinDate || pinDate.date === target.paperDay);
+      setEditDate(hasPaperDay ? target.date : pinDate?.published?.endDate ? '' : pinDate?.date ?? '');
+      setEditLabel(pinDate?.published?.endDate ? activeName ?? '' : pinDate?.label ?? activeName ?? '');
+      setEditPaperDay(hasPaperDay ? target.paperDay ?? '' : '');
     }
   };
 
   const handleSaveTarget = (e: React.FormEvent) => {
     e.preventDefault();
-    const nextDateError = validateTargetDate(editDate);
+    const nextDateError = validateTargetDate(editDate, gateTarget);
     const nextPaperDayError = validatePaperDay(editPaperDay);
     setDateError(nextDateError);
     setPaperDayError(nextPaperDayError);
@@ -177,13 +140,13 @@ export const CountdownView: React.FC = () => {
       return;
     }
 
-    storageAdapter.setTarget({
-      examId: 'gate-ece',
-      date: editDate.trim(),
-      label: editLabel.trim() || 'Exam window opens',
-      source: 'student',
-      paperDay: editPaperDay.trim() || undefined,
-      updatedAt: new Date().toISOString(),
+    const exam = active;
+    if (!exam) return;
+    if (pinDate && !pinDate.published && !pinDate.fromTarget) storageAdapter.removeMilestone(pinDate.id);
+    storageAdapter.saveMilestone({exam,kind:'exam',date:editPaperDay||editDate,label:editLabel.trim()||pin?.name||'GATE EC'});
+    if(exam==='gate-ec') storageAdapter.setTarget({
+      examId:'gate-ece',date:editDate.trim(),label:editLabel.trim() || 'Exam window opens',
+      source:'student',paperDay:editPaperDay.trim() || undefined,updatedAt:new Date().toISOString(),
     });
 
     setDateError(null);
@@ -193,21 +156,7 @@ export const CountdownView: React.FC = () => {
 
   const topicProgress = storageAdapter.getAllProgress();
   const allTopics = contentLoader.getSyllabus('gate-ece')?.topics ?? [];
-  const masteredCount = allTopics.filter((t) => topicProgress[t.id]?.status === 'mastered').length;
-  const inProgressCount = allTopics.filter((t) => topicProgress[t.id]?.status === 'in-progress').length;
-
-  let rowLecturesDone = 0;
-  let rowLecturesTotal = 0;
-  for (const t of allTopics) {
-    const p = topicProgress[t.id];
-    rowLecturesTotal += t.lectureTotal;
-    if (p) {
-      rowLecturesDone += p.lecturesDone;
-    }
-  }
-  const remainingLectures = Math.max(0, rowLecturesTotal - rowLecturesDone);
-  const daysLeft = Math.max(1, remaining);
-  const requiredPace = (remainingLectures / daysLeft).toFixed(2);
+  const counts = countTopicProgress(allTopics, topicProgress);
   const activeRun = storageAdapter.getActiveRun();
   const runLabel =
     activeRun?.taskLabel ||
@@ -219,27 +168,60 @@ export const CountdownView: React.FC = () => {
     }
     return latest;
   }, undefined);
-  const nextUnmasteredTopic = allTopics.find(
-    (t) => topicProgress[t.id]?.status !== 'mastered'
-  );
-
+  const booking = trackWorkspace.bookings.find(item => item.id === todayRecommendation.bookingId);
+  const sharedId = activeRun ? activeRun.sharedTopicId : todayRecommendation.topicId;
+  const relatedTopicIds = sharedId
+    ? getGateTopicsForSharedTopic(catalog, sharedId)
+    : [];
+  const topicId = activeRun?.kind === 'mission' ? activeRun.topicId :
+    relatedTopicIds.find(id => topicProgress[id]?.status !== 'mastered') ?? relatedTopicIds[0];
+  const topic = allTopics.find(item => item.id === topicId);
+  const nearest = upcoming[0];
+  const showMission = !activeRun && !booking && !todayRecommendation.flagId
+    && (!todayRecommendation.milestoneId || (nearest?.published && nearest.exam === 'gate-ec'))
+    && Boolean(topic && contentLoader.getMission(topic.id));
+  const topicQuery = topic ? '?topicId=' + encodeURIComponent(topic.id) : '';
+  const subject = sharedId ? trackWorkspace.topics.get(sharedId)?.name : undefined;
+  const sessionTitle = activeRun ? runLabel ?? 'Focus session' : booking ? booking.label :
+    showMission && topic ? topic.name : subject ?? todayRecommendation.title;
+  const practiceUrl = topic && contentLoader.getQuestionsForTopic(topic.id).length && (!todayRecommendation.exam || todayRecommendation.exam==='gate-ec')
+    ? '/practice'+topicQuery : '/practice?tab=log'+(sharedId?'&sharedTopic='+encodeURIComponent(sharedId):'');
+  const onboarding=storageAdapter.getProfile().onboarding;
+  const formattedDate = (date: string, options: Intl.DateTimeFormatOptions) =>
+    new Date(date + 'T12:00:00').toLocaleDateString('en-GB', options);
   return (
     <div className="countdown-view">
       <div className="countdown-header">
         <div>
           <h1 className="countdown-title">Today</h1>
           <p className="countdown-subtitle">
-            GATE Electronics and Communication Engineering 2027
+            {formattedDate(todayLocal, { weekday: 'long', day: 'numeric', month: 'long' })}
           </p>
         </div>
 
-        <Button
-          variant="secondary"
-          onClick={handleToggleEdit}
-        >
+        <button className="target-edit" onClick={()=>active ? handleToggleEdit() : setSetup(true)}>
           {isEditing ? 'Cancel' : 'Edit Target Date'}
-        </Button>
+        </button>
       </div>
+      {onboarding!=='complete' && <SetupActions workspace={trackWorkspace}/>}
+      {setup && <StudySetup workspace={trackWorkspace} close={()=>setSetup(false)}/>}
+      <div className="today-overview">
+      <section className="date-pair" aria-label="Exam countdown">
+        <button type="button" className="pin-control" aria-label={pin ? 'Change primary exam, '+pin.name : 'Choose exam'} onClick={()=>setSetup(true)}>
+          <span className="today-kicker"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m7 3 6 6m-1-1-4 3-3-3 3-4m-5 3 6 6m-3-3-4 4"/></svg>{pin?'Pinned':'Primary exam'}</span>
+          <strong>{pin?.name ?? 'Choose exam'}{pin && effectiveTargetDate && !pin.name.includes(effectiveTargetDate.slice(0,4)) ? ' '+effectiveTargetDate.slice(0,4):''} <svg className="pin-chevron" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="m3 5 4 4 4-4" stroke="currentColor" fill="none" strokeWidth="1.5"/></svg></strong>
+          <span>{remaining === null ? (active ? 'Add a date' : 'Confirm a suggestion') :
+            (!pin ? activeName + ' ' + effectiveTargetDate?.slice(0,4) + ' · ' : '') +
+            countdownLabel(remaining)}</span>
+          {pinDate && <span>{gateTarget && target?.paperDay === effectiveTargetDate ? 'Paper day · ' : ''}{calendarDateLabel(pinDate)}</span>}
+        </button>
+        <Link to="/tracker?tab=plan">
+          <span className="today-kicker"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="11" rx="2"/><path d="M5 1v4m6-4v4M2 7h12"/></svg>Up next</span>
+          <strong>{nearest?.label ?? 'Add a deadline'}</strong>
+          <span>{nearest ? countdownLabel(daysRemaining(todayLocal, nearest.date)) : 'Exam or mock'}</span>
+          {nearest && nearest !== pinDate && <span>{calendarDateLabel(nearest)}</span>}
+        </Link>
+      </section>
 
       {isEditing && (
         <form
@@ -248,10 +230,11 @@ export const CountdownView: React.FC = () => {
           className="countdown-edit-form"
         >
           <h2 className="countdown-form-title">Target Date Settings</h2>
+          {pinDate?.published && <p>{pinDate.label} · {calendarDateLabel(pinDate)}. Enter the date on your admit card to override it.</p>}
 
           <div>
             <label htmlFor="target-date" className="countdown-field-label">
-              Official Window Start Date (YYYY-MM-DD)
+              {gateTarget ? 'Exam date or official window start date' : 'Exam date'} (YYYY-MM-DD)
             </label>
             <input
               id="target-date"
@@ -261,10 +244,10 @@ export const CountdownView: React.FC = () => {
                 const next = e.target.value;
                 setEditDate(next);
                 if (dateError) {
-                  setDateError(validateTargetDate(next));
+                  setDateError(validateTargetDate(next, gateTarget));
                 }
               }}
-              onBlur={() => setDateError(validateTargetDate(editDate))}
+              onBlur={() => setDateError(validateTargetDate(editDate, gateTarget))}
               className="countdown-input font-mono tabular-nums"
               {...getFieldValidationProps(dateError, 'target-date-error')}
             />
@@ -285,7 +268,7 @@ export const CountdownView: React.FC = () => {
             />
           </div>
 
-          <div>
+          {gateTarget && <div>
             <label htmlFor="target-paper-day" className="countdown-field-label">
               Your Specific Paper Day (Overrides window once scheduled)
             </label>
@@ -305,7 +288,7 @@ export const CountdownView: React.FC = () => {
               {...getFieldValidationProps(paperDayError, 'target-paper-day-error')}
             />
             <FieldError id="target-paper-day-error" error={paperDayError} />
-          </div>
+          </div>}
 
           <div className="countdown-form-actions">
             <Button type="submit" variant="primary">
@@ -326,86 +309,37 @@ export const CountdownView: React.FC = () => {
         </form>
       )}
 
-      {/* Main Countdown Hero Block */}
-      <div className="countdown-hero-grid" data-grid="fibonacci">
-        <div>
-          <div className="countdown-eyebrow-row">
-            <StarMarker size={20} />
-            <span className="countdown-eyebrow">Exam target</span>
-            <Badge variant={target?.paperDay ? 'verified' : 'default'}>
-              {target?.paperDay ? 'Paper Day Set' : target?.label || 'Window Opens'}
-            </Badge>
+        <section className="today-mission" aria-label="Next Study Session">
+          <CountdownCompass />
+          <span className="today-kicker">{activeRun ? 'Session in progress' : booking ? 'Confirmed slot' : showMission ? 'Next mission' : 'Suggested session'} · {activeRun?.limitMinutes ?? todayRecommendation.plannedMinutes} min</span>
+          <h2>{sessionTitle}</h2>
+          <p>{activeRun ? 'Your timer is running. Pick up where you left off.' : booking ? (booking.exam ? 'Planned for '+(catalog.tracks.find(t=>t.id===booking.exam)?.name ?? booking.exam)+' today.' : 'Planned for today.') : nearest && todayRecommendation.milestoneId && subject ?
+            'Prepare for '+nearest.label+(pin && pin.id!==nearest.exam && pin.stages.some(stage=>stage.topics.includes(sharedId ?? '')) ?
+              ' and review a topic shared with '+pin.name+'.' : ' with a focused study session.') : todayRecommendation.subtitle}</p>
+          {booking?.tasks?.length && !activeRun ? <ul className="today-task-list">{booking.tasks.map(task =>
+            <li key={task.kind}><strong>{task.minutes} min</strong> · {task.label}</li>)}</ul> : null}
+          <div className="today-session-actions">
+            {showMission ? <Link className="today-start" to={'/missions' + topicQuery}>Open mission checklist <span aria-hidden="true">→</span></Link>
+              : <button className="today-start" onClick={handleStartTodaySession}>
+                {activeRun ? 'Resume session' : booking ? 'Start my ' + booking.plannedMinutes + '-minute session' : 'Start study session'} <span aria-hidden="true">→</span>
+              </button>}
+            <div className="today-links">
+              <Link to={practiceUrl}>{topic ? 'Practice this topic' : 'Open practice'}</Link>
+              <Link to="/tracker?tab=plan">Open Planner</Link>
+            </div>
           </div>
-
-          <div className="countdown-hero-days font-mono tabular-nums">
-            {remaining === 0 ? 'Today' : remaining > 0 ? `${remaining} days remaining` : 'Passed'}
-          </div>
-
-          <p className="countdown-dates-line">
-            Target Date: <strong className="font-mono tabular-nums">{effectiveTargetDate}</strong> · Current Date:{' '}
-            <strong className="font-mono tabular-nums">{todayLocal}</strong>
-          </p>
-
-          <div className="countdown-pace-box">
-            <span className="countdown-pace-label">
-              Required Daily Pace:
-            </span>
-            <strong className="countdown-pace-value font-mono tabular-nums">
-              {requiredPace} lectures / day
-            </strong>
-            <span className="countdown-pace-meta font-mono tabular-nums">
-              ({remainingLectures} lectures left across {daysLeft} {daysLeft === 1 ? 'day' : 'days'})
-            </span>
-          </div>
-        </div>
-
-        <div className="countdown-hero-actions">
-          <Link to="/missions" className="countdown-action-link">
-            <Button variant="primary" fullWidth className="countdown-cta-primary">
-              Draw Next Mission
-            </Button>
-          </Link>
-          <Link to="/practice" className="countdown-action-link">
-            <Button variant="secondary" fullWidth>
-              Solve PYQs
-            </Button>
-          </Link>
-        </div>
+        </section>
+        <section className="daily-readout">
+          <div><h2>Daily progress</h2><Link to="/tracker">Tracker →</Link></div>
+          <div>Study time <strong>{minutes} {goal ? '/ '+goal : ''} min</strong></div>
+          {goal>0 && <progress value={Math.min(minutes,goal)} max={goal} aria-label="Minutes studied"/>}
+          <div>Habits <strong>{due.length ? due.filter(day=>day.completed).length+' / '+due.length : 'None due'}</strong></div>
+          <div>Study days <strong>{Object.values(trackWorkspace.availability).filter(n=>n>0).length} / 7</strong></div>
+        </section>
       </div>
-
-      {/* Smart Today Study Session Recommendation */}
-      <section className="countdown-next-card countdown-session-card" aria-label="Next Study Session">
-        <div className="countdown-session-info">
-          <div className="countdown-eyebrow-row">
-            <span className="countdown-eyebrow">Today Open Slot</span>
-            <Badge variant="status">
-              {todayRecommendation.reasonKind === 'upcoming-milestone'
-                ? 'Nearest Exam / Mock'
-                : todayRecommendation.reasonKind === 'shared-topic'
-                ? 'Shared Topic'
-                : todayRecommendation.reasonKind === 'flagged-question'
-                ? 'Flagged Question'
-                : todayRecommendation.reasonKind === 'confirmed-booking'
-                ? 'Confirmed Slot'
-                : 'Single-Exam Topic'}
-            </Badge>
-            <span className="font-mono tabular-nums countdown-session-mins">
-              {todayRecommendation.plannedMinutes} mins · {todayLoggedMinutes} mins today ·{' '}
-              {totalLoggedMinutes} mins total logged
-            </span>
-          </div>
-          <h2 className="countdown-next-title">{todayRecommendation.title}</h2>
-          <p className="countdown-next-body">{todayRecommendation.subtitle}</p>
-        </div>
-        <div className="countdown-next-actions">
-          <Button type="button" variant="primary" onClick={handleStartTodaySession}>
-            {todayRecommendation.ctaLabel}
-          </Button>
-          <Link to="/tracker?tab=plan" className="countdown-action-link">
-            <Button variant="secondary">Open Planner</Button>
-          </Link>
-        </div>
-      </section>
+      <StudyMetrics counts={counts} remainingDays={remaining} workspace={trackWorkspace}
+        mistakeCount={storageAdapter.getMissedQuestionIds().length} />
+      <StudyWeek today={todayLocal} workspace={trackWorkspace} />
 
       {catchUpSuggestions.length > 0 && (
         <section
@@ -498,57 +432,8 @@ export const CountdownView: React.FC = () => {
       {/* Focal Action Card: What to study next */}
       <HabitsTodaySection workspace={trackWorkspace} todayLocal={todayLocal} />
 
-      <article className="countdown-next-card" aria-label="Next study move">
-        <div>
-          <h2 className="countdown-next-title">
-            {activeRun ? 'Timer running' : 'What to study next'}
-          </h2>
-          <p className="countdown-next-body">
-            {activeRun
-              ? `Active session: ${runLabel ?? activeRun.kind}.`
-              : 'Draw an unmastered syllabus topic and set a deadline limit.'}
-          </p>
-          {!activeRun && nextUnmasteredTopic && (
-            <div className="countdown-next-suggestion">
-              <span>Next unmastered topic: </span>
-              <MathMarkdown
-                content={`[[${nextUnmasteredTopic.id}|${nextUnmasteredTopic.name}]]`}
-                inline
-              />
-            </div>
-          )}
-        </div>
-        <div className="countdown-next-actions">
-          {activeRun ? (
-            <Link to="/focus" className="countdown-action-link">
-              <Button variant="primary">Return to Focus timer</Button>
-            </Link>
-          ) : (
-            <Link to="/missions" className="countdown-action-link">
-              <Button variant="primary">Draw a topic</Button>
-            </Link>
-          )}
-          <Link to="/practice" className="countdown-action-link">
-            <Button variant="secondary">Open PYQ practice</Button>
-          </Link>
-        </div>
-      </article>
-
       {/* Quick Status Hairline Strip / Cards */}
       <div className="countdown-metrics-strip">
-        <div className="countdown-metric-item">
-          <h2 className="countdown-metric-heading">
-            Syllabus Mastery
-          </h2>
-          <div className="countdown-metric-value font-mono tabular-nums">
-            {masteredCount}{' '}
-            <span className="countdown-metric-denom">/ {allTopics.length} topics</span>
-          </div>
-          <p className="countdown-metric-meta font-mono tabular-nums">
-            {inProgressCount} in progress · {allTopics.length - masteredCount - inProgressCount} not started
-          </p>
-        </div>
-
         <div className="countdown-metric-item">
           <h2 className="countdown-metric-heading">
             Latest Mock Score
@@ -644,6 +529,7 @@ export const CountdownView: React.FC = () => {
             const catalog = getExamTracksCatalog();
             const meta = getExamTrackMeta(catalog, trackId);
             if (!meta) return null;
+            const exams = upcoming.filter(item => item.exam === trackId && item.kind === 'exam');
             const summary = getTrackProgressSummary(catalog, trackWorkspace, trackId);
             const pct =
               summary.totalCount > 0
@@ -660,6 +546,9 @@ export const CountdownView: React.FC = () => {
                 <div className="countdown-track-bar" aria-hidden="true">
                   <div className="countdown-track-bar-fill" style={{ width: `${pct}%` }} />
                 </div>
+                {exams.map(item => <span key={item.id} className="countdown-track-card-cycle">
+                  {item.label} · {calendarDateLabel(item)}
+                </span>)}
                 <div className="countdown-track-card-foot">
                   <span className="countdown-track-card-cycle">{meta.title}</span>
                   <Link

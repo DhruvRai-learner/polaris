@@ -18,7 +18,10 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run content:check
+      - run: npm run test:rules
       - run: npm test
+      - run: npm run test:e2e
       - run: npm run build
+      - run: npm run check:public
       - run: npm run check:contrast
       - run: npm audit --audit-level=high

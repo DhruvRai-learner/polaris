@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { getExamTracksCatalog } from '@/data/content/exam-tracks-catalog';
 import { storageAdapter } from '@/data/storage/storage-adapter';
 import { getLocalTodayDate, isValidCalendarDate } from '@/domain/days-remaining';
+import { calendarDateLabel } from '@/domain/exam-dates';
+import { useExamCalendar } from '@/features/countdown/useExamCalendar';
 import { getEffectiveScheduleOnDate, isHabitActiveOnDate } from '@/domain/habits';
 import { addDaysToIsoDate, weekdayOfIsoDate } from '@/domain/study-planner';
 import { getExamTrackMeta } from '@/domain/exam-tracks';
@@ -103,6 +105,10 @@ export function StudyPlanPanel({
   );
   const [minsError, setMinsError] = useState<string | null>(null);
   const [dateError, setDateError] = useState<string | null>(null);
+  const [editedDate, setEditedDate] = useState(false);
+  useEffect(() => {
+    if (!savedPlan && !editedDate) setConfig(c => ({ ...c, examDate: defaultExamDate }));
+  }, [defaultExamDate, savedPlan, editedDate]);
   const [draftTasks, setDraftTasks] = useState<StudyPlanDayTask[] | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
@@ -121,7 +127,7 @@ export function StudyPlanPanel({
     };
   });
   const [milestoneExam, setMilestoneExam] = useState<ExamTrackId>(
-    () => storageAdapter.getTrackWorkspaceState().selectedTracks[0] ?? 'gate-ec',
+    () => workspace.primaryExam ?? workspace.selectedTracks[0] ?? 'gate-ec',
   );
   const [milestoneKind, setMilestoneKind] = useState<MilestoneKind>('mock');
   const [milestoneLabel, setMilestoneLabel] = useState('');
@@ -161,7 +167,8 @@ export function StudyPlanPanel({
     return parsed;
   };
 
-  const todayLocal = getLocalTodayDate();
+  const { today: todayLocal, upcoming, target } = useExamCalendar(workspace);
+  const calendarDefaults = upcoming.filter(item => item.published || item.fromTarget);
   const parsedAvailabilityDraft = parseAvailabilityNumbers();
   const catchUpSuggestions = useMemo(
     () =>
@@ -219,7 +226,7 @@ export function StudyPlanPanel({
       todayLocal: getLocalTodayDate(),
       horizonDays: 14,
       availability: numeric,
-      milestones: workspace.milestones,
+      milestones: upcoming,
       existingBookings: workspace.bookings,
       catalog,
       workspace,
@@ -271,6 +278,7 @@ export function StudyPlanPanel({
   };
 
   const handleDateChange = (raw: string) => {
+    setEditedDate(true);
     setConfig((c) => ({ ...c, examDate: raw || null }));
     if (raw && !isValidCalendarDate(raw)) {
       setDateError('Enter a valid calendar date (YYYY-MM-DD).');
@@ -379,6 +387,7 @@ export function StudyPlanPanel({
             {...getFieldValidationProps(dateError, 'plan-date-error')}
           />
           <FieldError id="plan-date-error" error={dateError} />
+          {target?.published && <small>{target.label} · {calendarDateLabel(target)}</small>}
         </div>
 
         <div>
@@ -486,14 +495,14 @@ export function StudyPlanPanel({
         Completed sessions and logged minutes stay intact across schedule changes.
       </div>
 
-      {(workspace.milestones.length > 0 ||
+      {(upcoming.length > 0 ||
         workspace.bookings.length > 0 ||
         workspace.studySessions.length > 0) && (
         <div className="study-plan-kpi-strip" aria-label="Study schedule summary">
           <div className="study-plan-kpi-tile">
             <span className="study-plan-kpi-label">Upcoming Dates</span>
             <strong className="study-plan-kpi-val font-mono tabular-nums">
-              {workspace.milestones.filter((m) => m.date >= todayLocal).length}
+              {upcoming.length}
             </strong>
           </div>
           <div className="study-plan-kpi-tile">
@@ -525,6 +534,16 @@ export function StudyPlanPanel({
           Today prioritizes the nearest upcoming mock or exam date when filling open study slots.
         </p>
 
+        {calendarDefaults.length > 0 && (
+          <ul className="study-plan-milestones-list" aria-label="Exam schedule">
+            {calendarDefaults.map(item => (
+              <li key={item.id} className="study-plan-milestone-item">
+                <strong>{item.label}</strong>
+                <span className="tabular-nums">{calendarDateLabel(item)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
         <form onSubmit={handleAddMilestone} noValidate className="study-plan-grid">
           <div>
             <label htmlFor="ms-exam" className="study-plan-label">
@@ -534,7 +553,11 @@ export function StudyPlanPanel({
               id="ms-exam"
               className="study-plan-input"
               value={milestoneExam}
-              onChange={(e) => setMilestoneExam(e.target.value as ExamTrackId)}
+              onChange={(e) => {
+                setMilestoneExam(e.target.value as ExamTrackId);
+                if (milestoneKind === 'exam') setMilestoneDate('');
+                setMilestoneError(null);
+              }}
             >
               {catalog.tracks.map((tr) => (
                 <option key={tr.id} value={tr.id}>
@@ -552,7 +575,11 @@ export function StudyPlanPanel({
               id="ms-kind"
               className="study-plan-input"
               value={milestoneKind}
-              onChange={(e) => setMilestoneKind(e.target.value as MilestoneKind)}
+              onChange={(e) => {
+                setMilestoneKind(e.target.value as MilestoneKind);
+                setMilestoneDate(e.target.value === 'exam' ? '' : todayLocal);
+                setMilestoneError(null);
+              }}
             >
               <option value="mock">Mock Test</option>
               <option value="exam">Official Exam</option>

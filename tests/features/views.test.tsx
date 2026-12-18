@@ -26,10 +26,10 @@ describe('Feature Views Integration', () => {
       );
 
       expect(screen.getByText('Today')).toBeInTheDocument();
-      expect(screen.getByText(/GATE Electronics and Communication Engineering 2027/i)).toBeInTheDocument();
-      expect(screen.getByText(/Target Date:/i)).toBeInTheDocument();
-      expect(screen.getByText(/Required Daily Pace:/i)).toBeInTheDocument();
-      expect(screen.getByText(/Draw Next Mission/i)).toBeInTheDocument();
+      expect(screen.getByText(/GATE EC 2027/i)).toBeInTheDocument();
+      expect(screen.getByRole('region', { name: 'Exam countdown' })).toBeInTheDocument();
+      expect(screen.getByText('Daily Pace')).toBeInTheDocument();
+      expect(screen.getByText(/Open mission checklist/i)).toBeInTheDocument();
     });
 
     it('allows toggling target date edit form', () => {
@@ -178,7 +178,7 @@ describe('Feature Views Integration', () => {
 
       render(<FocusView />);
 
-      expect(screen.getByText(/Mission Study Steps/i)).toBeInTheDocument();
+      expect(screen.getByText(/Mission checklist/i)).toBeInTheDocument();
 
       // Click the first study step checkbox
       const checkboxes = screen.getAllByRole('checkbox');
@@ -245,7 +245,7 @@ describe('Feature Views Integration', () => {
       render(<FocusView />);
 
       expect(screen.getByText(/Resumed active timer/i)).toBeInTheDocument();
-      expect(screen.getByText(/100% reload-safe/i)).toBeInTheDocument();
+      expect(screen.getByText(/Your study progress is saved on this device/i)).toBeInTheDocument();
     });
 
     it('does not open Mission Test Passed dialog when study steps are unchecked even with passing score', () => {

@@ -1,6 +1,33 @@
 .missions-view {
   min-width: 0;
 }
+.mission-draw-toggle { display: none; }
+
+@media (max-width: 640px) {
+  .missions-view[data-selected="true"] .missions-header {
+    align-items: center;
+    justify-content: space-between;
+    flex-direction: row;
+    gap: var(--space-2);
+    margin-bottom: var(--space-3);
+  }
+  .missions-view[data-selected="true"] .missions-subtitle,
+  .missions-view[data-selected="true"][data-draw-open="false"] :is(.missions-filters, .mission-draw-section) {
+    display: none;
+  }
+  .missions-view[data-selected="true"] .missions-filters { flex-basis: 100%; }
+  .mission-draw-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--touch-min);
+    border: 0;
+    background: transparent;
+    color: var(--green);
+    font: inherit;
+    cursor: pointer;
+  }
+}
 
 .missions-header {
   display: flex;
@@ -231,9 +258,20 @@
 
 .mission-sheet-links {
   display: flex;
+  align-items: center;
   flex-wrap: wrap;
   gap: var(--space-2);
   margin-top: var(--space-3);
+}
+
+.mission-practice-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-min);
+}
+
+@media (max-width: 640px) {
+  .missions-view .mission-accept-btn { width: 100%; }
 }
 
 .mission-sheet-btn {
@@ -347,25 +385,12 @@
   background-color: var(--surface);
 }
 
-.mission-step-head {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-2);
-  margin-bottom: var(--space-1);
-}
-
 .mission-step-time {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   font-size: var(--font-small-size);
   color: var(--muted);
   flex-shrink: 0;
-}
-
-.mission-step-body {
-  margin: 0;
-  font-size: var(--font-small-size);
-  color: var(--muted);
 }
 
 .mission-phases-grid {

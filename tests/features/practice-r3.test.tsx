@@ -1,12 +1,44 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { CommandSearch } from '@/app/CommandSearch';
 import { PracticeView } from '@/features/practice/PracticeView';
 import { storageAdapter } from '@/data/storage/storage-adapter';
+import { contentLoader } from '@/data/content/loader';
 
 describe('Practice Screen CBT & Tabs Enhancements (R3)', () => {
   beforeEach(() => {
     storageAdapter.deleteAccountData();
+  });
+
+  it('keeps paper and mistake counts independent after switching tabs', () => {
+    const paper = contentLoader.getPapers('gate-ece')[0]!;
+    storageAdapter.recordMistake(paper.questions[0]!.id);
+    render(<MemoryRouter><PracticeView /></MemoryRouter>);
+    fireEvent.click(screen.getByRole('tab', { name: /Mistakes/i }));
+    const all = screen.getByRole('button', {name: `All Questions (${paper.questions.length})`});
+    expect(screen.getByRole('button', {name: 'Retry Mistakes (1)'})).toBeInTheDocument();
+    fireEvent.click(all);
+    expect(screen.getByRole('button', {name: 'Retry Mistakes (1)'})).toBeInTheDocument();
+  });
+
+  it('selects option B from a focused tab and leaves editing or calculator keystrokes alone', () => {
+    const { container } = render(<MemoryRouter>
+      <PracticeView />
+      <div contentEditable suppressContentEditableWarning><span>Scratchpad</span></div>
+    </MemoryRouter>);
+    const options = container.querySelectorAll('.practice-option-btn');
+    const yearTab = screen.getByRole('tab', { name: /Year-wise/i });
+    yearTab.focus();
+    fireEvent.keyDown(yearTab, {key: '2'});
+    expect(options[1]).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.keyDown(screen.getByText('Scratchpad'), {key: '3'});
+    fireEvent.keyDown(container.querySelector('select')!, {key: '3'});
+    fireEvent.click(screen.getByRole('button', {name: 'Calculator'}));
+    fireEvent.keyDown(window, {key: '3'});
+    fireEvent.click(screen.getByRole('button', {name: 'Close dialog'}));
+    expect(options[1]).toHaveAttribute('aria-pressed', 'true');
+    expect(options[2]).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('renders all 4 navigable tabs: Topic-wise, Subject-wise, Year-wise, and Mistakes', () => {
@@ -195,5 +227,37 @@ describe('Practice Screen CBT & Tabs Enhancements (R3)', () => {
     expect(natInput).toHaveAttribute('aria-invalid', 'true');
     fireEvent.click(screen.getByRole('button', { name: /Clear Response/i }));
     expect(natInput).not.toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('re-syncs to Topic-wise with the target topic selected when CommandSearch jumps back to the same topic after tab switch', () => {
+    const topic = contentLoader.getSyllabus('gate-ece')!.topics[0]!;
+
+    render(
+      <MemoryRouter initialEntries={[`/practice?tab=topic&topicId=${encodeURIComponent(topic.id)}`]}>
+        <CommandSearch />
+        <Routes>
+          <Route path="/practice" element={<PracticeView />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    expect(screen.getByRole('tab', { name: /Topic-wise/i })).toHaveAttribute('aria-selected', 'true');
+    expect((screen.getByLabelText(/Topic:/i) as HTMLSelectElement).value).toBe(topic.id);
+
+    // Switch away to Year-wise and Mistakes tabs inside PracticeView
+    fireEvent.click(screen.getByRole('tab', { name: /Year-wise/i }));
+    expect(screen.getByRole('tab', { name: /Year-wise/i })).toHaveAttribute('aria-selected', 'true');
+
+    fireEvent.click(screen.getByRole('tab', { name: /Mistakes/i }));
+    expect(screen.getByRole('tab', { name: /Mistakes/i })).toHaveAttribute('aria-selected', 'true');
+
+    // Jump back to the exact same topic URL via CommandSearch
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
+    const search = screen.getByRole('combobox', { name: /Search topics/i });
+    fireEvent.change(search, { target: { value: `topic ${topic.name}` } });
+    fireEvent.keyDown(search, { key: 'Enter' });
+
+    expect(screen.getByRole('tab', { name: /Topic-wise/i })).toHaveAttribute('aria-selected', 'true');
+    expect((screen.getByLabelText(/Topic:/i) as HTMLSelectElement).value).toBe(topic.id);
   });
 });

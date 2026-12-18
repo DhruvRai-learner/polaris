@@ -405,8 +405,8 @@ describe('Core Routes & Invariants E2E — Tiers 1 & 2 Baseline', { timeout: 600
   it('[FA6-T1.2] CountdownView displays days remaining & Required Daily Pace and persists target edits across reload', async () => {
     const { unmount } = mountApp('/');
 
-    expect(screen.getByText(/\d+ days remaining/i)).toBeInTheDocument();
-    expect(screen.getByText(/Required Daily Pace:/i)).toBeInTheDocument();
+    expect(screen.getByText('Days Remaining').nextElementSibling).toHaveTextContent(/^\d+$/);
+    expect(screen.getByText('Daily Pace').nextElementSibling).toHaveTextContent(/^\d+\.\d{2}/);
     expect(screen.getByText(/lectures \/ day/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /Edit Target Date/i }));
@@ -419,13 +419,12 @@ describe('Core Routes & Invariants E2E — Tiers 1 & 2 Baseline', { timeout: 600
     fireEvent.change(paperDayInput, { target: { value: '2027-02-14' } });
     fireEvent.click(screen.getByRole('button', { name: /Save Target/i }));
 
-    expect(screen.getByText('Paper Day Set')).toBeInTheDocument();
-    expect(screen.getByText('2027-02-14')).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Exam countdown' })).toHaveTextContent('Paper day · 14 Feb 2027');
 
     unmount();
     const { storageAdapter: reloadedStorage } = await coldStartReloadApp('/');
     expect(reloadedStorage.getTarget('gate-ece')?.paperDay).toBe('2027-02-14');
-    expect(screen.getByText('2027-02-14')).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Exam countdown' })).toHaveTextContent('Paper day · 14 Feb 2027');
   });
 
   it('[FA6-T1.3] PracticeView scores gate-ec-2024 accurately (4.67 / 6, 4 of 10 scored, 6 unscored) and queues Q2 in Mistakes', () => {

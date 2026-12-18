@@ -1,0 +1,924 @@
+{
+  "source": "Polaris Studio export · src/data/curriculum.ts and sheets.ts · supplemental study material",
+  "topics": [
+    {
+      "id": "ga-verbal",
+      "subject": "General Aptitude",
+      "title": "Verbal Aptitude: Grammar, Reading Comprehension & Critical Reasoning",
+      "shared": "verbal"
+    },
+    {
+      "id": "ga-numerical",
+      "subject": "General Aptitude",
+      "title": "Quantitative Aptitude: Percentages, Ratios, Powers, Logs & Time-Work",
+      "shared": "quantitative"
+    },
+    {
+      "id": "ga-data-prob",
+      "subject": "General Aptitude",
+      "title": "Analytical Aptitude: Data Interpretation, Combinatorics & Geometry",
+      "shared": "quantitative"
+    },
+    {
+      "id": "ga-spatial",
+      "subject": "General Aptitude",
+      "title": "Spatial Aptitude: 2D/3D Transformations, Paper Folding & Patterns",
+      "shared": "spatial"
+    },
+    {
+      "id": "em-linear-algebra",
+      "subject": "Engineering Mathematics",
+      "title": "Linear Algebra: Vector Spaces, Rank, Eigenvalues & Cayley-Hamilton",
+      "shared": "algebra"
+    },
+    {
+      "id": "em-calculus",
+      "subject": "Engineering Mathematics",
+      "title": "Calculus: Mean Value Theorems, Definite/Improper Integrals & Maxima/Minima",
+      "shared": "calculus"
+    },
+    {
+      "id": "em-vector-calc",
+      "subject": "Engineering Mathematics",
+      "title": "Vector Analysis: Gradient, Divergence, Curl & Green/Gauss/Stokes Theorems",
+      "shared": "vectors"
+    },
+    {
+      "id": "em-diff-eq",
+      "subject": "Engineering Mathematics",
+      "title": "Ordinary Differential Equations: 1st-Order, Higher-Order Linear & Cauchy-Euler",
+      "shared": "differential"
+    },
+    {
+      "id": "em-pde",
+      "subject": "Engineering Mathematics",
+      "title": "Partial Differential Equations: Separation of Variables, 1D Wave & Heat Eq",
+      "shared": "differential"
+    },
+    {
+      "id": "em-diff-complex",
+      "subject": "Engineering Mathematics",
+      "title": "Complex Analysis: Analytic Functions, Cauchy Integral, Laurent & Residues",
+      "shared": "complex"
+    },
+    {
+      "id": "em-probability",
+      "subject": "Engineering Mathematics",
+      "title": "Probability & Statistics: Bayes, Joint PDFs, Binomial, Poisson & Normal",
+      "shared": "probability"
+    },
+    {
+      "id": "net-graph-nodal",
+      "subject": "Networks",
+      "title": "Network Graph Theory, Incidence/Cutset Matrices, Nodal & Mesh Analysis",
+      "shared": "elements"
+    },
+    {
+      "id": "net-theorems",
+      "subject": "Networks",
+      "title": "Network Theorems: Superposition, Thevenin, Norton & Maximum Power Transfer",
+      "shared": "theorems"
+    },
+    {
+      "id": "net-transients",
+      "subject": "Networks",
+      "title": "Transient Analysis: 1st & 2nd-Order RL, RC & RLC Switching Circuits",
+      "shared": "transients"
+    },
+    {
+      "id": "net-ac-phasors",
+      "subject": "Networks",
+      "title": "Sinusoidal Steady-State, Phasors, AC Power & Magnetically Coupled Circuits",
+      "shared": "resonance"
+    },
+    {
+      "id": "net-resonance",
+      "subject": "Networks",
+      "title": "Series & Parallel Resonance, Q-Factor, Bandwidth & Frequency Response",
+      "shared": "resonance"
+    },
+    {
+      "id": "net-twoport",
+      "subject": "Networks",
+      "title": "Two-Port Networks: Z, Y, h, g, ABCD Parameters & Interconnections",
+      "shared": "twoport"
+    },
+    {
+      "id": "net-sdomain",
+      "subject": "Networks",
+      "title": "s-Domain Network Functions, Driving-Point Immittance & Pole-Zero Plots",
+      "shared": "laplace"
+    },
+    {
+      "id": "sig-lti",
+      "subject": "Signals and Systems",
+      "title": "Continuous/Discrete Signals, System Properties, LTI & Convolution",
+      "shared": "lti"
+    },
+    {
+      "id": "sig-fourier-series",
+      "subject": "Signals and Systems",
+      "title": "Continuous-Time Fourier Series (CTFS), Parseval & Periodic Spectra",
+      "shared": "fourier"
+    },
+    {
+      "id": "sig-fourier",
+      "subject": "Signals and Systems",
+      "title": "Continuous-Time Fourier Transform (CTFT): Duality, Modulation & ESD",
+      "shared": "fourier"
+    },
+    {
+      "id": "sig-sampling",
+      "subject": "Signals and Systems",
+      "title": "Sampling Theorem, Nyquist Rate, Aliasing & Reconstruction Filters",
+      "shared": "sampling"
+    },
+    {
+      "id": "sig-laplace-z",
+      "subject": "Signals and Systems",
+      "title": "Laplace Transform: ROC Geometry, Initial/Final Value & Stability",
+      "shared": "laplace"
+    },
+    {
+      "id": "sig-dtft-dft",
+      "subject": "Signals and Systems",
+      "title": "DTFT, Discrete Fourier Transform (DFT), Circular Convolution & FFT",
+      "shared": "fourier"
+    },
+    {
+      "id": "sig-ztransform",
+      "subject": "Signals and Systems",
+      "title": "Z-Transform: ROC, Inverse Z-Transform, Difference Equations & Stability",
+      "shared": "ztransform"
+    },
+    {
+      "id": "edc-semi",
+      "subject": "Electronic Devices",
+      "title": "Energy Bands in Silicon, Intrinsic/Extrinsic Semiconductors & Fermi Level",
+      "shared": "semiconductor"
+    },
+    {
+      "id": "edc-transport",
+      "subject": "Electronic Devices",
+      "title": "Carrier Transport: Drift, Diffusion, Einstein Relation, Hall Effect & Continuity",
+      "shared": "semiconductor"
+    },
+    {
+      "id": "edc-pn",
+      "subject": "Electronic Devices",
+      "title": "P-N Junction Physics: Built-in Potential, Depletion Width, Capacitance & Breakdown",
+      "shared": "diode"
+    },
+    {
+      "id": "edc-special-diodes",
+      "subject": "Electronic Devices",
+      "title": "Special Diodes & Optoelectronics: Zener, Tunnel, Schottky, LED, Photodiode & Solar",
+      "shared": "special"
+    },
+    {
+      "id": "edc-moscap",
+      "subject": "Electronic Devices",
+      "title": "MOS Capacitor Physics: Flat-Band, Accumulation, Inversion & High/Low-Freq C-V",
+      "shared": "mosfet"
+    },
+    {
+      "id": "edc-mosfet-physics",
+      "subject": "Electronic Devices",
+      "title": "MOSFET Device Physics: Threshold Voltage, Pinch-Off & Channel-Length Modulation",
+      "shared": "mosfet"
+    },
+    {
+      "id": "edc-bjt",
+      "subject": "Electronic Devices",
+      "title": "BJT Carrier Transport, Early Effect, Ebers-Moll & High-Frequency Models",
+      "shared": "bjt"
+    },
+    {
+      "id": "edc-ic-fab",
+      "subject": "Electronic Devices",
+      "title": "IC Fabrication Basics: Oxidation, Diffusion, Ion Implantation & Twin-Well CMOS",
+      "shared": "vlsi"
+    },
+    {
+      "id": "ana-diodes",
+      "subject": "Analog Circuits",
+      "title": "Diode Circuits: Rectifiers, Clippers, Clampers & Zener Voltage Regulators",
+      "shared": "rectifiers"
+    },
+    {
+      "id": "ana-bjt-bias",
+      "subject": "Analog Circuits",
+      "title": "BJT & MOSFET DC Biasing, Thermal Stability & Current Mirrors",
+      "shared": "bias"
+    },
+    {
+      "id": "ana-bjt-mos",
+      "subject": "Analog Circuits",
+      "title": "Single-Stage BJT/MOSFET Amplifiers: CE/CS, CB/CG, CC/CD Small-Signal Models",
+      "shared": "mosamps"
+    },
+    {
+      "id": "ana-diff-multi",
+      "subject": "Analog Circuits",
+      "title": "Differential Amplifiers, CMRR, Cascode Stages & Frequency Response / Miller Effect",
+      "shared": "mosamps"
+    },
+    {
+      "id": "ana-feedback",
+      "subject": "Analog Circuits",
+      "title": "Negative Feedback Topologies: Series/Shunt Mixing, Rin/Rout & Bandwidth",
+      "shared": "feedback"
+    },
+    {
+      "id": "ana-opamp",
+      "subject": "Analog Circuits",
+      "title": "Op-Amp Linear Circuits: Inverting/Non-Inverting, Instrumentation & Active Filters",
+      "shared": "opamps"
+    },
+    {
+      "id": "ana-opamp-nonlinear",
+      "subject": "Analog Circuits",
+      "title": "Op-Amp Non-Linear Circuits: Schmitt Trigger, Comparators, Precision Rectifiers & 555",
+      "shared": "opamps"
+    },
+    {
+      "id": "ana-oscillators",
+      "subject": "Analog Circuits",
+      "title": "Sinusoidal Oscillators: Barkhausen Criterion, RC Phase-Shift, Wien Bridge & LC",
+      "shared": "oscillators"
+    },
+    {
+      "id": "dig-boolean",
+      "subject": "Digital Electronics",
+      "title": "Number Systems, 2s Complement, Boolean Algebra & K-Map Minimization",
+      "shared": "boolean"
+    },
+    {
+      "id": "dig-comb",
+      "subject": "Digital Electronics",
+      "title": "Combinational Logic: Adders, MUX, DEMUX, Decoders, Encoders & Comparators",
+      "shared": "combinational"
+    },
+    {
+      "id": "dig-seq",
+      "subject": "Digital Electronics",
+      "title": "Sequential Logic: Latches, SR/JK/D/T Flip-Flops & Excitation Tables",
+      "shared": "sequential"
+    },
+    {
+      "id": "dig-counters-fsm",
+      "subject": "Digital Electronics",
+      "title": "Counters, Shift Registers, Moore/Mealy FSMs & Synchronous Pipeline Timing",
+      "shared": "sequential"
+    },
+    {
+      "id": "dig-adc-dac",
+      "subject": "Digital Electronics",
+      "title": "Data Converters: R-2R/Weighted DACs, Flash, SAR, Dual-Slope ADCs & S/H",
+      "shared": "converters"
+    },
+    {
+      "id": "dig-logic-families",
+      "subject": "Digital Electronics",
+      "title": "Logic Families: CMOS Inverter, TTL, Noise Margin, Fan-Out & Propagation Delay",
+      "shared": "boolean"
+    },
+    {
+      "id": "dig-memories",
+      "subject": "Digital Electronics",
+      "title": "Semiconductor Memories: SRAM, DRAM, ROM, PLA, PAL & Address Decoding",
+      "shared": "memories"
+    },
+    {
+      "id": "dig-verilog-hazards",
+      "subject": "Digital Electronics",
+      "title": "Static/Dynamic Hazards, Race-Around Conditions & Setup/Hold Skew Analysis",
+      "shared": "vlsi"
+    },
+    {
+      "id": "ctrl-time-routh",
+      "subject": "Control Systems",
+      "title": "System Modeling: Transfer Functions, Block Diagrams & Mason SFG",
+      "shared": "control"
+    },
+    {
+      "id": "ctrl-transient-sse",
+      "subject": "Control Systems",
+      "title": "Time-Domain Analysis: 1st/2nd-Order Step Response, Overshoot & Steady-State Error",
+      "shared": "control"
+    },
+    {
+      "id": "ctrl-routh",
+      "subject": "Control Systems",
+      "title": "Routh-Hurwitz Stability Criterion, Special Cases & Relative Stability",
+      "shared": "stability"
+    },
+    {
+      "id": "ctrl-root-locus",
+      "subject": "Control Systems",
+      "title": "Root Locus: Asymptotes, Breakaway Points, Angle of Departure & jω Crossings",
+      "shared": "locus"
+    },
+    {
+      "id": "ctrl-freq-nyquist",
+      "subject": "Control Systems",
+      "title": "Frequency Response: Bode Plots, Polar Plots, Gain/Phase Margin & Min-Phase",
+      "shared": "bode"
+    },
+    {
+      "id": "ctrl-nyquist-comp",
+      "subject": "Control Systems",
+      "title": "Nyquist Stability Criterion (N=P-Z) & Lead, Lag, Lead-Lag / PID Compensators",
+      "shared": "bode"
+    },
+    {
+      "id": "ctrl-statespace",
+      "subject": "Control Systems",
+      "title": "State-Space Analysis: State Equations, STM e^(At), Controllability & Observability",
+      "shared": "state"
+    },
+    {
+      "id": "comm-random",
+      "subject": "Communications",
+      "title": "Random Processes: WSS, Ergodicity, Autocorrelation, PSD & AWGN Filtering",
+      "shared": "noise"
+    },
+    {
+      "id": "comm-analog",
+      "subject": "Communications",
+      "title": "Analog Modulation: AM, DSB-SC, SSB, VSB, FM/PM & Superheterodyne Receivers",
+      "shared": "am"
+    },
+    {
+      "id": "comm-analog-noise",
+      "subject": "Communications",
+      "title": "Noise in Analog Comm: SNR, Figure of Merit, Pre-Emphasis/De-Emphasis & FM Threshold",
+      "shared": "noise"
+    },
+    {
+      "id": "comm-pcm-baseband",
+      "subject": "Communications",
+      "title": "Baseband Digital Comm: PCM, SQNR, Delta Modulation, Line Coding, ISI & Raised Cosine",
+      "shared": "pcm"
+    },
+    {
+      "id": "comm-digital",
+      "subject": "Communications",
+      "title": "Passband Digital Comm: Matched Filter, BPSK/QPSK/BFSK/QAM Constellations & BER",
+      "shared": "dm"
+    },
+    {
+      "id": "comm-info-theory",
+      "subject": "Communications",
+      "title": "Information Theory: Entropy, Mutual Information, Huffman & Shannon Capacity",
+      "shared": "information"
+    },
+    {
+      "id": "comm-error-coding",
+      "subject": "Communications",
+      "title": "Error Control Coding: Linear Block Codes, Hamming Distance, Parity & Cyclic/CRC",
+      "shared": "coding"
+    },
+    {
+      "id": "emft-maxwell",
+      "subject": "Electromagnetics",
+      "title": "Electrostatics, Magnetostatics, Maxwell Equations, Boundary Conditions & Poynting",
+      "shared": "maxwell"
+    },
+    {
+      "id": "emft-plane-waves",
+      "subject": "Electromagnetics",
+      "title": "Uniform Plane Waves: Lossy/Lossless Media, Skin Depth, Polarization & vp/vg",
+      "shared": "waves"
+    },
+    {
+      "id": "emft-boundary",
+      "subject": "Electromagnetics",
+      "title": "Wave Reflection & Refraction: Normal/Oblique Incidence, Brewster Angle & TIR",
+      "shared": "fields"
+    },
+    {
+      "id": "emft-tlines",
+      "subject": "Electromagnetics",
+      "title": "Transmission Lines: Z0, Reflection Coeff, VSWR, Quarter-Wave & Smith Chart",
+      "shared": "lines"
+    },
+    {
+      "id": "emft-waveguides",
+      "subject": "Electromagnetics",
+      "title": "Rectangular/Circular Waveguides (TE/TM Modes, Cutoff) & Optical Fiber NA",
+      "shared": "waves"
+    },
+    {
+      "id": "emft-antennas",
+      "subject": "Electromagnetics",
+      "title": "Antennas: Hertzian/Half-Wave Dipole, Arrays, Directivity, Aperture & Friis Eq",
+      "shared": "antennas"
+    },
+    {
+      "id": "coa-instructions",
+      "subject": "Computer Organisation",
+      "title": "Machine Instructions, Addressing Modes, ALU Data Path & Control Unit",
+      "shared": "cpu"
+    },
+    {
+      "id": "coa-memory",
+      "subject": "Computer Organisation",
+      "title": "Instruction Pipelining, Cache Mapping (Direct/Set-Associative) & Memory Hierarchy",
+      "shared": "cpu"
+    },
+    {
+      "id": "coa-io",
+      "subject": "Computer Organisation",
+      "title": "Interrupts, DMA Transfers, Memory-Mapped I/O & Bus Interfacing",
+      "shared": "processors"
+    },
+    {
+      "id": "meas-bridges-errors",
+      "subject": "Measurements & Instrumentation",
+      "title": "Error Analysis, PMMC/MI Meters, AC/DC Bridges (Wheatstone, Maxwell, Schering) & Q-Meter",
+      "shared": "measurements"
+    },
+    {
+      "id": "meas-cro-dvm",
+      "subject": "Measurements & Instrumentation",
+      "title": "CRO & DSO Oscilloscopes, Lissajous Patterns, Digital Voltmeters & Frequency Counters",
+      "shared": "measurements"
+    },
+    {
+      "id": "meas-transducers",
+      "subject": "Measurements & Instrumentation",
+      "title": "Sensors & Transducers: LVDT, Strain Gauge, Thermocouple, RTD, Piezoelectric & Telemetry",
+      "shared": "measurements"
+    },
+    {
+      "id": "mat-dielectric-mag",
+      "subject": "Materials & Electrical Basics",
+      "title": "Materials Science: Crystal Structures, Dielectric, Ferroelectric, Magnetic & Superconductors",
+      "shared": "materials"
+    },
+    {
+      "id": "elec-transformers-machines",
+      "subject": "Materials & Electrical Basics",
+      "title": "Basic Electrical Engineering: Single/3-Phase Transformers, DC Machines & Induction Motors",
+      "shared": "electrical"
+    },
+    {
+      "id": "mw-tubes-passive",
+      "subject": "Microwave, Radar & Satellite",
+      "title": "Microwave Engineering: S-Parameters, Magic Tee, Circulators, Klystron, TWT & Magnetron",
+      "shared": "microwave"
+    },
+    {
+      "id": "mw-radar-systems",
+      "subject": "Microwave, Radar & Satellite",
+      "title": "Radar Systems: Radar Range Equation, Pulse/MTI/Doppler Radar & Phased Array Tracking",
+      "shared": "microwave"
+    },
+    {
+      "id": "mw-satellite-comm",
+      "subject": "Microwave, Radar & Satellite",
+      "title": "Satellite Communication: Geostationary Orbits, Link Budget (C/N0), G/T & Transponders",
+      "shared": "microwave"
+    },
+    {
+      "id": "up-8085-8086",
+      "subject": "Microprocessors & Embedded",
+      "title": "8085 & 8086 Microprocessors: Architecture, Instruction Set, Timing Diagrams & 8255/8259",
+      "shared": "processors"
+    },
+    {
+      "id": "up-8051-embedded",
+      "subject": "Microprocessors & Embedded",
+      "title": "8051/ARM Microcontrollers, RTOS Scheduling, UART/SPI/I2C & VLSI Design Flow",
+      "shared": "embedded"
+    },
+    {
+      "id": "dsp-filters-arch",
+      "subject": "Microprocessors & Embedded",
+      "title": "DSP Filter Design: Linear-Phase FIR Windows, IIR Bilinear Transform & Direct-Form Realization",
+      "shared": "dsp"
+    },
+    {
+      "id": "pe-converters",
+      "subject": "Power Electronics & Telecom",
+      "title": "Power Electronics: SCR, TRIAC, IGBT, Controlled Rectifiers, Choppers & Buck/Boost SMPS",
+      "shared": "power"
+    },
+    {
+      "id": "tel-mobile-optical",
+      "subject": "Power Electronics & Telecom",
+      "title": "Telecom Networks: Cellular Frequency Reuse, GSM/LTE/5G, TDM/FDM, OSI/TCP-IP & Optical Links",
+      "shared": "fiber"
+    },
+    {
+      "id": "barc-nuclear-inst",
+      "subject": "Measurements & Instrumentation",
+      "title": "Low-Noise Analog Instrumentation, Charge-Sensitive Preamps & Radiation Detector Basics",
+      "shared": "measurements"
+    }
+  ],
+  "sheets": [
+    {
+      "id": "sheet-linear-algebra",
+      "subject": "Engineering Mathematics",
+      "title": "Linear Algebra: Rank, Eigenvalues & Systems",
+      "keyFormula": "Σλᵢ = Tr(A),  Πλᵢ = det(A),  Rank + Nullity = n",
+      "display": ["\\sum_i\\lambda_i=\\operatorname{tr}A","\\prod_i\\lambda_i=\\det A","\\operatorname{rank}A+\\operatorname{nullity}A=n"],
+      "mentalModel": "A matrix is a linear map, and its eigenvalues are the scaling factors along invariant directions. Their sum equals the trace, their product equals the determinant, and any polynomial p(A) acts on each eigenvalue independently as p(λ). Rank counts surviving dimensions; nullity counts collapsed dimensions.",
+      "formulas": [
+        {
+          "label": "Cayley-Hamilton",
+          "expression": "p(A) = 0 where p(λ) = det(A - λI)",
+          "display": ["p(\\lambda)=\\det(A-\\lambda I)","p(A)=0"],
+          "note": "Express A⁻¹ or high powers A⁴ as lower-order combinations"
+        },
+        {
+          "label": "Scalar Shift",
+          "expression": "eig(aA + bI) = aλᵢ + b",
+          "display": ["\\lambda_i(aA+bI)=a\\lambda_i(A)+b"],
+          "note": "Eigenvectors remain identical under shift/scale"
+        },
+        {
+          "label": "Rank-1 Matrix",
+          "expression": "A = u·vᵀ  ⇒  λ = {vᵀu, 0, …, 0}",
+          "display": ["A=uv^\\mathsf T","\\lambda=(v^\\mathsf T u,0,\\ldots,0)"],
+          "note": "At most one nonzero eigenvalue. If vᵀu = 0, every eigenvalue is zero."
+        },
+        {
+          "label": "Consistency (Ax = b)",
+          "expression": "Rank(A) = Rank([A|b])",
+          "display": ["\\operatorname{rank} A=\\operatorname{rank}[A\\mid b]"],
+          "note": "Unique if rank = n; infinite if rank < n"
+        }
+      ],
+      "traps": [
+        "Repeated eigenvalues do not guarantee diagonalizability—check geometric multiplicity = n - Rank(A - λI).",
+        "Skew-symmetric real matrices have purely imaginary (or zero) eigenvalues; odd-order skew-symmetric determinant is always 0.",
+        "Orthogonal matrices (QᵀQ = I) have |λ| = 1 and det(Q) = ±1."
+      ],
+      "recallQuestion": "A 4×4 matrix A has all entries equal to 3. Without solving det(A - λI) = 0, what are its four eigenvalues?",
+      "recallAnswer": "Rank is 1, so three eigenvalues are 0. The single non-zero eigenvalue equals Tr(A) = 3 + 3 + 3 + 3 = 12. Eigenvalues: {12, 0, 0, 0}."
+    },
+    {
+      "id": "sheet-probability",
+      "subject": "Engineering Mathematics",
+      "title": "Probability, Bayes & Gaussian Distributions",
+      "keyFormula": "Var(X) = E[X²] - (E[X])²,  P(A|B) = P(B|A)P(A) / P(B)",
+      "display": ["\\operatorname{Var}(X)=E[X^2]-E[X]^2","P(A\\mid B)=\\frac{P(B\\mid A)P(A)}{P(B)}"],
+      "mentalModel": "Expectation E[·] is strictly linear even for dependent variables: E[aX + bY] = aE[X] + bE[Y]. Variance adds only when uncorrelated: Var(X ± Y) = Var(X) + Var(Y) ± 2Cov(X,Y).",
+      "formulas": [
+        {
+          "label": "Gaussian PDF",
+          "expression": "f(x) = (1 / σ√(2π)) · exp(-(x-μ)² / 2σ²)",
+          "display": ["f(x)=\\frac{1}{\\sigma\\sqrt{2\\pi}}e^{-\\frac{(x-\\mu)^2}{2\\sigma^2}}"],
+          "note": "68.3% within ±1σ, 95.4% within ±2σ"
+        },
+        {
+          "label": "Exponential (λ)",
+          "expression": "E[X] = 1/λ,  Var(X) = 1/λ²",
+          "display": ["E[X]=\\frac{1}{\\lambda}","\\operatorname{Var}(X)=\\frac{1}{\\lambda^2}"],
+          "note": "Memoryless: P(X > s+t | X > s) = P(X > t)"
+        },
+        {
+          "label": "Poisson (λ)",
+          "expression": "P(k) = e⁻λ λᵏ / k!,  E[X] = Var(X) = λ",
+          "display": ["P(X=k)=\\frac{e^{-\\lambda}\\lambda^k}{k!}","E[X]=\\operatorname{Var}(X)=\\lambda"],
+          "note": "Sum of independent Poissons is Poisson(λ₁+λ₂)"
+        },
+        {
+          "label": "Binomial (n, p)",
+          "expression": "E[X] = np,  Var(X) = np(1-p)",
+          "display": ["E[X]=np","\\operatorname{Var}(X)=np(1-p)"],
+          "note": "Approaches Poisson when n→∞, p→0"
+        }
+      ],
+      "traps": [
+        "Var(aX + b) = a²Var(X) — additive constant b vanishes, sign on a squares away.",
+        "For continuous RVs, P(X = c) = 0; strict and non-strict inequalities give identical probabilities."
+      ],
+      "recallQuestion": "If X and Y are independent standard normal N(0, 1) variables, what is the distribution of Z = 3X - 4Y + 2?",
+      "recallAnswer": "Mean = 3(0) - 4(0) + 2 = 2. Variance = 3²(1) + (-4)²(1) = 9 + 16 = 25 (σ = 5). So Z ~ N(2, 25)."
+    },
+    {
+      "id": "sheet-networks",
+      "subject": "Networks",
+      "title": "Network Theorems, Transients & Two-Port Parameters",
+      "keyFormula": "x(t) = x(∞) + [x(0⁺) - x(∞)]·exp(−t/τ),  Rth = Vtest / Itest",
+      "display": ["x(t)-x_\\infty=(x_{0^+}-x_\\infty)e^{-t/\\tau}","R_{\\rm th}=\\frac{V_{\\rm test}}{I_{\\rm test}}"],
+      "mentalModel": "Energy-storing elements resist instantaneous energy jumps: iL(0⁺) = iL(0⁻) and vC(0⁺) = vC(0⁻). For steady-state DC, inductors behave as short circuits and capacitors as open circuits. For Rth with dependent sources, turn off independent sources and inject a 1 V or 1 A test source.",
+      "formulas": [
+        {
+          "label": "Max Power (AC)",
+          "expression": "ZL = Zth*  ⇒  Pmax = |Vth,rms|² / (4·Rth)",
+          "display": ["Z_L=Z_{\\rm th}^{*}","P_{\\max}=\\frac{|V_{\\rm th,rms}|^2}{4R_{\\rm th}}"],
+          "note": "If ZL is purely resistive, RL = |Zth|"
+        },
+        {
+          "label": "Series RLC Resonance",
+          "expression": "ω₀ = 1 / √(LC),  Q = ω₀L/R = (1/R)√(L/C)",
+          "display": ["\\omega_0=\\frac{1}{\\sqrt{LC}}","Q=\\frac{\\omega_0L}{R}=\\frac{1}{R}\\sqrt{\\frac{L}{C}}"],
+          "note": "Bandwidth BW = R/L = ω₀/Q rad/s"
+        },
+        {
+          "label": "ABCD Reciprocity",
+          "expression": "AD - BC = 1  (Symmetric: A = D)",
+          "display": ["AD-BC=1","\\text{Symmetry}\\quad A=D"],
+          "note": "Cascade two-ports multiply ABCD matrices"
+        },
+        {
+          "label": "Z / Y Conditions",
+          "expression": "Reciprocal: Z₁₂ = Z₂₁  |  Symmetric: Z₁₁ = Z₂₂",
+          "display": ["Z_{12}=Z_{21}\\quad\\text{(reciprocity)}","Z_{11}=Z_{22}\\quad\\text{(symmetry)}"],
+          "note": "Series connects add Z; Parallel adds Y"
+        }
+      ],
+      "traps": [
+        "In transient problems, compute Rth seen across C or L for t > 0 (after the switch has moved!).",
+        "Watch peak vs RMS voltage in AC maximum power transfer: Vrms = Vpeak / √2."
+      ],
+      "recallQuestion": "Two identical two-port networks with Z-parameters are connected in cascade. Should you add their Z matrices or multiply their ABCD matrices?",
+      "recallAnswer": "Multiply their ABCD (transmission) matrices! Adding Z matrices is valid only for series-series interconnections."
+    },
+    {
+      "id": "sheet-signals",
+      "subject": "Signals and Systems",
+      "title": "Fourier, Laplace, Z-Transform & Sampling",
+      "keyFormula": "∫|x(t)|²dt = (1/2π)∫|X(jω)|²dω,  fs ≥ 2·fmax",
+      "display": ["\\int |x(t)|^2\\,dt=\\frac{1}{2\\pi}\\int|X(j\\omega)|^2\\,d\\omega","f_s\\ge 2f_{\\max}"],
+      "mentalModel": "Complex exponentials eˢᵗ and zⁿ are eigenfunctions of LTI systems. Time compression expands frequency (and scales amplitude inversely). A system is BIBO stable iff the ROC includes the stability axis (jω-axis for Laplace, unit circle |z|=1 for Z-transform).",
+      "formulas": [
+        {
+          "label": "Time Scaling",
+          "expression": "x(at)  ↔  (1/|a|)·X(jω/a)",
+          "display": ["x(at)\\longleftrightarrow \\frac{1}{|a|}X\\left(\\frac{j\\omega}{a}\\right)"],
+          "note": "Compression in time broadens spectrum"
+        },
+        {
+          "label": "Duality (CTFT)",
+          "expression": "X(t)  ↔  2π·x(-ω)",
+          "display": ["X(t)\\longleftrightarrow 2\\pi x(-\\omega)"],
+          "note": "Sinc in time ↔ Rectangular pulse in freq"
+        },
+        {
+          "label": "Initial Value (Laplace)",
+          "expression": "x(0⁺) = lim(s→∞) s·X(s)",
+          "display": ["x(0^+)=\\lim_{s\\to\\infty}sX(s)"],
+          "note": "Valid only when X(s) is strictly proper"
+        },
+        {
+          "label": "Final Value (Laplace)",
+          "expression": "x(∞) = lim(s→0) s·X(s)",
+          "display": ["x(\\infty)=\\lim_{s\\to0}sX(s)"],
+          "note": "Valid only if all poles of s·X(s) lie in LHP"
+        }
+      ],
+      "traps": [
+        "Applying Final Value Theorem to unstable or oscillating signals (e.g., poles on jω axis like sin(ωt)) gives a bogus finite number.",
+        "Nyquist rate of x²(t) is 2× the Nyquist rate of x(t) because squaring doubles fmax."
+      ],
+      "recallQuestion": "A discrete-time sequence x[n] = (0.6)ⁿu[n] + (1.2)ⁿu[-n-1]. Is its DTFT guaranteed to exist?",
+      "recallAnswer": "Yes! The ROC is the annulus 0.6 < |z| < 1.2, which strictly contains the unit circle |z| = 1, so the DTFT converges."
+    },
+    {
+      "id": "sheet-control",
+      "subject": "Control Systems",
+      "title": "Routh, Root Locus, Bode & Nyquist Stability",
+      "keyFormula": "N = P - Z (net CCW encirclements),  PM = 180° + ∠G(jωgc)",
+      "display": ["N_{\\rm CCW}=Z-P","\\mathrm{PM}=180^\\circ+\\angle G(j\\omega_{\\rm gc})"],
+      "mentalModel": "Every extra pole adds -90° phase and -20 dB/dec slope; every integrator (1/s) raises system Type by 1, wiping out one higher order of steady-state error at the cost of reduced phase margin.",
+      "formulas": [
+        {
+          "label": "2nd-Order Peak Overshoot",
+          "expression": "%Mp = 100 · exp(-πζ / √(1-ζ²))",
+          "display": ["M_p(\\%)=100e^{-\\pi\\zeta/\\sqrt{1-\\zeta^2}}"],
+          "note": "Depends ONLY on damping ratio ζ"
+        },
+        {
+          "label": "Settling Time (2%)",
+          "expression": "ts ≈ 4 / (ζωn)",
+          "display": ["t_s\\approx\\frac{4}{\\zeta\\omega_n}"],
+          "note": "5% criterion uses 3 / (ζωn)"
+        },
+        {
+          "label": "Root Locus Centroid",
+          "expression": "σA = (Σpi - Σzi) / (P - Z)",
+          "display": ["\\sigma_A=\\frac{\\sum_i p_i-\\sum_i z_i}{P-Z}"],
+          "note": "Asymptote angles = (2q+1)·180° / (P - Z)"
+        },
+        {
+          "label": "State-Space TF",
+          "expression": "G(s) = C(sI - A)⁻¹B + D",
+          "display": ["G(s)=C(sI-A)^{-1}B+D"],
+          "note": "Poles are eigenvalues of A (barring cancellations)"
+        }
+      ],
+      "traps": [
+        "A non-minimum phase zero in the RHP (+z) has +20 dB/dec magnitude slope like an LHP zero, but contributes -90° phase lag like a pole!",
+        "Adding a pole shifts root locus toward RHP (less stable); adding a zero pulls it toward LHP (more stable)."
+      ],
+      "recallQuestion": "For a unity-feedback system with open-loop RHP poles P = 1, the Nyquist plot encircles (-1 + j0) once counter-clockwise. Is the closed-loop system stable?",
+      "recallAnswer": "Yes! One CCW encirclement means N = -1 (CW) or using CCW convention N_ccw = P - Z ⇒ 1 = 1 - Z ⇒ Z = 0 RHP closed-loop poles."
+    },
+    {
+      "id": "sheet-analog",
+      "subject": "Analog Circuits",
+      "title": "Op-Amps, MOSFETs & Small-Signal Amplifiers",
+      "keyFormula": "ID = ½·μnCox(W/L)(VGS - Vth)²,  gm = 2ID / (VGS - Vth)",
+      "display": ["I_D=\\frac{\\mu_n C_{\\rm ox}}2\\frac WL(V_{GS}-V_{\\rm th})^2","g_m=\\frac{2I_D}{V_{GS}-V_{\\rm th}}"],
+      "mentalModel": "First solve DC with capacitors open to find IC / ID and verify Active (VCE > 0.2 V) or Saturation (VDS ≥ VGS - Vth). Then kill DC supplies, short coupling/bypass capacitors, and inspect resistance looking into Drain (high), Source (1/gm), or Gate (∞).",
+      "formulas": [
+        {
+          "label": "BJT Small-Signal",
+          "expression": "gm = IC / VT,  rπ = β / gm,  re = α / gm",
+          "display": ["g_m=\\frac{I_C}{V_T}","r_\\pi=\\frac{\\beta}{g_m},\\quad r_e=\\frac{\\alpha}{g_m}"],
+          "note": "At IC = 1 mA, gm ≈ 40 mS"
+        },
+        {
+          "label": "CE / CS Degenerated Gain",
+          "expression": "Av = -RC / (re + RE)  |  -RD / (1/gm + RS)",
+          "display": ["A_{v,\\rm CE}\\approx-\\frac{R_C}{r_e+R_E}","A_{v,\\rm CS}\\approx-\\frac{R_D}{1/g_m+R_S}"],
+          "note": "Neglecting ro; clean inspection formula"
+        },
+        {
+          "label": "Barkhausen Criterion",
+          "expression": "|Aβ(jω₀)| = 1  and  ∠Aβ(jω₀) = 0° or 360°",
+          "display": ["|A\\beta(j\\omega_0)|=1","\\angle A\\beta(j\\omega_0)=2\\pi k"],
+          "note": "Wien bridge f₀ = 1/(2πRC), Av = 3"
+        },
+        {
+          "label": "Slew Rate Full-Power BW",
+          "expression": "fmax = SR / (2π·Vpeak)",
+          "display": ["f_{\\max}=\\frac{\\mathrm{SR}}{2\\pi V_{\\rm peak}}"],
+          "note": "SR in V/μs limits high-amplitude sine output"
+        }
+      ],
+      "traps": [
+        "Always check if negative feedback actually exists before writing V+ = V-. If feedback goes to the + terminal, the output rails to ±Vsat.",
+        "In CMOS current mirrors, matching requires identical VGS and both transistors in saturation."
+      ],
+      "recallQuestion": "An ideal op-amp has a resistor connected between output and the NON-inverting (+) input only. Can you use virtual ground V+ = V-?",
+      "recallAnswer": "No! That is positive feedback (a regenerative comparator / Schmitt trigger), so the output saturates at +Vsat or -Vsat."
+    },
+    {
+      "id": "sheet-digital",
+      "subject": "Digital Electronics",
+      "title": "Combinational, Sequential Timing & Converters",
+      "keyFormula": "Tclk ≥ tpcq + tcomb,max + tsetup,  thold ≤ tccq + tcomb,min",
+      "display": ["T_{\\rm clk}\\ge t_{\\rm pcq}+t_{\\rm comb,max}+t_{\\rm setup}","t_{\\rm hold}\\le t_{\\rm ccq}+t_{\\rm comb,min}"],
+      "mentalModel": "Combinational circuits respond continuously with propagation delay; synchronous sequential circuits sample inputs strictly at the active clock edge. Max clock speed is bounded by the longest combinational path plus setup time.",
+      "formulas": [
+        {
+          "label": "Ring vs Johnson Counter",
+          "expression": "Ring (n FF): Mod-n  |  Johnson (n FF): Mod-2n",
+          "display": ["M_{\\rm ring}=n,\\quad M_{\\rm Johnson}=2n"],
+          "note": "Johnson feeds Q̄ back to D0"
+        },
+        {
+          "label": "2’s Complement Range",
+          "expression": "[-2ⁿ⁻¹, +2ⁿ⁻¹ - 1]",
+          "display": ["-2^{n-1}\\le x\\le 2^{n-1}-1"],
+          "note": "8-bit signed: -128 to +127"
+        },
+        {
+          "label": "Flash ADC Comparators",
+          "expression": "2ⁿ - 1 comparators, 1 clock",
+          "display": ["N_{\\rm comparators}=2^n-1"],
+          "note": "SAR ADC needs 1 comparator, n clocks"
+        },
+        {
+          "label": "MUX Universal Capacity",
+          "expression": "2ⁿ:1 MUX implements ANY (n+1)-variable function",
+          "display": ["2^n:1\\ \\mathrm{MUX}\\quad\\to\\quad f(x_1,\\dots,x_{n+1})"],
+          "note": "Feed last variable or its complement to data pins"
+        }
+      ],
+      "traps": [
+        "Positive clock skew (clock arrives later at capturing FF) helps setup time (increases fmax) but hurts hold time!",
+        "In K-maps, don’t-care cells (X) are optional—include them only if they enlarge a group."
+      ],
+      "recallQuestion": "If a synchronous pipeline has a hold-time violation between FF1 and FF2, will slowing down the clock frequency fix it?",
+      "recallAnswer": "No! Both flip-flops trigger on the same clock edge; hold time depends on tccq + tcomb,min vs thold + tskew, not on clock period Tclk."
+    },
+    {
+      "id": "sheet-edc",
+      "subject": "Electronic Devices",
+      "title": "Semiconductor Physics, PN Junction & MOS Cap",
+      "keyFormula": "n₀·p₀ = nᵢ²,  Vbi = VT·ln(Na·Nd / nᵢ²),  Na·xp = Nd·xn",
+      "display": ["n_0p_0=n_i^2","V_{\\rm bi}=V_T\\ln\\left(\\frac{N_AN_D}{n_i^2}\\right)","N_Ax_p=N_Dx_n"],
+      "mentalModel": "At thermal equilibrium, the Fermi level EF is strictly flat across any junction. Electric field E = -dV/dx = (1/q)dEc/dx peaks at the metallurgical junction and integrates to Vbi + VR.",
+      "formulas": [
+        {
+          "label": "Einstein Relation",
+          "expression": "D / μ = kT / q = VT ≈ 25.9 mV (300 K)",
+          "display": ["\\frac{D}{\\mu}=\\frac{kT}{q}\\approx25.9\\,\\mathrm{mV}\\quad(300\\,\\mathrm K)"],
+          "note": "Links diffusion constant to drift mobility"
+        },
+        {
+          "label": "Depletion Width (Step)",
+          "expression": "W = √[(2εs/q)·(1/Na + 1/Nd)·(Vbi + VR)]",
+          "display": ["W^2=\\frac{2\\epsilon_s}{q}\\left(\\frac1{N_A}+\\frac1{N_D}\\right)(V_{\\rm bi}+V_R)"],
+          "note": "Junction capacitance Cj = εsA / W"
+        },
+        {
+          "label": "Peak Electric Field",
+          "expression": "|Emax| = 2(Vbi + VR) / W",
+          "display": ["|E_{\\max}|=\\frac{2(V_{\\rm bi}+V_R)}{W}"],
+          "note": "Triangular field area equals total potential"
+        },
+        {
+          "label": "Strong Inversion (MOS)",
+          "expression": "φs = 2φF = 2·VT·ln(Na / nᵢ)",
+          "display": ["\\phi_s=2\\phi_F=2V_T\\ln\\left(\\frac{N_A}{n_i}\\right)"],
+          "note": "Surface electron density equals bulk hole doping Na"
+        }
+      ],
+      "traps": [
+        "High-frequency MOS C-V curve stays at Cmin in inversion; low-frequency C-V rises back to Cox because minority carriers can follow slow AC signals.",
+        "Photodiodes operate in the 3rd quadrant (reverse bias); solar cells operate in the 4th quadrant (forward voltage, reverse current)."
+      ],
+      "recallQuestion": "In a p⁺n junction where Na = 10¹⁹ cm⁻³ and Nd = 10¹⁶ cm⁻³, what fraction of the depletion width lies in the n-side?",
+      "recallAnswer": "Because Na·xp = Nd·xn, xn / xp = 1000. Over 99.9% of the depletion width lies inside the lightly doped n-region."
+    },
+    {
+      "id": "sheet-comm",
+      "subject": "Communications",
+      "title": "Random Processes, Modulation & Digital BER",
+      "keyFormula": "C = B·log₂(1 + S/N),  Pe,BPSK = Q(√(2Eb/N0))",
+      "display": ["C=B\\log_2\\left(1+\\frac SN\\right)","P_{\\rm e,BPSK}=Q\\left(\\sqrt{\\frac{2E_b}{N_0}}\\right)"],
+      "mentalModel": "In AWGN with two-sided PSD N0/2, the optimal matched filter maximizes output SNR to 2Eb/N0 regardless of pulse shape! Every binary antipodal scheme (BPSK, QPSK bit error) sits at Pe = Q(√(2Eb/N0)) because QPSK is simply two orthogonal BPSK streams.",
+      "formulas": [
+        {
+          "label": "Wiener-Khinchin",
+          "expression": "SX(f) = F{RX(τ)},  E[X²] = RX(0) = ∫SX(f)df",
+          "display": ["S_X(f)=\\mathcal F\\{R_X(\\tau)\\}","E[X^2]=R_X(0)=\\int S_X(f)\\,df"],
+          "note": "Total power equals area under PSD"
+        },
+        {
+          "label": "AM Total Power",
+          "expression": "Pt = Pc·(1 + μ²/2),  η = μ² / (2 + μ²)",
+          "display": ["P_t=P_c\\left(1+\\frac{\\mu^2}{2}\\right)","\\eta=\\frac{\\mu^2}{2+\\mu^2}"],
+          "note": "Max efficiency 33.3% at μ = 1"
+        },
+        {
+          "label": "PCM SQNR (Sine)",
+          "expression": "SQNR_dB = 1.76 + 6.02·n",
+          "display": ["\\mathrm{SQNR}_{\\rm dB}\\approx1.76+6.02n"],
+          "note": "Minimum BW = n·fm (or ½·n·fs)"
+        },
+        {
+          "label": "Matched Filter Impulse",
+          "expression": "h(t) = s(T - t),  SNRmax = 2E / N0",
+          "display": ["h(t)=s^*(T-t)","\\mathrm{SNR}_{\\max}=\\frac{2E}{N_0}"],
+          "note": "Time-reversed & shifted copy of s(t)"
+        }
+      ],
+      "traps": [
+        "QPSK has the SAME bit error probability as BPSK for the same Eb/N0, while halving the required bandwidth!",
+        "Entropy H(X) ≤ log2(M) with equality iff all M symbols are equiprobable."
+      ],
+      "recallQuestion": "Why does a QPSK system achieve twice the data rate of BPSK in the same bandwidth without increasing required Eb/N0?",
+      "recallAnswer": "QPSK transmits two independent BPSK bit streams on orthogonal cos(ωct) and sin(ωct) carriers; orthogonality prevents mutual interference."
+    },
+    {
+      "id": "sheet-emft",
+      "subject": "Electromagnetics",
+      "title": "Plane Waves, Transmission Lines & Waveguides",
+      "keyFormula": "Γ = (ZL - Z0)/(ZL + Z0),  VSWR = (1+|Γ|)/(1-|Γ|),  Zin(λ/4) = Z0²/ZL",
+      "display": ["\\Gamma_L=\\frac{Z_L-Z_0}{Z_L+Z_0}","\\mathrm{VSWR}=\\frac{1+|\\Gamma_L|}{1-|\\Gamma_L|}","Z_{\\rm in}(\\lambda/4)=\\frac{Z_0^2}{Z_L}"],
+      "mentalModel": "A wave sees impedance mismatches as reflections Γ = (ZL - Z0)/(ZL + Z0). Moving λ/2 along a lossless line rotates 360° around the Smith chart back to ZL; moving λ/4 rotates 180° and transforms ZL to Z0²/ZL.",
+      "formulas": [
+        {
+          "label": "Skin Depth (Good Conductor)",
+          "expression": "δ = 1 / √(πfμσ)",
+          "display": ["\\delta=\\frac{1}{\\sqrt{\\pi f\\mu\\sigma}}"],
+          "note": "High frequency confines current to surface"
+        },
+        {
+          "label": "Waveguide Cutoff (TEmn)",
+          "expression": "fc = (c / 2√(μrεr)) · √((m/a)² + (n/b)²)",
+          "display": ["f_c=\\frac{c}{2\\sqrt{\\mu_r\\epsilon_r}}\\sqrt{\\left(\\frac ma\\right)^2+\\left(\\frac nb\\right)^2}"],
+          "note": "Dominant mode TE10 has fc = c/(2a)"
+        },
+        {
+          "label": "Brewster Angle (Parallel Pol)",
+          "expression": "tan(θB) = √(ε2 / ε1)",
+          "display": ["\\tan\\theta_B=\\sqrt{\\frac{\\epsilon_2}{\\epsilon_1}}"],
+          "note": "Zero reflection for parallel (TM) polarization only"
+        },
+        {
+          "label": "Friis Transmission",
+          "expression": "Pr / Pt = Gt·Gr·(λ / 4πR)²",
+          "display": ["\\frac{P_r}{P_t}=G_tG_r\\left(\\frac{\\lambda}{4\\pi R}\\right)^2"],
+          "note": "Received power drops as 1/R²"
+        }
+      ],
+      "traps": [
+        "A hollow rectangular waveguide CANNOT support TEM modes (requires at least two separate conductors).",
+        "Minimum impedance along a lossless line occurs at Vmin and equals Z0 / VSWR; maximum impedance equals Z0 · VSWR."
+      ],
+      "recallQuestion": "A lossless 50 Ω line is terminated in a short circuit (ZL = 0). What input impedance is seen λ/4 away from the load?",
+      "recallAnswer": "An open circuit (∞)! A quarter-wave section inverts a short circuit into an open circuit (and vice versa)."
+    }
+  ]
+}

@@ -393,7 +393,7 @@ export function convertV1ToTrackEvents(
           label: `Outside practice · ${gateId.replace(/[-_]/g, ' ')}`,
           date: typeof prog.updatedAt === 'string' ? prog.updatedAt.slice(0, 10) : '',
           count: prog.externalPyqAttempted ?? 0,
-          correct: prog.externalPyqCorrect ?? 0,
+          ...(prog.externalPyqCorrect == null ? {} : {correct:prog.externalPyqCorrect}),
         });
       }
     }

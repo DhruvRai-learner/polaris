@@ -1,3 +1,4 @@
+import {restoreWorkbook} from '../../../tests/fixtures/workbook';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { TrackerView } from './TrackerView';
@@ -8,6 +9,7 @@ describe('TrackerView M2 Integration', () => {
   beforeEach(() => {
     window.localStorage.clear();
     storageAdapter.deleteAccountData();
+    restoreWorkbook();
   });
 
   it('preserves existing Syllabus Grid, Mock Test Log, and 30-Day Plan tabs', () => {
@@ -32,20 +34,17 @@ describe('TrackerView M2 Integration', () => {
     expect(screen.getByText('30-Day Study Rhythm & Presets')).toBeInTheDocument();
   }, 30000);
 
-  it('renders Trajectory & Weightages with 2025-2027 progression, all 11 subjects, and zero-division guard', () => {
+  it('renders Trajectory & Weightages with recorded mock history, all 11 subjects, and zero-division guard', () => {
+    restoreWorkbook(true);
     storageAdapter.updateSprintTopic(39, { done: 0, total: 0 });
     storageAdapter.updateSprintTopic(40, { done: 0, total: 0 });
 
     render(<TrackerView />);
     fireEvent.click(screen.getByRole('tab', { name: /Trajectory & Weightages/i }));
 
-    expect(screen.getByText(/21\.33 \/ 100/)).toBeInTheDocument();
-    expect(screen.getByText(/37\.33 \/ 100/)).toBeInTheDocument();
-    expect(screen.getByText(/65\.00\+ \/ 100/)).toBeInTheDocument();
-    expect(screen.getByText(/Score 307/)).toBeInTheDocument();
-    expect(screen.getByText(/Score 483/)).toBeInTheDocument();
-    expect(screen.getByText(/\+16\.00 YoY gain/)).toBeInTheDocument();
-    expect(screen.getByText(/\+27\.67 marks to goal/)).toBeInTheDocument();
+    expect(screen.getByText('MT-01')).toBeInTheDocument();
+    expect(screen.getByText('74.5 / 100')).toBeInTheDocument();
+    expect(screen.queryByText(/Score 307/)).not.toBeInTheDocument();
 
     for (const sub of SUBJECT_WEIGHTAGES) {
       expect(screen.getByText(sub.subject)).toBeInTheDocument();
@@ -253,15 +252,10 @@ describe('TrackerView M2 Integration', () => {
     expect(screen.getByText(/Active: 21 \| Resolved: 0 \| Total: 21/)).toBeInTheDocument();
 
     // Derived topic card can be resolved and has NO Delete button
-    const resolveButtons = screen.getAllByRole('button', { name: 'Mark Resolved' });
-    const firstResolveBtn = resolveButtons[0];
-    expect(firstResolveBtn).toBeDefined();
-    const firstCard = firstResolveBtn!.closest('article');
-    expect(firstCard).not.toBeNull();
-    if (firstCard) {
-      expect(within(firstCard).queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
-    }
-    fireEvent.click(firstResolveBtn!);
+    const firstCard = screen.getAllByRole('article')[0]!;
+    fireEvent.click(within(firstCard).getByRole('button', { expanded: false }));
+    expect(within(firstCard).queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
+    fireEvent.click(within(firstCard).getByRole('button', { name: 'Mark Reviewed' }));
     expect(screen.getByText(/Active: 20 \| Resolved: 1 \| Total: 21/)).toBeInTheDocument();
 
     // Filter by Resolution = Resolved
@@ -302,6 +296,7 @@ describe('TrackerView M2 Integration', () => {
     const customCard = customHeading.closest('article');
     expect(customCard).not.toBeNull();
     if (customCard) {
+      fireEvent.click(within(customCard).getByRole('button', { expanded: false }));
       const deleteBtn = within(customCard).getByRole('button', { name: 'Delete' });
       fireEvent.click(deleteBtn);
     }

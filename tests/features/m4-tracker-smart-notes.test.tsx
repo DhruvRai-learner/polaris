@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { storageAdapter } from '@/data/storage/storage-adapter';
 import { TrackerView } from '@/features/tracker/TrackerView';
 import { BlunderBookPanel } from '@/features/tracker/BlunderBookPanel';
+import { CommandSearch } from '@/app/CommandSearch';
 
 const UI_EMOJI_PATTERN = /[\u{1F300}-\u{1FAFF}]/u;
 
@@ -56,7 +57,7 @@ describe('M4 TrackerView & BlunderBookPanel Smart-Notes, Active Recall & URL Syn
       screen.getByText('Assumes constant per-worker productivity and zero handoff overhead.'),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'networks-kcl-kvl-theorems' }),
+      screen.getByRole('button', { name: 'KCL, KVL, Thevenin & Norton Theorems' }),
     ).toHaveClass('polaris-wikilink');
     expect(
       screen.getByText('Think of parallel current sources feeding a shared load.'),
@@ -75,7 +76,7 @@ describe('M4 TrackerView & BlunderBookPanel Smart-Notes, Active Recall & URL Syn
       screen.getByText('Work-rate scales linearly with active workers and daily hours.'),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'networks-kcl-kvl-theorems' }),
+      screen.getByRole('button', { name: 'KCL, KVL, Thevenin & Norton Theorems' }),
     ).toBeInTheDocument();
   });
 
@@ -95,6 +96,7 @@ describe('M4 TrackerView & BlunderBookPanel Smart-Notes, Active Recall & URL Syn
 
     render(
       <MemoryRouter initialEntries={[`/tracker?tab=blunders&blunderId=${added.id}`]}>
+        <CommandSearch />
         <Routes>
           <Route path="/tracker" element={<TrackerView />} />
         </Routes>
@@ -110,6 +112,23 @@ describe('M4 TrackerView & BlunderBookPanel Smart-Notes, Active Recall & URL Syn
     expect(highlightedCard).not.toBeNull();
     expect(highlightedCard).toHaveAttribute('data-highlighted', 'true');
     expect(highlightedCard).toHaveClass('tracker-blunder-card--highlighted');
+    expect(within(highlightedCard!).getByRole('button', { name: added.title })).toHaveAttribute('aria-expanded', 'true');
+
+    // Open a sibling blunder card, collapse the target card, then repeat CommandSearch jump
+    const siblingBtn = screen.getByRole('button', { name: 'Other Unrelated Blunder Card' });
+    fireEvent.click(siblingBtn);
+    expect(siblingBtn).toHaveAttribute('aria-expanded', 'true');
+
+    fireEvent.click(screen.getByRole('button', { name: added.title }));
+    expect(screen.getByRole('button', { name: added.title })).toHaveAttribute('aria-expanded', 'false');
+
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
+    const search = screen.getByRole('combobox', { name: /Search topics/ });
+    fireEvent.change(search, { target: { value: added.title } });
+    fireEvent.keyDown(search, { key: 'Enter' });
+
+    expect(screen.getByRole('button', { name: added.title })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: 'Other Unrelated Blunder Card' })).toHaveAttribute('aria-expanded', 'true');
 
     // Other blunder cards remain visible
     expect(screen.getByText('Other Unrelated Blunder Card')).toBeInTheDocument();
@@ -167,6 +186,9 @@ describe('M4 TrackerView & BlunderBookPanel Smart-Notes, Active Recall & URL Syn
     });
 
     render(<BlunderBookPanel blunders={storageAdapter.getBlunders()} />);
+    expect(screen.queryByRole('button', { name: 'Reveal Solution' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Thevenin Math & Wikilink' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Special Characters Plain Note' }));
 
     // Mistake / Trap badge rendered
     expect(screen.getAllByText('Mistake / Trap').length).toBeGreaterThanOrEqual(2);
@@ -178,12 +200,12 @@ describe('M4 TrackerView & BlunderBookPanel Smart-Notes, Active Recall & URL Syn
     // Math and wikilinks render inside MathMarkdown
     expect(document.querySelectorAll('.katex').length).toBeGreaterThan(0);
     expect(
-      screen.getByRole('button', { name: 'networks-kcl-kvl-theorems' }),
+      screen.getByRole('button', { name: 'KCL, KVL, Thevenin & Norton Theorems' }),
     ).toHaveClass('polaris-wikilink');
 
     // ActiveRecall per-card toggles start collapsed
     const perCardToggles = screen.getAllByRole('button', {
-      name: /Reveal Fix Heuristic and Re-derivation/i,
+      name: 'Reveal Solution',
     });
     expect(perCardToggles.length).toBeGreaterThanOrEqual(2);
     expect(perCardToggles[0]).toHaveAttribute('aria-expanded', 'false');
@@ -198,7 +220,7 @@ describe('M4 TrackerView & BlunderBookPanel Smart-Notes, Active Recall & URL Syn
     const revealAllBtn = screen.getByRole('button', { name: 'Reveal All' });
     fireEvent.click(revealAllBtn);
     for (const btn of screen.getAllByRole('button', {
-      name: /Fix Heuristic and Re-derivation/i,
+      name: 'Hide Solution',
     })) {
       expect(btn).toHaveAttribute('aria-expanded', 'true');
     }
@@ -206,7 +228,7 @@ describe('M4 TrackerView & BlunderBookPanel Smart-Notes, Active Recall & URL Syn
     const hideAllBtn = screen.getByRole('button', { name: 'Hide All' });
     fireEvent.click(hideAllBtn);
     for (const btn of screen.getAllByRole('button', {
-      name: /Fix Heuristic and Re-derivation/i,
+      name: 'Reveal Solution',
     })) {
       expect(btn).toHaveAttribute('aria-expanded', 'false');
     }

@@ -98,7 +98,7 @@ const WikilinkInner: React.FC<WikilinkInnerProps> = ({
         className={['polaris-wikilink', className].filter(Boolean).join(' ')}
         onClick={handleResolvedClick}
       >
-        {displayLabel}
+        {displayLabel === rawTarget ? resolution.title : displayLabel}
       </button>
     );
   }

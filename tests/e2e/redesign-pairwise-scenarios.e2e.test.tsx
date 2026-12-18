@@ -78,8 +78,9 @@ describe('Redesign Pairwise & Real-World Scenarios E2E (Tier 3 & Tier 4)', { tim
     mountApp('/tracker');
     openBlunderBookSection();
 
+    fireEvent.click(screen.getByRole('button', { name: 'Dependent Source Rth Blunder' }));
     const wikilinkBtn = screen.getByRole('button', {
-      name: /networks-kcl-kvl-theorems|KCL, KVL, Thevenin & Norton Theorems/i,
+      name: 'KCL, KVL, Thevenin & Norton Theorems',
     });
     fireEvent.click(wikilinkBtn);
 

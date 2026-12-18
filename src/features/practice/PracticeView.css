@@ -2,6 +2,39 @@
   min-width: 0;
 }
 
+.practice-phone-toolbar { display: none; }
+
+@media (max-width: 640px) {
+  .practice-view .practice-phone-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    width: 100%;
+  }
+
+  .practice-phone-toolbar .practice-select { flex: 1 1 8rem; min-width: 0; }
+
+  .practice-options-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    min-height: var(--touch-min);
+    padding: 0 var(--space-3);
+    border: 1px solid var(--border-interactive);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .practice-view .practice-tabs-wrap,
+  .practice-view[data-options-open="false"] :is(.practice-header-actions, .practice-scope-bar, .practice-tip-banner, .practice-weightage-wrap, .practice-stepper) {
+    display: none;
+  }
+}
+
 .practice-header {
   display: flex;
   justify-content: space-between;
@@ -394,6 +427,12 @@
 
 .practice-workspace-grid > * {
   min-width: 0;
+}
+
+@media (width > 960px) {
+  .practice-stepper {
+    display: none;
+  }
 }
 
 @media (max-width: 960px) {

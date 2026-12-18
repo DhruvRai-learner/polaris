@@ -1,3 +1,4 @@
+import {restoreWorkbook} from '../fixtures/workbook';
 import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { storageAdapter } from '@/data/storage/storage-adapter';
@@ -9,15 +10,16 @@ import {
 } from './helpers/e2e-harness';
 import {
   findInputInScope,
-  findRowOrCard,
   findSelectInScope,
   openBlunderBookSection,
+  openBlunderEntry,
   openSprintSection,
 } from './helpers/tracker-ui-helpers';
 
 describe('TrackerView UI E2E — Feature #9: Blunder Book UI (Tiers 1-2)', { timeout: 60000 }, () => {
   beforeEach(() => {
     resetE2EState();
+    restoreWorkbook();
   });
 
   afterEach(() => {
@@ -80,11 +82,8 @@ describe('TrackerView UI E2E — Feature #9: Blunder Book UI (Tiers 1-2)', { tim
     mountTrackerView();
     openBlunderBookSection();
 
-    const card = findRowOrCard(/Geometric multiplicity for repeated eigenvalue/i);
-    const resolveToggle =
-      within(card).queryByRole('checkbox', { name: /resolve/i }) ??
-      within(card).getByRole('button', { name: /resolve/i });
-    fireEvent.click(resolveToggle);
+    const card = openBlunderEntry(/Geometric multiplicity for repeated eigenvalue/i);
+    fireEvent.click(within(card).getByRole('button', { name: 'Mark Reviewed' }));
 
     const statusSelect = findSelectInScope(document, /resolution|status/i, /^Resolved$/i);
     setInputValue(statusSelect, 'Resolved');
@@ -155,7 +154,7 @@ describe('TrackerView UI E2E — Feature #9: Blunder Book UI (Tiers 1-2)', { tim
     mountTrackerView();
     openBlunderBookSection();
 
-    const derivedCard = findRowOrCard(/Geometric multiplicity for repeated eigenvalue/i);
+    const derivedCard = openBlunderEntry(/Geometric multiplicity for repeated eigenvalue/i);
     const derivedDelete = within(derivedCard).queryByRole('button', { name: /delete|remove/i });
     if (derivedDelete) {
       expect(derivedDelete).toBeDisabled();
@@ -163,7 +162,7 @@ describe('TrackerView UI E2E — Feature #9: Blunder Book UI (Tiers 1-2)', { tim
       expect(derivedDelete).toBeNull();
     }
 
-    const customCard = findRowOrCard(/Custom Temp Entry/i);
+    const customCard = openBlunderEntry(/Custom Temp Entry/i);
     const customDelete = within(customCard).getByRole('button', { name: /delete|remove/i });
     fireEvent.click(customDelete);
 
@@ -175,11 +174,8 @@ describe('TrackerView UI E2E — Feature #9: Blunder Book UI (Tiers 1-2)', { tim
     mountTrackerView();
     openBlunderBookSection();
 
-    const card = findRowOrCard(/Geometric multiplicity for repeated eigenvalue/i);
-    const resolveToggle =
-      within(card).queryByRole('checkbox', { name: /resolve/i }) ??
-      within(card).getByRole('button', { name: /resolve/i });
-    fireEvent.click(resolveToggle);
+    const card = openBlunderEntry(/Geometric multiplicity for repeated eigenvalue/i);
+    fireEvent.click(within(card).getByRole('button', { name: 'Mark Reviewed' }));
 
     const day3 = storageAdapter.getSprintTopics().find((t) => t.day === 3);
     expect(day3?.note).toBe('Geometric multiplicity for repeated eigenvalue');

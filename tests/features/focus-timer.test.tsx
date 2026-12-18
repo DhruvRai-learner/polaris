@@ -77,6 +77,21 @@ describe('FocusView Timer & Ring (R2)', () => {
     expect(screen.getByText(/Active Session/i)).toBeInTheDocument();
   });
 
+  it('fits hour-format digits inside the ring and returns to the large minute display below one hour', () => {
+    const start = Date.now();
+    storageAdapter.startRun({
+      id: 'run-hour-format', kind: 'free', taskLabel: 'Revision',
+      startedAt: new Date(start).toISOString(),
+      deadlineAt: new Date(start + 95 * 60_000).toISOString(), limitMinutes: 95, awayMs: 0,
+    });
+    vi.setSystemTime(start + 3_000);
+    render(<FocusView />);
+    expect(screen.getByText('1:34:57')).toHaveClass('focus-timer-digits--hours');
+    vi.setSystemTime(start + 35 * 60_000 + 1_000);
+    fireEvent.focus(window);
+    expect(screen.getByText('59:59')).not.toHaveClass('focus-timer-digits--hours');
+  });
+
   it('auto-abandons stale runs older than 24 hours dynamically on tick', () => {
     const started = new Date(Date.now() - 26 * 60 * 60_000).toISOString();
     const deadline = new Date(Date.now() - 25 * 60 * 60_000).toISOString(); // 25 hours ago

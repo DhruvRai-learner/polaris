@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import {TopicMastery} from './TopicMastery';
 import { Link, useInRouterContext } from 'react-router-dom';
 import { getExamTracksCatalog } from '@/data/content/exam-tracks-catalog';
 import { storageAdapter } from '@/data/storage/storage-adapter';
@@ -212,14 +213,14 @@ export const MultiTrackChecklistPanel: React.FC<MultiTrackChecklistPanelProps> =
       return;
     }
     const coveringTracks = getSelectedTracksCoveringTopic(catalog, workspace, topic.id);
-    const mustAskExam = stageFilter === 'shared' && coveringTracks.length > 1;
+    const mustAskExam = coveringTracks.length > 1;
     const defaultExam = mustAskExam
       ? ''
       : stageFilter === 'shared'
       ? coveringTracks[0] ?? trackMeta.id
       : trackMeta.id;
     const resolvedStage =
-      stageFilter && stageFilter !== 'shared'
+      !defaultExam ? '' : stageFilter && stageFilter !== 'shared'
         ? stageFilter
         : defaultExam
         ? getStageForTopicInTrack(
@@ -323,6 +324,10 @@ export const MultiTrackChecklistPanel: React.FC<MultiTrackChecklistPanelProps> =
     }
   };
 
+  const masteredCount=getTopicsForTrack(catalog,workspace,trackMeta.id).filter(topic=>{
+    const decision=workspace.mastery?.get(trackMeta.id+'/'+topic.id);
+    return decision==='accepted' || decision==='manual';
+  }).length;
   const studiedPct =
     trackProgress.totalCount > 0
       ? Math.round((trackProgress.studiedCount / trackProgress.totalCount) * 100)
@@ -350,6 +355,7 @@ export const MultiTrackChecklistPanel: React.FC<MultiTrackChecklistPanelProps> =
               <strong className="shared-track-progress-value font-mono tabular-nums">
                 {trackProgress.studiedCount} / {trackProgress.totalCount} ({studiedPct}%)
               </strong>
+              <span className="shared-readiness">{masteredCount} mastered for {trackMeta.name}</span>
               <div className="shared-track-bar" aria-hidden="true">
                 <div className="shared-track-bar-fill" style={{ width: `${studiedPct}%` }} />
               </div>
@@ -593,7 +599,7 @@ export const MultiTrackChecklistPanel: React.FC<MultiTrackChecklistPanelProps> =
                       workspace,
                       topic.id,
                     );
-                    const mustAskExam = stageFilter === 'shared' && coveringTracks.length > 1;
+                    const mustAskExam = coveringTracks.length > 1;
 
                     return (
                       <li
@@ -616,13 +622,15 @@ export const MultiTrackChecklistPanel: React.FC<MultiTrackChecklistPanelProps> =
                                     key={exId}
                                     className="shared-attempt-chip font-mono tabular-nums"
                                   >
-                                    {exName}: {st.attempted} Qs ({st.correct}/{st.attempted})
+                                    {exName}: {st.attempted} attempted
+                                    {st.scored > 0 && ` · ${st.correct}/${st.scored} correct`}
                                   </span>
                                 );
                               })}
                             </div>
                           )}
 
+                          <TopicMastery workspace={workspace} exam={selectedExam} topic={topic.id}/>
                           {linkedSheets.length > 0 && (
                             <div className="shared-topic-sheets">
                               {linkedSheets.map((sheet) =>
@@ -851,6 +859,8 @@ export const MultiTrackChecklistPanel: React.FC<MultiTrackChecklistPanelProps> =
                                           workspace.customTopics,
                                         ),
                                       );
+                                    } else {
+                                      setPracticeStage('');
                                     }
                                   }}
                                   {...getFieldValidationProps(
@@ -859,7 +869,7 @@ export const MultiTrackChecklistPanel: React.FC<MultiTrackChecklistPanelProps> =
                                   )}
                                 >
                                   {mustAskExam && <option value="">Select exam track...</option>}
-                                  {(mustAskExam ? coveringTracks : EXAM_TRACK_IDS).map((exId) => (
+                                  {(mustAskExam && stageFilter === 'shared' ? coveringTracks : EXAM_TRACK_IDS).map((exId) => (
                                     <option key={exId} value={exId}>
                                       {getExamTrackMeta(catalog, exId)?.name ?? exId}
                                     </option>

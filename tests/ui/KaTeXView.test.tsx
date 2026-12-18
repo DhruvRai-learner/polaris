@@ -1,8 +1,27 @@
 import { describe, it, expect } from 'vitest';
 import { render } from '@testing-library/react';
 import { KaTeXView } from '@/ui/KaTeXView';
+import { contentLoader, getRevisionSheets } from '@/data/content/loader';
 
 describe('KaTeXView', () => {
+  it('renders every formula in the first question and its options on initial render', () => {
+    const question = contentLoader.getPapers('gate-ece')[0]!.questions[0]!;
+    const { container } = render(<>
+      <KaTeXView content={question.stem} />
+      {question.options.map((option) => <KaTeXView key={option.label} content={option.text ?? ''} />)}
+    </>);
+    const math = Array.from(container.querySelectorAll('.katex-html'), (el) =>
+      el.textContent?.replace(/[\s\u200b]/g, ''));
+    expect(math).toEqual(['A−B', 'Vth=12V', 'Isc=3A', 'Rth', 'Ω', 'Ω', 'Ω', 'Ω']);
+  });
+
+  it('renders both indexed eigenvalue identities in the Linear Algebra key formula', () => {
+    const sheet = getRevisionSheets().find((item) => item.id === 'linear-algebra')!;
+    const formula = sheet.specStrip.find((item) => item.label === 'Key formula')!;
+    const { container } = render(<KaTeXView content={formula.content} />);
+    expect(container.textContent?.replace(/[\s\u200b]/g, '')).toBe('∑λi=Tr(A),∏λi=det(A)');
+  });
+
   it('renders inline math expressions with KaTeX', () => {
     const { container } = render(<KaTeXView content="Calculate current $I = 2\\text{ A}$" />);
     expect(container.querySelector('.katex')).not.toBeNull();

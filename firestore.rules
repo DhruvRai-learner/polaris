@@ -25,6 +25,23 @@ service cloud.firestore {
       match /runs/{runId} {
         allow read, write: if isOwner(uid);
       }
+      match /practiceDrafts/{draftId} {
+        function validDraft() {
+          let d = request.resource.data;
+          return d.id == draftId && d.exam == 'gate-ec'
+            && d.status in ['open', 'submitted', 'discarded']
+            && d.revision is int && d.order is list && d.order.size() <= 500
+            && d.answers is map && d.marks is map && d.conflicts is map
+            && (d.status == 'open' || (d.answers.size() == 0 && d.conflicts.size() == 0));
+        }
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && validDraft() && request.resource.data.revision == 1;
+        allow update: if isOwner(uid) && validDraft() && resource.data.status == 'open'
+          && request.resource.data.revision == resource.data.revision + 1
+          && request.resource.data.order == resource.data.order
+          && request.resource.data.version == resource.data.version;
+        allow delete: if false;
+      }
       match /attempts/{attemptId} {
         allow read, write: if isOwner(uid);
       }

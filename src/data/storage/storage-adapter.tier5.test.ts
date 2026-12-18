@@ -338,7 +338,7 @@ describe('Tier 5 StorageAdapter & Schema Hardening', () => {
     expect(storageAdapter.exportUserData().resolvedBlunderIds).not.toContain(mockBlunderId);
   });
 
-  it('T5-STOR-05: QuotaExceededError during saveToStorage degrades gracefully to Offline (will sync)', () => {
+  it('T5-STOR-05: reports a failed local save when browser storage is full', () => {
     const statuses: string[] = [];
     const unsub = storageAdapter.subscribeSync((s) => statuses.push(s));
 
@@ -347,7 +347,7 @@ describe('Tier 5 StorageAdapter & Schema Hardening', () => {
     });
 
     expect(() => storageAdapter.updateSprintTopic(2, { done: 3 })).not.toThrow();
-    expect(statuses).toContain('Offline (will sync)');
+    expect(statuses.at(-1)).toBe('Could not save locally');
     expect(storageAdapter.getSprintTopics().find((t) => t.day === 2)?.done).toBe(3);
 
     unsub();

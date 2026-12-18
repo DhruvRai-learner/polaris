@@ -1,5 +1,7 @@
+// @vitest-environment-options {"storageQuota":20971520}
+// Leave room for the primary data, migrated archive and legacy caches in the success case.
 import { beforeEach, describe, expect, it } from 'vitest';
-import { storageAdapter } from '@/data/storage/storage-adapter';
+import { StorageAdapter, storageAdapter } from '@/data/storage/storage-adapter';
 import { validateBackupJson } from './backup';
 import {
   createInitialSprintTopics,
@@ -34,7 +36,19 @@ describe('Tier 5 Domain & Backup Parity', () => {
 
     // (a) Parity at 5.1M chars (<= 5 * 1024 * 1024)
     expect(validateBackupJson(largeValidJson).ok).toBe(true);
+    // A valid file still needs space on this device. A failed write must preserve the old data.
+    storageAdapter.updateSprintTopic(1, { note: 'Local notes' });
+    localStorage.setItem('other-app-data', 'z'.repeat(16 * 1024 * 1024));
+    expect(storageAdapter.importUserData(largeValidJson)).toMatchObject({
+      success: false,
+      message: expect.stringContaining('Could not persist'),
+    });
+    expect(storageAdapter.getSprintTopics()[0]?.note).toBe('Local notes');
+    expect(new StorageAdapter().getSprintTopics()[0]?.note).toBe('Local notes');
+
+    localStorage.removeItem('other-app-data');
     expect(storageAdapter.importUserData(largeValidJson).success).toBe(true);
+    expect(new StorageAdapter().exportUserData().events).toEqual(largeValidBundle.events);
 
     // Rejects > 5 * 1024 * 1024
     const oversized = 'a'.repeat(5 * 1024 * 1024 + 1);

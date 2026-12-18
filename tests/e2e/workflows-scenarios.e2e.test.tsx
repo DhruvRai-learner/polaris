@@ -1,4 +1,6 @@
+import {restoreWorkbook} from '../fixtures/workbook';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import {storageAdapter} from '@/data/storage/storage-adapter';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   coldStartReload,
@@ -12,10 +14,10 @@ import {
   clickSectionOrFail,
   editSprintTopic,
   findInputInScope,
-  findRowOrCard,
   findSelectInScope,
   logTestSeries,
   openBlunderBookSection,
+  openBlunderEntry,
   openMockTestLogTab,
   openPlanTab,
   openSprintSection,
@@ -27,6 +29,7 @@ import {
 describe('TrackerView E2E — Tier 4: Real-World Application Scenarios', { timeout: 60000 }, () => {
   beforeEach(() => {
     resetE2EState();
+    restoreWorkbook();
   });
 
   afterEach(() => {
@@ -66,11 +69,8 @@ describe('TrackerView E2E — Tier 4: Real-World Application Scenarios', { timeo
     openBlunderBookSection();
     expect(screen.getByText(blunderNote)).toBeInTheDocument();
 
-    const card = findRowOrCard(blunderNote);
-    const resolveToggle =
-      within(card).queryByRole('checkbox', { name: /resolve/i }) ??
-      within(card).getByRole('button', { name: /resolve/i });
-    fireEvent.click(resolveToggle);
+    const card = openBlunderEntry(blunderNote);
+    fireEvent.click(within(card).getByRole('button', { name: 'Mark Reviewed' }));
 
     const day2 = reloadedStorage.getSprintTopics().find((t) => t.day === 2);
     expect(day2?.status).toBe('Mastered');
@@ -100,11 +100,8 @@ describe('TrackerView E2E — Tier 4: Real-World Application Scenarios', { timeo
     openBlunderBookSection();
     expect(screen.getByText(remediation)).toBeInTheDocument();
 
-    const card = findRowOrCard(remediation);
-    const resolveToggle =
-      within(card).queryByRole('checkbox', { name: /resolve/i }) ??
-      within(card).getByRole('button', { name: /resolve/i });
-    fireEvent.click(resolveToggle);
+    const card = openBlunderEntry(remediation);
+    fireEvent.click(within(card).getByRole('button', { name: 'Mark Reviewed' }));
 
     const statusSelect = findSelectInScope(document, /resolution|status/i, /^Resolved$/i);
     setInputValue(statusSelect, 'Resolved');
@@ -189,14 +186,15 @@ describe('TrackerView E2E — Tier 4: Real-World Application Scenarios', { timeo
   });
 
   it('[Scenario 5] Trajectory Gap Review -> Weightage Prioritization -> Custom Blunder Capture', () => {
+    storageAdapter.deleteAccountData();
+    restoreWorkbook(true);
     mountTrackerView();
     openTrajectoryOrOverview();
 
     const overviewText = document.body.textContent ?? '';
-    expect(overviewText).toMatch(/21\.33/);
-    expect(overviewText).toMatch(/37\.33/);
-    expect(overviewText).toMatch(/65\.00/);
-    expect(overviewText).toMatch(/27\.67/);
+    expect(overviewText).toContain('MT-01');
+    expect(overviewText).toContain('74.5 / 100');
+    expect(overviewText).not.toMatch(/21\.33/);
     expect(overviewText).toContain('General Aptitude');
     expect(overviewText).toMatch(/15\.0/);
     expect(overviewText).toContain('Analog Circuits');
@@ -224,14 +222,11 @@ describe('TrackerView E2E — Tier 4: Real-World Application Scenarios', { timeo
     setInputValue(findSelectInScope(document, /error\s*type|type/i, /^Formula$/i), 'Formula');
     setInputValue(findSelectInScope(document, /resolution|status/i, /^Active$/i), 'Active');
 
-    const card = findRowOrCard(/MOSFET Early Voltage ro/i);
-    const resolveToggle =
-      within(card).queryByRole('checkbox', { name: /resolve/i }) ??
-      within(card).getByRole('button', { name: /resolve/i });
-    fireEvent.click(resolveToggle);
+    const card = openBlunderEntry(/MOSFET Early Voltage ro/i);
+    fireEvent.click(within(card).getByRole('button', { name: 'Mark Reviewed' }));
 
     setInputValue(findSelectInScope(document, /resolution|status/i, /^Resolved$/i), 'Resolved');
-    const resolvedCard = findRowOrCard(/MOSFET Early Voltage ro/i);
+    const resolvedCard = openBlunderEntry(/MOSFET Early Voltage ro/i);
     fireEvent.click(within(resolvedCard).getByRole('button', { name: /delete|remove/i }));
 
     expect(screen.queryByText(/MOSFET Early Voltage ro/i)).not.toBeInTheDocument();

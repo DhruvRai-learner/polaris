@@ -43,7 +43,10 @@ export function clearUserLocalCaches(): void {
       const k = window.localStorage.key(i);
       if (
         k &&
-        (k.startsWith('polaris.consent.account.') ||
+      (k.startsWith('polaris.drafts.') || k.startsWith('polaris.formulaPins.') ||
+          k === 'polaris.pre-redesign.v1' ||
+          k === 'polaris.adaptive.v1' ||
+          k.startsWith('polaris.consent.account.') ||
           k.startsWith('polaris.accountKnownIds.') ||
           k.startsWith('polaris.accountDeclinedIds.'))
       ) {

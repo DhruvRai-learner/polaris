@@ -8,12 +8,12 @@ describe('StorageAdapter Milestone M1', () => {
     localStorage.clear();
   });
 
-  it('seeds 40 sprint topics, 74 test series, and derived blunders on fresh storage', () => {
+  it('starts with 40 blank sprint topics and 74 test templates on fresh storage', () => {
     const adapter = new StorageAdapter();
 
     const topics = adapter.getSprintTopics();
     expect(topics).toHaveLength(40);
-    expect(topics.reduce((sum, t) => sum + t.done, 0)).toBe(69);
+    expect(topics.reduce((sum, t) => sum + t.done, 0)).toBe(0);
     expect(topics.reduce((sum, t) => sum + t.total, 0)).toBe(348);
 
     const tests = adapter.getTestSeries();
@@ -21,11 +21,9 @@ describe('StorageAdapter Milestone M1', () => {
     expect(tests.filter((t) => t.series === 'Made Easy')).toHaveLength(49);
     expect(tests.filter((t) => t.series === 'NPTEL')).toHaveLength(25);
 
-    // 11 seeded sprint notes + 10 seeded MT-01..MT-10 actions = 21 derived blunders
-    const blunders = adapter.getBlunders();
-    expect(blunders).toHaveLength(21);
-    expect(blunders.filter((b) => b.source === 'topic')).toHaveLength(11);
-    expect(blunders.filter((b) => b.source === 'mock')).toHaveLength(10);
+    expect(adapter.getBlunders()).toEqual([]);
+    expect(adapter.getMocks()).toEqual([]);
+    expect(adapter.getAllProgress()).toEqual({});
   });
 
   it('migrates legacy polaris_user_data_v1 without wiping existing progress and refreshes static test metadata', () => {
@@ -211,6 +209,7 @@ describe('StorageAdapter Milestone M1', () => {
     expect(created.canDelete).toBe(true);
     expect(created.resolved).toBe(false);
 
+    adapter.updateSprintTopic(1,{note:'Study note'});
     // Derived test blunder appears when action is added
     adapter.updateTestSeriesEntry('ME-SW-01', { action: 'Review Two-Port ABCD matrix', silly: 2 });
     const allBlunders = adapter.getBlunders();
@@ -277,6 +276,7 @@ describe('StorageAdapter Milestone M1', () => {
 
     // Enriched v1 round-trip
     adapter.updateSprintTopic(1, { note: 'Updated Day 1 note' });
+    adapter.updateSprintTopic(3,{note:'Revision reminder'});
     adapter.updateTestSeriesEntry('ME-TW-02', { status: 'Completed', marks: 22 });
     const custom = adapter.addBlunder({
       subject: 'Networks',
@@ -389,16 +389,16 @@ describe('StorageAdapter Milestone M1', () => {
     const adapter = new StorageAdapter();
 
     const day3 = adapter.getSprintTopics().find((t) => t.day === 3)!;
-    // All 4 fractional fields fall back to Day 3 integer seed values (10, 10, 30, 27)
+    // Invalid counts use the blank template while preserving the note.
     expect(Number.isInteger(day3.done)).toBe(true);
     expect(Number.isInteger(day3.total)).toBe(true);
     expect(Number.isInteger(day3.att)).toBe(true);
     expect(Number.isInteger(day3.cor)).toBe(true);
     expect(day3).toMatchObject({
-      done: 10,
+      done: 0,
       total: 10,
-      att: 30,
-      cor: 27,
+      att: 0,
+      cor: 0,
       note: 'Sanitize fractional counts',
     });
 

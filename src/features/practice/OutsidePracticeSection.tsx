@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { getExamTracksCatalog } from '@/data/content/exam-tracks-catalog';
 import { storageAdapter } from '@/data/storage/storage-adapter';
-import { getExamTrackMeta } from '@/domain/exam-tracks';
+import { getExamTrackMeta, getSelectedTracksCoveringTopic } from '@/domain/exam-tracks';
 import { getLocalTodayDate } from '@/domain/days-remaining';
 import type { ExamTrackId, OutsidePracticeKind } from '@/domain/types';
 import { Badge } from '@/ui/Badge';
@@ -19,15 +19,20 @@ function isValidIsoDate(val: string): boolean {
   return /^\d{4}-\d{2}-\d{2}$/.test(val.trim());
 }
 
-export const OutsidePracticeSection: React.FC = () => {
+export const OutsidePracticeSection: React.FC<{initialTopic?:string; topicRequest?:number}> = ({initialTopic,topicRequest}) => {
   const catalog = useMemo(() => getExamTracksCatalog(), []);
   const [workspace, setWorkspace] = useState(() => storageAdapter.getTrackWorkspaceState());
 
   const [kind, setKind] = useState<LogKind>('Questions');
-  const [exam, setExam] = useState<string>(() => workspace.selectedTracks[0] ?? 'gate-ec');
+  const [chosenExam, setChosenExam] = useState<string | null>(null);
   const [stage, setStage] = useState<string>('');
-  const [topicId, setTopicId] = useState<string>('');
+  const [topicId, setTopicId] = useState<string>(()=>initialTopic && workspace.topics.has(initialTopic) ? initialTopic : '');
+  const coveringTracks = topicId ? getSelectedTracksCoveringTopic(catalog, workspace, topicId) : [];
+  const needsExamChoice = coveringTracks.length > 1;
+  const defaultExam = coveringTracks[0] ?? workspace.selectedTracks[0] ?? 'gate-ec';
+  const exam = chosenExam ?? (needsExamChoice ? '' : defaultExam);
   const [label, setLabel] = useState<string>('');
+  const [scoredRaw,setScoredRaw] = useState('');
   const [date, setDate] = useState<string>(() => getLocalTodayDate());
   const [countRaw, setCountRaw] = useState<string>('25');
   const [correctRaw, setCorrectRaw] = useState<string>('');
@@ -35,14 +40,22 @@ export const OutsidePracticeSection: React.FC = () => {
   const [maxRaw, setMaxRaw] = useState<string>('100');
 
   const [errors, setErrors] = useState<{
+    exam?: string;
     label?: string;
     date?: string;
+    scored?: string;
     count?: string;
     correct?: string;
     score?: string;
     max?: string;
   }>({});
   const [feedback, setFeedback] = useState<string | null>(null);
+  React.useLayoutEffect(()=>{
+    if (!initialTopic || !storageAdapter.getTrackWorkspaceState().topics.has(initialTopic)) return;
+    setTopicId(initialTopic);
+    setChosenExam(null);
+    setStage('');
+  },[initialTopic,topicRequest]);
 
   const [historyScope, setHistoryScope] = useState<HistoryScope>('selected');
   const [assignDrafts, setAssignDrafts] = useState<Record<string, ExamTrackId>>({});
@@ -83,6 +96,9 @@ export const OutsidePracticeSection: React.FC = () => {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const nextErrors: typeof errors = {};
+    if (needsExamChoice && !exam) {
+      nextErrors.exam = 'Choose which exam this practice belongs to.';
+    }
 
     const trimmedLabel = label.trim();
     if (!trimmedLabel) {
@@ -116,6 +132,20 @@ export const OutsidePracticeSection: React.FC = () => {
       }
     }
 
+    let parsedScored: number | undefined;
+    if (kind==='Questions' && scoredRaw.trim()) {
+      const n = Number(scoredRaw);
+      if (!Number.isInteger(n) || n < 0 || n > parsedCount) {
+        nextErrors.scored = 'Enter a whole number between zero and the attempted count.';
+      } else if (n === 0 && correctRaw.trim()) {
+        nextErrors.correct = 'Leave correct count blank for an unscored set.';
+      } else if (n > 0 && !correctRaw.trim()) {
+        nextErrors.correct = 'Enter the correct count, including zero, or leave both scores blank.';
+      } else if (parsedCorrect !== undefined && parsedCorrect > n) {
+        nextErrors.correct = 'Correct count cannot exceed scored questions.';
+      } else parsedScored = n;
+    }
+
     if (kind === 'Mock' || kind === 'Interview') {
       if (scoreRaw.trim() !== '') {
         const s = Number(scoreRaw);
@@ -138,6 +168,7 @@ export const OutsidePracticeSection: React.FC = () => {
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors);
       setFeedback(null);
+      if (nextErrors.exam) document.getElementById('outside-exam')?.focus();
       return;
     }
 
@@ -149,6 +180,7 @@ export const OutsidePracticeSection: React.FC = () => {
       type: kind as OutsidePracticeKind,
       count: parsedCount,
       ...(parsedCorrect !== undefined ? { correct: parsedCorrect } : {}),
+      ...(parsedScored !== undefined ? { scored: parsedScored } : {}),
       ...(parsedScore !== undefined ? { score: parsedScore } : {}),
       ...(parsedMax !== undefined ? { max: parsedMax } : {}),
       ...(topicId ? { topic: topicId } : {}),
@@ -156,7 +188,10 @@ export const OutsidePracticeSection: React.FC = () => {
 
     setErrors({});
     setLabel('');
+    setChosenExam(null);
+    setStage('');
     setCorrectRaw('');
+    setScoredRaw('');
     setScoreRaw('');
     setFeedback(
       saved.exam
@@ -205,17 +240,21 @@ export const OutsidePracticeSection: React.FC = () => {
               className="outside-control"
               value={exam}
               onChange={(e) => {
-                setExam(e.target.value);
+                setChosenExam(e.target.value);
                 setStage('');
+                setErrors((prev) => ({ ...prev, exam: undefined }));
               }}
+              required={needsExamChoice}
+              {...getFieldValidationProps(errors.exam, 'outside-exam-error')}
             >
-              <option value="">Exam unassigned</option>
+              <option value="">{needsExamChoice ? 'Choose an exam' : 'Exam unassigned'}</option>
               {catalog.tracks.map((tr) => (
                 <option key={tr.id} value={tr.id}>
                   {tr.name}
                 </option>
               ))}
             </select>
+            <FieldError id="outside-exam-error" error={errors.exam} />
           </div>
 
           <div className="outside-field">
@@ -245,7 +284,11 @@ export const OutsidePracticeSection: React.FC = () => {
               id="outside-topic"
               className="outside-control"
               value={topicId}
-              onChange={(e) => setTopicId(e.target.value)}
+              onChange={(e) => {
+                setTopicId(e.target.value);
+                if (chosenExam === null) setStage('');
+                setErrors((prev) => ({ ...prev, exam: undefined }));
+              }}
             >
               <option value="">Any / Mixed topics</option>
               {[...workspace.topics.values()]
@@ -320,6 +363,15 @@ export const OutsidePracticeSection: React.FC = () => {
           </div>
 
           {kind === 'Questions' ? (
+            <>
+            <div className="outside-field">
+              <label htmlFor="outside-scored" className="outside-field-label">Questions scored (optional)</label>
+              <input type="number" id="outside-scored" className="outside-control outside-control--mono tabular-nums"
+                value={scoredRaw} min="0" placeholder="All if graded"
+                onChange={e=>{setScoredRaw(e.target.value); setErrors(prev=>({...prev,scored:undefined,correct:undefined}));}}
+                {...getFieldValidationProps(errors.scored,'outside-scored-error')}/>
+              <FieldError id="outside-scored-error" error={errors.scored}/>
+            </div>
             <div className="outside-field">
               <label htmlFor="outside-correct" className="outside-field-label">
                 Correct Count (Optional)
@@ -337,7 +389,9 @@ export const OutsidePracticeSection: React.FC = () => {
                 {...getFieldValidationProps(errors.correct, 'outside-correct-error')}
               />
               <FieldError id="outside-correct-error" error={errors.correct} />
+              <small>Leave both counts blank for unscored practice.</small>
             </div>
+            </>
           ) : (
             <>
               <div className="outside-field">
@@ -446,8 +500,8 @@ export const OutsidePracticeSection: React.FC = () => {
                 ? workspace.flags.get(rec.retryOfFlagId)
                 : undefined;
               const accuracyPct =
-                rec.count > 0 && rec.correct !== undefined
-                  ? Math.round((rec.correct / rec.count) * 100)
+                (rec.scored ?? rec.count) > 0 && rec.correct !== undefined
+                  ? Math.round((rec.correct / (rec.scored ?? rec.count)) * 100)
                   : null;
               const pendingAssignExam = assignDrafts[rec.id] ?? workspace.selectedTracks[0] ?? 'gate-ec';
 
@@ -481,7 +535,7 @@ export const OutsidePracticeSection: React.FC = () => {
                       <span>{rec.count} items</span>
                       {rec.correct !== undefined && (
                         <span>
-                          {rec.correct}/{rec.count} correct{accuracyPct !== null ? ` (${accuracyPct}%)` : ''}
+                          {rec.correct}/{rec.scored ?? rec.count} correct{accuracyPct !== null ? ` (${accuracyPct}%)` : ''}
                         </span>
                       )}
                       {rec.score !== undefined && (

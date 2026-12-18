@@ -15,12 +15,12 @@
     "negativeRuleNote": "0.25 negative marking per incorrect answer."
   },
   "officialSource": {
-    "url": "https://ssc.gov.in",
-    "dateChecked": "2026-11-21"
+    "url": "https://ssc.gov.in/for-candidates/examination-calendar",
+    "dateChecked": "2026-12-19"
   },
   "defaultTarget": {
-    "date": "2027-10-01",
-    "label": "Tentative examination date",
+    "date": "",
+    "label": "Awaiting a verified Paper II date",
     "source": "student"
   }
 }

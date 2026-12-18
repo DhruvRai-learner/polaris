@@ -144,15 +144,15 @@
 
 [data-theme="dark"] {
   /* Colors - Polaris Dark Theme */
-  --paper: #121a16;
-  --surface: #1a2520;
-  --sage: #22302a;
-  --line: #2d3e37;
+  --paper: #111214;
+  --surface: #181a1f;
+  --sage: #262c2a;
+  --line: #34383c;
   --border-interactive: #657a6f;
   --ink: #ece9dc;
   --muted: #a4ab9b;
   --green: #a9c79b;
-  --on-green: #121a16;
+  --on-green: #111214;
   --accent: var(--green);
   --on-accent: var(--on-green);
   --gold: #d9b877;

@@ -7,8 +7,12 @@
       "name": "GATE EC",
       "title": "Electronics and Communication Engineering",
       "cycle": "2027",
-      "note": "Technical topics and General Aptitude both contribute to the paper.",
+      "note": "EC1 and EC2 share a tentative paper date. Check your admit card for the assigned session.",
       "sources": [
+        {
+          "label": "IIT Madras paper schedule",
+          "url": "https://gate2027.iitm.ac.in/examination_schedule"
+        },
         {
           "label": "EC syllabus",
           "url": "https://gate2027.iitm.ac.in/static/doc/GATE2027_Syllabus/EC_GATE2027_Syllabus.pdf"
@@ -96,7 +100,7 @@
       "name": "RRB JE",
       "title": "Electronics & Allied Engineering",
       "cycle": "CEN 04/2026",
-      "note": "Start with the common CBT-1 subjects. CBT-2 adds technical abilities and common subjects.",
+      "note": "CBT-2 adds technical abilities and common subjects. Add your date when the board confirms it.",
       "sources": [
         {
           "label": "Recruitment notice and annexures",
@@ -166,6 +170,10 @@
       "cycle": "2027",
       "note": "Prelims includes general studies and engineering aptitude. Mains has two engineering papers, followed by the personality test.",
       "sources": [
+        {
+          "label": "UPSC preliminary examination timetable",
+          "url": "https://www.upsc.gov.in/active-examinations/engineering-services-preliminary-examination-2027/"
+        },
         {
           "label": "ESE notification and syllabus",
           "url": "https://www.upsc.gov.in/uploads/2026/09/Notif-ESEP-2027-Engl-160926.pdf"
@@ -341,8 +349,12 @@
       "name": "SSC JE Telecom",
       "title": "Department of Telecommunications",
       "cycle": "2026",
-      "note": "Paper I includes reasoning, awareness and Part G. Paper II covers Part G Telecommunication.",
+      "note": "Paper II covers Part G Telecommunication. Add your Paper II date once SSC schedules it.",
       "sources": [
+        {
+          "label": "SSC examination calendar",
+          "url": "https://ssc.gov.in/for-candidates/examination-calendar"
+        },
         {
           "label": "Exam scheme and Part G syllabus",
           "url": "https://ssc.gov.in/api/attachment/uploads/masterData/NoticeBoards/Notice_of_adv_je_2026.pdf#page=20"
@@ -476,7 +488,7 @@
       "name": "ISRO ICRB",
       "title": "Scientist/Engineer SC - Electronics",
       "cycle": "2026 - EMC",
-      "note": "Choose the route in your advertisement. The technical and interview topics below are suggested preparation.",
+      "note": "The 2026 EMC written test has passed. Check your recruitment notice before adding a new date. Technical and interview topics are suggested preparation.",
       "sources": [
         {
           "label": "GATE recruitment notice",
@@ -628,7 +640,7 @@
       "name": "DRDO RAC",
       "title": "Scientist B - Electronics and Communication",
       "cycle": "Advertisement 156 - 2025",
-      "note": "This recruitment uses the GATE EC score and a personal interview. Interview topics are suggested preparation.",
+      "note": "This recruitment uses the GATE EC score and a personal interview. Enter your own interview date when invited. Interview topics are suggested preparation.",
       "sources": [
         {
           "label": "RAC advertisement 156",
@@ -713,12 +725,12 @@
       "id": "barc",
       "name": "BARC",
       "title": "OCES/DGFS - Electronics Engineering",
-      "cycle": "2026",
-      "note": "Screening can use the BARC online test, GATE, or both. Online-test and interview topics are suggested preparation.",
+      "cycle": "2027",
+      "note": "Screening can use the BARC online test, GATE, or both. The CBT window is tentative. Check your admit card for your assigned day.",
       "sources": [
         {
-          "label": "OCES/DGFS brochure",
-          "url": "https://www.barc.gov.in/careers/barc_ts_OCES_DGFS_brochure.pdf#page=9"
+          "label": "OCES/DGFS 2027 dates · Table 4",
+          "url": "https://barc.gov.in/careers/vacancy30.pdf#page=3"
         }
       ],
       "stages": [

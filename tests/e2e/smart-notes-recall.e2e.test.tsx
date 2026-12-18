@@ -260,7 +260,8 @@ describe('Smart-Notes, Active Recall & Wikilinks E2E (FA-2 & FA-3 / R3 Tiers 1â€
     openBlunderBookSection();
     expect(document.querySelectorAll('.katex').length).toBeGreaterThan(0);
 
-    const blunderCardLink = screen.getByRole('button', { name: /networks-kcl-kvl-theorems|KCL, KVL, Thevenin & Norton Theorems/i });
+    fireEvent.click(screen.getByRole('button', { name: addedBlunder.title }));
+    const blunderCardLink = screen.getByRole('button', { name: 'KCL, KVL, Thevenin & Norton Theorems' });
     expect(blunderCardLink).toHaveClass('polaris-wikilink');
     fireEvent.click(blunderCardLink);
     expect(window.location.pathname).toBe('/missions');
@@ -275,9 +276,9 @@ describe('Smart-Notes, Active Recall & Wikilinks E2E (FA-2 & FA-3 / R3 Tiers 1â€
     openSyllabusGridTab();
 
     const linearAlgebraRow = screen.getByText(/Linear Algebra: Eigenvalues & Cayley-Hamilton/i).closest('tr')!;
-    expect(
-      within(linearAlgebraRow).getByRole('button', { name: /^KCL, KVL, Thevenin & Norton Theorems$/i }),
-    ).toHaveClass('polaris-wikilink');
+    const references = within(linearAlgebraRow).getAllByRole('button', { name: 'KCL, KVL, Thevenin & Norton Theorems' });
+    expect(references).toHaveLength(2);
+    for (const reference of references) expect(reference).toHaveClass('polaris-wikilink');
 
     const calculusRow = screen.getByText(/Calculus: Maxima\/Minima & Vector Calculus/i).closest('tr')!;
     const pipedLink = within(calculusRow).getByRole('button', { name: /^Two-Port MPT$/i });
@@ -310,6 +311,8 @@ describe('Smart-Notes, Active Recall & Wikilinks E2E (FA-2 & FA-3 / R3 Tiers 1â€
 
     mountApp('/tracker');
     openBlunderBookSection();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Adversarial Wikilink & Math Delimiter Case' }));
 
     // Zero script tags or onerror handlers or javascript: hrefs
     expect(document.querySelectorAll('script')).toHaveLength(0);

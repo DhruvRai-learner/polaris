@@ -14,6 +14,8 @@ import { getRevisionSheetsForSubject, getRevisionSheetsForTopic } from '@/domain
 import { GateCalculator } from './GateCalculator';
 import { DiagramModal } from './DiagramModal';
 import { OutsidePracticeSection } from './OutsidePracticeSection';
+import { TopicLibrary, privatePack } from './TopicLibrary';
+import { useExamSession } from '../study-coach/exam-lock';
 import { FlaggedQuestionsPanel } from './FlaggedQuestionsPanel';
 import { KaTeXView } from '@/ui/KaTeXView';
 import { MathMarkdown } from '@/ui/MathMarkdown';
@@ -26,11 +28,15 @@ import { StateBlock } from '@/ui/StateBlock';
 import { Tabs } from '@/ui/Tabs';
 import type { AttemptMode, AttemptScore, MistakeRootCause, Question, QuestionOption } from '@/domain/types';
 import './PracticeView.css';
+import { getCloudAccountSnapshot, subscribeCloudState } from '@/data/firestore/cloud-sync';
+import { draftCopies, draftKey, draftVersion, listenDrafts, persistDraft } from '@/data/firestore/draft-sync';
+import { closeDraft, type PracticeDraft } from '@/domain/practice-draft';
+import { DraftConflictReview } from './DraftConflictReview';
 
 // Safe internal navigator component to allow client-side navigation and URL query sync without crashing when rendered outside Router
 const InternalNavigator: React.FC<{
   onNavigateRef: React.MutableRefObject<((to: string) => void) | null>;
-  onSyncQuery: (search: string) => void;
+  onSyncQuery: (search: string, navKey: string) => void;
 }> = ({ onNavigateRef, onSyncQuery }) => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -38,8 +44,8 @@ const InternalNavigator: React.FC<{
     onNavigateRef.current = navigate;
   }, [navigate, onNavigateRef]);
   useEffect(() => {
-    onSyncQuery(location.search);
-  }, [location.search, onSyncQuery]);
+    onSyncQuery(location.search, location.key);
+  }, [location.key, location.search, onSyncQuery]);
   return null;
 };
 
@@ -68,13 +74,31 @@ export const PracticeView: React.FC = () => {
   const [enlargedImage, setEnlargedImage] = useState<{ src: string; alt: string } | null>(null);
 
   const allPapers = contentLoader.getPapers('gate-ece');
+  const hasPapers = allPapers.length > 0;
+  const compatible = (entry: PracticeDraft) => {
+    const paper=allPapers.find(p=>entry.tab!=='year'||p.id===entry.scopeId);
+    return !!paper && (paper.contentVersion ?? '1')===entry.version &&
+      entry.order.every(id=>allPapers.some(p=>p.questions.some(q=>q.id===id)));
+  };
   const syllabus = contentLoader.getSyllabus('gate-ece');
   const allSubjects = syllabus?.subjects ?? [];
   const allTopics = syllabus?.topics ?? [];
 
   // Practice Tabs: Topic-wise, Subject-wise, Year-wise, Mistakes, Outside Log, Flagged & Retries
   type PracticeTab = 'topic' | 'subject' | 'year' | 'mistakes' | 'log' | 'flags';
-  const [activeTab, setActiveTab] = useState<PracticeTab>('year');
+  const account = React.useSyncExternalStore(subscribeCloudState,getCloudAccountSnapshot);
+  const owner = draftKey(account.uid,storageAdapter.isDemo());
+  const draftTick = React.useSyncExternalStore(listenDrafts,draftVersion);
+  const copies = React.useMemo(()=>draftCopies(owner),[owner,draftTick]);
+  const [initial] = useState(()=>inRouter && window.location.search ? undefined :
+    copies.filter(c=>compatible(c.draft)).at(-1)?.draft);
+  const [activeTab, setActiveTab] = useState<PracticeTab>(initial?.tab ?? (allPapers.length ? 'year' : 'log'));
+  const [saveError,setSaveError] = useState('');
+  const [discardConfirm,setDiscardConfirm] = useState(false);
+  const [logTopic,setLogTopic] = useState('');
+  const [topicRequest,requestTopic] = useState(0);
+  const [preferredId,setPreferredId] = useState(initial?.id);
+  const [optionsOpen, setOptionsOpen] = useState(false);
   const [outsidePracticeCount, setOutsidePracticeCount] = useState<number>(
     () => storageAdapter.getTrackWorkspaceState().practice.length,
   );
@@ -105,20 +129,23 @@ export const PracticeView: React.FC = () => {
   }, []);
 
   // Practice Scope: 'paper' or 'topic' (for backwards compatibility)
-  const [scope, setScope] = useState<'paper' | 'topic'>('paper');
-  const [selectedPaperId, setSelectedPaperId] = useState<string>('gate-ec-2024');
-  const [selectedSubjectId, setSelectedSubjectId] = useState<string>(allSubjects[0]?.id || 'networks');
-  const [selectedTopicId, setSelectedTopicId] = useState<string>('');
+  const [scope, setScope] = useState<'paper' | 'topic'>(initial?.tab === 'topic' ? 'topic' : 'paper');
+  const [selectedPaperId, setSelectedPaperId] = useState(initial?.tab === 'year' ? initial.scopeId : 'gate-ec-2024');
+  const [selectedSubjectId, setSelectedSubjectId] = useState(initial?.tab === 'subject' ? initial.scopeId :
+    allTopics.find(t=>t.id===initial?.scopeId)?.subjectId ?? allSubjects[0]?.id ?? 'networks');
+  const [selectedTopicId, setSelectedTopicId] = useState(initial?.tab === 'topic' ? initial.scopeId : '');
 
   // Mode and filter
-  const [mode, setMode] = useState<AttemptMode>('practice');
-  const [filterMode, setFilterMode] = useState<'all' | 'mistakes'>('all');
+  const [mode, setMode] = useState<AttemptMode>(initial?.mode ?? 'practice');
+  const [filterMode, setFilterMode] = useState<'all' | 'mistakes'>(initial?.tab === 'mistakes' ? 'mistakes' : 'all');
   const [currentIndex, setCurrentIndex] = useState(0);
   const [responses, setResponses] = useState<Record<string, string | number | string[]>>({});
   const [natTouched, setNatTouched] = useState<Record<string, boolean>>({});
   const [markedForReview, setMarkedForReview] = useState<Record<string, boolean>>({});
   const [showSolution, setShowSolution] = useState<Record<string, boolean>>({});
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const timed = mode==='exam' && activeTab!=='log' && activeTab!=='flags' && !isSubmitted;
+  useExamSession(timed && hasPapers);
   const [attemptScore, setAttemptScore] = useState<AttemptScore | null>(null);
 
   // Mistake root-cause classification state
@@ -130,14 +157,16 @@ export const PracticeView: React.FC = () => {
   const [feynmanSaved, setFeynmanSaved] = useState<Record<string, string>>({});
 
   // URL query sync guard
-  const lastSyncedSearchRef = useRef<string | null>(null);
-  const handleSyncQuery = React.useCallback((search: string) => {
-    if (lastSyncedSearchRef.current === search) return;
-    lastSyncedSearchRef.current = search;
+  const lastSyncedNavRef = useRef<string | null>(null);
+  const handleSyncQuery = React.useCallback((search: string, navKey?: string) => {
+    const syncToken = `${navKey ?? ''}|${search}`;
+    if (lastSyncedNavRef.current === syncToken) return;
+    lastSyncedNavRef.current = syncToken;
     if (!search) return;
 
     const params = new URLSearchParams(search);
     const tabParam = params.get('tab');
+    setLogTopic(params.get('sharedTopic') ?? '');
     const subjectParam = params.get('subjectId');
     const topicParam = params.get('topicId');
 
@@ -166,6 +195,10 @@ export const PracticeView: React.FC = () => {
       nextTab = 'subject';
     }
 
+    if (!hasPapers) {
+      if (matchedTopic) setLogTopic(getSharedTopicForGateTopic(getExamTracksCatalog(),matchedTopic.id) ?? '');
+      nextTab=nextTab==='mistakes' || nextTab==='flags' ? 'flags' : 'log';
+    }
     if (matchedTopic) {
       setSelectedTopicId(matchedTopic.id);
       setSelectedSubjectId(matchedTopic.subjectId);
@@ -194,17 +227,10 @@ export const PracticeView: React.FC = () => {
       }
     }
 
-    setResponses({});
-    setNatTouched({});
-    setMarkedForReview({});
     setShowSolution({});
     setIsSubmitted(false);
     setAttemptScore(null);
-    setCurrentIndex(0);
-    setQuestionTimes({});
-    setActiveStartTime(Date.now());
-    setCurrentElapsed(0);
-  }, [allSubjects, allTopics]);
+  }, [allSubjects, allTopics, hasPapers]);
 
   // Per-question timing via timestamps
   const [questionTimes, setQuestionTimes] = useState<Record<string, number>>({});
@@ -238,10 +264,8 @@ export const PracticeView: React.FC = () => {
   const selectedPaper = allPapers.find((p) => p.id === selectedPaperId) ?? allPapers[0];
   const missedIds = storageAdapter.getMissedQuestionIds();
 
-  const allQuestions = React.useMemo(() => {
-    if (activeTab === 'mistakes' || filterMode === 'mistakes') {
-      return allImportedQuestions.filter((q) => missedIds.includes(q.id));
-    }
+  const missedQuestions = allImportedQuestions.filter((q) => missedIds.includes(q.id));
+  const scopedQuestions = React.useMemo(() => {
     if (activeTab === 'topic' || scope === 'topic') {
       return selectedTopicId ? contentLoader.getQuestionsForTopic(selectedTopicId) : [];
     }
@@ -249,9 +273,72 @@ export const PracticeView: React.FC = () => {
       return allImportedQuestions.filter((q) => q.subjectId === selectedSubjectId);
     }
     return selectedPaper?.questions ?? [];
-  }, [activeTab, scope, filterMode, selectedTopicId, selectedSubjectId, allImportedQuestions, selectedPaper, missedIds]);
-
-  const displayedQuestions = allQuestions;
+  }, [activeTab, scope, selectedTopicId, selectedSubjectId, allImportedQuestions, selectedPaper]);
+  const groupId = activeTab === 'topic' ? selectedTopicId : activeTab === 'subject' ? selectedSubjectId :
+    activeTab === 'mistakes' ? 'mistakes' : selectedPaperId;
+  const version = selectedPaper?.contentVersion ?? '1';
+  const matches = copies.filter(c => c.draft.tab === activeTab && c.draft.scopeId === groupId &&
+    c.draft.mode === mode && c.draft.version === version && compatible(c.draft));
+  const currentCopy = matches.find(c=>c.draft.id === preferredId) ?? matches.at(-1);
+  const draft = currentCopy?.draft;
+  const availableQuestions = filterMode === 'mistakes' ? missedQuestions : scopedQuestions;
+  const displayedQuestions = draft ? draft.order.map(id=>allImportedQuestions.find(q=>q.id===id))
+    .filter((q):q is Question=>!!q) : availableQuestions;
+  const makeDraft = ():PracticeDraft => ({
+    id:crypto.randomUUID(), tab:activeTab === 'log' || activeTab === 'flags' ? 'year' : activeTab,
+    scopeId:groupId, exam:'gate-ec', version, mode, order:displayedQuestions.map(q=>q.id),
+    answers:responses, marks:markedForReview, seconds:questionTimes, index:currentIndex,
+    conflicts:{}, started:new Date().toISOString(),status:'open',revision:0,
+  });
+  const storeDraft = (next:PracticeDraft) => {
+    try { persistDraft(owner,next); setSaveError(''); return true; }
+    catch { setSaveError('Could not save this draft. Keep this tab open and check device storage.'); return false; }
+  };
+  const recordEdit = (updates: Partial<PracticeDraft>) => {
+    if (isSubmitted || !displayedQuestions.length || activeTab === 'log' || activeTab === 'flags') return;
+    const next={...draft ?? makeDraft(),...updates};
+    createdHere.current=next.id;
+    storeDraft(next);
+  };
+  const createdHere=useRef<string | null>(null);
+  const previousSet = useRef('');
+  const signature = [owner,groupId,activeTab,mode,draft?.id,draft?.revision].join('|');
+  React.useLayoutEffect(()=>{
+    if (previousSet.current === signature) return;
+    previousSet.current = signature;
+    const localChange=draft && createdHere.current===draft.id;
+    createdHere.current=draft?.id ?? null;
+    if(localChange && draft.index===currentIndex) {
+      setResponses(draft.answers);
+      setMarkedForReview(draft.marks);
+      return;
+    }
+    setDiscardConfirm(false);
+    if (!draft && isSubmitted) return;
+    setResponses(draft?.answers ?? {});
+    setMarkedForReview(draft?.marks ?? {});
+    setQuestionTimes(draft?.seconds ?? {});
+    setCurrentIndex(Math.min(draft?.index ?? 0,Math.max(0,displayedQuestions.length-1)));
+    setActiveStartTime(Date.now());
+    setCurrentElapsed(0);
+    setNatTouched({});
+    setShowSolution({});
+  },[signature,draft,isSubmitted,displayedQuestions.length]);
+  const reopen = (entry: PracticeDraft) => {
+    setPreferredId(entry.id);
+    setActiveTab(entry.tab);
+    setMode(entry.mode);
+    setIsSubmitted(false);
+    setAttemptScore(null);
+    setScope(entry.tab==='topic' ? 'topic' : 'paper');
+    setFilterMode(entry.tab==='mistakes' ? 'mistakes' : 'all');
+    if (entry.tab==='topic') {
+      setSelectedTopicId(entry.scopeId);
+      setSelectedSubjectId(allTopics.find(t=>t.id===entry.scopeId)?.subjectId ?? '');
+    }
+    if (entry.tab==='subject') setSelectedSubjectId(entry.scopeId);
+    if (entry.tab==='year') setSelectedPaperId(entry.scopeId);
+  };
   const currentQuestion = displayedQuestions[currentIndex];
   const unanswered: number[] = [];
   const marked: number[] = [];
@@ -292,6 +379,9 @@ export const PracticeView: React.FC = () => {
   const handleNavigateQuestion = (newIndex: number) => {
     if (newIndex === currentIndex) return;
     recordActiveQuestionTime();
+    const seconds = {...questionTimes};
+    if (currentQuestion) seconds[currentQuestion.id] = (seconds[currentQuestion.id] ?? 0) + Math.max(0,Math.round((Date.now()-activeStartTime)/1000));
+    recordEdit({index:newIndex,seconds});
     setCurrentIndex(newIndex);
   };
 
@@ -309,8 +399,10 @@ export const PracticeView: React.FC = () => {
       const updated = current.includes(label)
         ? current.filter((l) => l !== label)
         : [...current, label];
+      recordEdit({answers:{...responses,[questionId]:updated}});
       setResponses({ ...responses, [questionId]: updated });
     } else {
+      recordEdit({answers:{...responses,[questionId]:label}});
       setResponses({ ...responses, [questionId]: label });
     }
   };
@@ -318,16 +410,21 @@ export const PracticeView: React.FC = () => {
   const handleNatInput = (questionId: string, value: string) => {
     if (isSubmitted && mode === 'exam') return;
     setNatTouched((prev) => ({ ...prev, [questionId]: true }));
+    recordEdit({answers:{...responses,[questionId]:value}});
     setResponses({ ...responses, [questionId]: value });
   };
 
   const handleToggleMarkReview = (questionId: string) => {
+    recordEdit({marks:{...markedForReview,[questionId]:!markedForReview[questionId]}});
     setMarkedForReview((prev) => ({ ...prev, [questionId]: !prev[questionId] }));
   };
 
   const handleClearResponse = (questionId: string) => {
     if (isSubmitted && mode === 'exam') return;
     setNatTouched((prev) => ({ ...prev, [questionId]: false }));
+    const cleared = {...responses};
+    delete cleared[questionId];
+    recordEdit({answers:cleared});
     setResponses((prev) => {
       const next = { ...prev };
       delete next[questionId];
@@ -351,45 +448,39 @@ export const PracticeView: React.FC = () => {
 
   // CBT keyboard shortcuts: 1-4 for options, Enter for Save & Next, C for Clear Response, M for review, N for next, P for previous
   useEffect(() => {
+    if (activeTab === 'log' || activeTab === 'flags') return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (isCalculatorOpen || enlargedImage !== null) {
+      if (e.target instanceof Element && e.target.closest('.topic-library,.study-coach-panel')) return;
+      if (e.defaultPrevented || e.isComposing || e.ctrlKey || e.metaKey || e.altKey ||
+          isCalculatorOpen || enlargedImage !== null) {
         return;
       }
 
       if (
         typeof document !== 'undefined' &&
-        document.querySelector('[role="dialog"][aria-modal="true"], .polaris-quick-switch-popover')
+        document.querySelector('dialog[open], [aria-modal="true"], .polaris-quick-switch-popover')
       ) {
         return;
       }
 
-      const target = e.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === 'INPUT' ||
-          target.tagName === 'TEXTAREA' ||
-          target.tagName === 'SELECT' ||
-          target.isContentEditable ||
-          (target instanceof Element &&
-            target.closest(
-              '[role="dialog"], [aria-modal="true"], .polaris-quick-switch-popover, a[href], button:not(.practice-option-btn), [role="tab"], [role="button"], summary',
-            )))
-      ) {
-        return;
-      }
-
+      const target = e.target instanceof Element ? e.target : document.activeElement;
+      if (target?.closest('input, textarea, select, [role="dialog"], [contenteditable]:not([contenteditable="false"])')) return;
       const key = e.key;
       const currentQ = displayedQuestions[currentIndex];
       if (!currentQ) return;
 
-      if (['1', '2', '3', '4'].includes(key)) {
+      if (/^[1-4]$/.test(key)) {
+        if (e.repeat) return;
         const optionIdx = parseInt(key, 10) - 1;
         const opt = currentQ.options[optionIdx];
         if (opt) {
           e.preventDefault();
           handleSelectOption(currentQ.id, opt.label);
         }
-      } else if (key === 'Enter') {
+        return;
+      }
+      if (target?.closest('a[href], button:not(.practice-option-btn), [role="tab"], [role="button"], summary')) return;
+      if (key === 'Enter') {
         e.preventDefault();
         if (currentIndex < displayedQuestions.length - 1) {
           handleNavigateQuestion(currentIndex + 1);
@@ -415,9 +506,22 @@ export const PracticeView: React.FC = () => {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [currentIndex, displayedQuestions, responses, markedForReview, isSubmitted, mode, activeStartTime, questionTimes, isCalculatorOpen, enlargedImage]);
+  }, [activeTab, currentIndex, displayedQuestions, responses, markedForReview, isSubmitted, mode, activeStartTime, questionTimes, isCalculatorOpen, enlargedImage]);
 
   const handleSubmit = () => {
+    if (isSubmitted || (draft && Object.keys(draft.conflicts).length)) return;
+    const entry = draft ?? makeDraft();
+    try {
+      storageAdapter.commitPractice(entry.id, () => saveSubmission(entry));
+    } catch {
+      setSaveError('Could not save your attempt. Your draft is still here. Try again.');
+      return;
+    }
+    storeDraft(closeDraft(entry, 'submitted'));
+    setIsSubmitted(true);
+  };
+
+  const saveSubmission = (entry:PracticeDraft) => {
     const activeElapsed = Math.max(0, Math.round((Date.now() - activeStartTime) / 1000));
     const finalTimes: Record<string, number> = { ...questionTimes };
     if (currentQuestion) {
@@ -428,19 +532,18 @@ export const PracticeView: React.FC = () => {
 
     const score = scoreAttempt(displayedQuestions, responses);
     setAttemptScore(score);
-    setIsSubmitted(true);
 
     const nowIso = new Date().toISOString();
 
     // Save attempt with exact timestamp-based timeSpentSeconds
     storageAdapter.saveAttempt({
-      id: `att-${Date.now()}`,
+      id: entry.id,
       examId: 'gate-ece',
       paperId: scope === 'paper' ? selectedPaper?.id : undefined,
       topicId: scope === 'topic' ? selectedTopicId : undefined,
       mode,
       contentVersion: selectedPaper?.contentVersion || '1.0.0',
-      startedAt: nowIso,
+      startedAt: entry.started,
       submittedAt: nowIso,
       answers: displayedQuestions.map((q: Question) => ({
         questionId: q.id,
@@ -458,13 +561,26 @@ export const PracticeView: React.FC = () => {
     ).length;
     if (answeredCount > 0) {
       const catalog = getExamTracksCatalog();
-      const verifiedCorrectCount = score.questionResults.filter(
-        (res) => res.isVerified && res.isCorrect,
-      ).length;
-      const sharedTopicId =
-        scope === 'topic' && selectedTopicId
-          ? getSharedTopicForGateTopic(catalog, selectedTopicId)
-          : undefined;
+      const eligible = score.questionResults.filter(r => r.isVerified && hasResponse(r.userResponse));
+      const verifiedCorrectCount = eligible.filter(r=>r.isCorrect).length;
+      const sharedTopicId = scope === 'topic' && selectedTopicId
+        ? getSharedTopicForGateTopic(catalog,selectedTopicId) : undefined;
+      const breakdown=new Map<string,{topic:string;count:number;correct:number;scored:number}>();
+      if (!sharedTopicId) {
+        const byId=new Map(displayedQuestions.map(q=>[q.id,q]));
+        for (const result of score.questionResults) {
+          const id=byId.get(result.questionId)?.topicId;
+          const topic=id && getSharedTopicForGateTopic(catalog,id);
+          if (!topic || !hasResponse(result.userResponse)) continue;
+          const row=breakdown.get(topic) ?? {topic,count:0,correct:0,scored:0};
+          row.count++;
+          if (result.isVerified) {
+            row.scored++;
+            if (result.isCorrect) row.correct++;
+          }
+          breakdown.set(topic,row);
+        }
+      }
       const attemptLabel =
         scope === 'paper' && selectedPaper
           ? selectedPaper.title
@@ -478,17 +594,20 @@ export const PracticeView: React.FC = () => {
         date: getLocalTodayDate(),
         type: 'Attempt',
         count: answeredCount,
-        ...(score.scoredCount > 0 ? { correct: verifiedCorrectCount } : {}),
+        source: 'builtin', scored:eligible.length, submissionId:entry.id,
+        isRetry:filterMode==='mistakes',
+        ...(eligible.length ? {correct:verifiedCorrectCount} : {}),
         ...(sharedTopicId ? { topic: sharedTopicId } : {}),
+        ...(breakdown.size ? {byTopic:[...breakdown.values()]} : {}),
       });
     }
 
     // Append skill events for verified questions
     for (const res of score.questionResults) {
-      if (res.isVerified) {
+      if (res.isVerified && hasResponse(res.userResponse)) {
         const q = displayedQuestions.find((item: Question) => item.id === res.questionId);
         storageAdapter.appendEvent({
-          id: `ev-q-${res.questionId}-${Date.now()}`,
+          id: `ev-q-${res.questionId}-${entry.id}`,
           kind: 'question_answered',
           at: nowIso,
           payload: {
@@ -504,7 +623,7 @@ export const PracticeView: React.FC = () => {
           storageAdapter.recordMistake(res.questionId);
           if (wasMissed) {
             storageAdapter.appendEvent({
-              id: `ev-retry-fail-${res.questionId}-${Date.now()}`,
+              id: `ev-retry-fail-${res.questionId}-${entry.id}`,
               kind: 'mistake_retried',
               at: nowIso,
               payload: { questionId: res.questionId, correct: false },
@@ -514,7 +633,7 @@ export const PracticeView: React.FC = () => {
           if (wasMissed) {
             storageAdapter.resolveMistake(res.questionId);
             storageAdapter.appendEvent({
-              id: `ev-retry-pass-${res.questionId}-${Date.now()}`,
+              id: `ev-retry-pass-${res.questionId}-${entry.id}`,
               kind: 'mistake_retried',
               at: nowIso,
               payload: { questionId: res.questionId, correct: true },
@@ -526,6 +645,8 @@ export const PracticeView: React.FC = () => {
   };
 
   const handleReset = () => {
+    previousSet.current='';
+    createdHere.current=null;
     setResponses({});
     setNatTouched({});
     setMarkedForReview({});
@@ -655,9 +776,18 @@ export const PracticeView: React.FC = () => {
       : null;
 
   const canRevealSolutions = mode === 'practice' || isSubmitted;
+  const allPracticeTabs = [
+    { id: 'topic', label: 'Topic-wise' },
+    { id: 'subject', label: 'Subject-wise' },
+    { id: 'year', label: 'Year-wise' },
+    { id: 'mistakes', label: 'Mistakes', badge: missedQuestions.length },
+    { id: 'log', label: 'Outside Log', badge: outsidePracticeCount },
+    { id: 'flags', label: 'Flagged & Retries', badge: unreviewedFlagsCount },
+  ] as const;
+  const practiceTabs = hasPapers ? allPracticeTabs : allPracticeTabs.filter(t=>t.id==='log'||t.id==='flags');
 
   return (
-    <div className="practice-view">
+    <div className="practice-view" data-options-open={optionsOpen}>
       {inRouter && <InternalNavigator onNavigateRef={navigateRef} onSyncQuery={handleSyncQuery} />}
 
       {/* Header */}
@@ -665,15 +795,29 @@ export const PracticeView: React.FC = () => {
         <div>
           <span className="practice-eyebrow">
             {activeTab === 'log'
-              ? `Outside Practice Log · ${outsidePracticeCount} Sessions`
+              ? `Outside Practice Log · ${outsidePracticeCount} ${outsidePracticeCount===1?'Session':'Sessions'}`
               : activeTab === 'flags'
               ? `Flagged & Retries · ${unreviewedFlagsCount} Pending Review`
-              : `${scope === 'paper' ? selectedPaper?.title : 'Topic Practice'} · ${allQuestions.length} Questions`}
+              : `${scope === 'paper' ? selectedPaper?.title ?? 'Practice' : 'Topic Practice'} · ${displayedQuestions.length} Questions`}
+            {activeTab !== 'log' && activeTab !== 'flags' && mode === 'exam' && ' · Exam mode'}
           </span>
-          <h1 className="practice-title">PYQ Practice</h1>
+          <h1 className="practice-title">{hasPapers ? 'PYQ Practice' : 'Practice'}</h1>
         </div>
 
-        <div className="practice-header-actions">
+        <div className="practice-phone-toolbar">
+          <select className="practice-select" aria-label="Practice section" value={activeTab}
+            onChange={(event) => {
+              handleTabChange(event.target.value as PracticeTab);
+              setOptionsOpen(false);
+            }}>
+            {practiceTabs.map(tab => <option key={tab.id} value={tab.id}>{tab.label}</option>)}
+          </select>
+          <button type="button" className="practice-options-toggle" aria-expanded={optionsOpen}
+            aria-controls="practice-header-actions" onClick={() => setOptionsOpen(!optionsOpen)}>
+            Practice options <span aria-hidden="true">{optionsOpen ? '−' : '+'}</span>
+          </button>
+        </div>
+        <div className="practice-header-actions" id="practice-header-actions">
           {/* Calculator Button */}
           <Button variant="secondary" onClick={() => setIsCalculatorOpen(true)}>
             Calculator
@@ -692,7 +836,7 @@ export const PracticeView: React.FC = () => {
                       : 'practice-segment-btn'
                   }
                 >
-                  All Questions ({allQuestions.length})
+                  All Questions ({selectedPaper?.questions.length ?? 0})
                 </button>
                 <button
                   type="button"
@@ -703,7 +847,7 @@ export const PracticeView: React.FC = () => {
                       : 'practice-segment-btn'
                   }
                 >
-                  Retry Mistakes ({missedIds.length})
+                  Retry Mistakes ({missedQuestions.length})
                 </button>
               </div>
 
@@ -740,33 +884,53 @@ export const PracticeView: React.FC = () => {
                 </button>
               </div>
 
-              <Button variant="secondary" onClick={handleReset}>
-                Reset
-              </Button>
+              {!draft && <Button variant="secondary" onClick={handleReset}>Reset</Button>}
             </>
           )}
         </div>
       </div>
 
+      {saveError && <p role="alert">{saveError}</p>}
+      {draft && <div className="draft-status">
+        <span role="status">{storageAdapter.isDemo() ? 'Demo draft' : account.uid && !currentCopy?.dirty ? 'Synced to account' : 'Saved on this device'}</span>
+        <button type="button" onClick={()=>setDiscardConfirm(true)}>Discard draft</button>
+      </div>}
+      {copies.filter(c=>c.draft.id!==draft?.id && !(privatePack.length && c.draft.version==='studio-1')).map(({draft:d})=>compatible(d) ?
+        <button type="button" className="resume-practice" key={d.id} onClick={()=>reopen(d)}>
+          Resume {d.tab} · {d.scopeId} · Question {d.index+1} of {d.order.length}
+        </button> :
+        <details className="topic-mastery" key={d.id}>
+          <summary>Saved practice · {d.scopeId} · version {d.version} unavailable</summary>
+          <p>Your answers are saved. Resume when the original questions are available.</p>
+          <div className="mastery-actions"><button onClick={()=>{
+            if(window.confirm('Discard these saved answers permanently?')) storeDraft(closeDraft(d,'discarded'));
+          }}>Discard saved answers</button></div>
+        </details>)}
+      {discardConfirm && draft && <div className="draft-status" role="alert">
+        Discard this set and its answers?
+        <button onClick={()=>setDiscardConfirm(false)}>Keep draft</button>
+        <button onClick={()=>{if(storeDraft(closeDraft(draft,'discarded')))handleReset();}}>Discard answers</button>
+      </div>}
+      {draft && Object.keys(draft.conflicts).length>0 && <DraftConflictReview draft={draft} questions={displayedQuestions}
+        save={entry=>{storeDraft(entry);setResponses(entry.answers);}}/>}
       {/* 5 First-Class Navigation Tabs */}
       <div className="practice-tabs-wrap">
         <Tabs
-          tabs={[
-            { id: 'topic', label: 'Topic-wise' },
-            { id: 'subject', label: 'Subject-wise' },
-            { id: 'year', label: 'Year-wise' },
-            { id: 'mistakes', label: 'Mistakes', badge: missedIds.length },
-            { id: 'log', label: 'Outside Log', badge: outsidePracticeCount },
-            { id: 'flags', label: 'Flagged & Retries', badge: unreviewedFlagsCount },
-          ]}
+          tabs={practiceTabs}
           activeTab={activeTab}
           onChange={(id) => handleTabChange(id as PracticeTab)}
           ariaLabel="Practice mode tabs"
         />
       </div>
+      {!timed && <TopicLibrary key={owner} owner={owner} onLog={topic=>{
+        setLogTopic(topic);
+        requestTopic(n=>n+1);
+        handleTabChange('log');
+        requestAnimationFrame(()=>document.getElementById('outside-topic')?.focus());
+      }}/>}
 
       {activeTab === 'log' ? (
-        <OutsidePracticeSection />
+        <OutsidePracticeSection initialTopic={logTopic} topicRequest={topicRequest} />
       ) : activeTab === 'flags' ? (
         <FlaggedQuestionsPanel />
       ) : (
@@ -1059,7 +1223,7 @@ export const PracticeView: React.FC = () => {
           <div className="practice-result-header">
             <h2 className="practice-result-title">Attempt Results</h2>
             <Badge variant="verified">
-              {attemptScore.scoredCount} of {allQuestions.length} questions scored
+              {attemptScore.scoredCount} of {attemptScore.questionResults.length} questions scored
             </Badge>
           </div>
 
@@ -1267,6 +1431,7 @@ export const PracticeView: React.FC = () => {
                           key={opt.label}
                           type="button"
                           onClick={() => handleSelectOption(currentQuestion.id, opt.label)}
+                          aria-pressed={isSelected}
                           className={
                             isSelected
                               ? 'practice-option-btn practice-option-btn--selected'
@@ -1632,6 +1797,7 @@ export const PracticeView: React.FC = () => {
               <Button
                 variant="primary"
                 fullWidth
+                disabled={isSubmitted || Boolean(draft && Object.keys(draft.conflicts).length)}
                 onClick={handleSubmit}
                 className="practice-submit-btn"
               >

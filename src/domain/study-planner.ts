@@ -180,7 +180,7 @@ export function computeTodayRecommendation(input: {
 
   // 1. Nearest upcoming exam or mock milestone on/after targetDate
   const upcomingMilestones = [...input.workspace.milestones]
-    .filter((m) => m.date >= targetDate)
+    .filter((m) => m.date >= targetDate && input.workspace.selectedTracks.includes(m.exam))
     .sort((a, b) => {
       const byDate = a.date.localeCompare(b.date);
       if (byDate !== 0) return byDate;

@@ -9,7 +9,9 @@ import { NOTE_TIERS } from '@/domain/smart-notes';
 import { LAYOUT_MODES, USER_THEMES } from '@/domain/themes';
 
 export const NoteTierSchema = z.enum(NOTE_TIERS);
-export const ExamTrackIdSchema = z.enum(EXAM_TRACK_IDS);
+export const ExamTrackIdSchema = z.union([
+  z.enum(EXAM_TRACK_IDS), z.literal('gate-ece').transform(()=>'gate-ec' as const),
+]);
 export const SharedStudyStateSchema = z.enum(SHARED_STUDY_STATES);
 export const OutsidePracticeKindSchema = z.enum(OUTSIDE_PRACTICE_KINDS);
 export const FLAG_SOURCE_KINDS = ['outside-practice', 'mock-log', 'question'] as const;
@@ -98,10 +100,13 @@ export const ExamSchema = z.object({
     dateChecked: z.string(),
   }),
   defaultTarget: z.object({
-    date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be YYYY-MM-DD'),
+    date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be YYYY-MM-DD').or(z.literal('')),
     label: z.string(),
     source: z.enum(['official', 'student']),
   }),
+}).refine(exam => exam.status === 'planned' || exam.defaultTarget.date !== '', {
+  path: ['defaultTarget', 'date'],
+  message: 'An active exam must have a target date.',
 });
 
 export const SubjectSourceTotalsSchema = z.object({
@@ -365,6 +370,8 @@ export const UserProfileSchema = z.object({
   theme: UserThemeSchema,
   layoutMode: LayoutModeSchema.optional(),
   activeExamIds: z.array(z.string()),
+  onboarding: z.enum(['new', 'review', 'complete']).optional(),
+  reviewed: z.array(z.string()).optional(),
   deletionRequested: z.boolean().optional(),
   schemaVersion: z.literal(1),
 });
@@ -421,6 +428,7 @@ export const RunSchema = z.object({
   taskLabel: z.string().optional(),
   startedAt: z.string(),
   deadlineAt: z.string(),
+  continuation: z.object({ startedAt: z.string().datetime(), deadlineAt: z.string().datetime(), minutes: z.number().int().positive() }).optional(),
   finishedAt: z.string().optional(),
   limitMinutes: z.number().int().positive(),
   parMinutes: z.number().int().positive().optional(),
@@ -558,6 +566,11 @@ export const BlunderEntrySchema = z.object({
 });
 
 export const TrackEventChangeSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('primary'), exam: ExamTrackIdSchema.nullable() }),
+  z.object({
+    kind: z.literal('mastery'), exam: ExamTrackIdSchema, topic: z.string().min(1).max(240),
+    value: z.enum(['accepted', 'declined', 'manual', 'learning', 'auto']),
+  }),
   z.object({
     kind: z.literal('select'),
     exam: ExamTrackIdSchema,
@@ -602,6 +615,12 @@ export const TrackEventChangeSchema = z.discriminatedUnion('kind', [
     score: z.number().finite().optional(),
     max: z.number().finite().positive().optional(),
     topic: z.string().min(1).max(240).optional(),
+    scored: z.number().int().nonnegative().optional(),
+    byTopic: z.array(z.object({
+      topic:z.string().min(1).max(240),count:z.number().int().positive(),
+      scored:z.number().int().nonnegative(),correct:z.number().int().nonnegative(),
+    }).refine(row=>row.correct<=row.scored && row.scored<=row.count)).max(500).optional(),
+    source: z.enum(['builtin','outside']).optional(),
     isRetry: z.boolean().optional(),
     retryOfFlagId: z.string().min(1).max(200).optional(),
   }),
@@ -643,6 +662,11 @@ export const TrackEventChangeSchema = z.discriminatedUnion('kind', [
   }),
   z.object({
     kind: z.literal('booking'),
+    tasks: z.array(z.object({
+      label: z.string().min(1).max(1000),
+      minutes: z.number().int().min(1).max(1440),
+      kind: z.enum(['review', 'study', 'practice', 'recall']),
+    })).min(1).max(12).optional(),
     bookingId: z.string().min(1).max(200),
     date: z.string().min(1).max(48),
     plannedMinutes: z.number().int().min(1).max(1440),

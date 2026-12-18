@@ -109,49 +109,10 @@
   font-weight: 600;
 }
 
-.countdown-hero-days {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-size: var(--font-display-size);
-  line-height: var(--font-display-line);
-  color: var(--green);
-  font-weight: 600;
-  margin: var(--space-2) 0;
-}
-
 .countdown-dates-line {
   color: var(--muted);
   font-size: var(--font-small-size);
   margin: 0;
-}
-
-.countdown-pace-box {
-  margin-top: var(--space-3);
-  padding: var(--space-2) var(--space-4);
-  background-color: var(--sage);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--line);
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  flex-wrap: wrap;
-}
-
-.countdown-pace-label {
-  font-size: var(--font-small-size);
-  color: var(--ink);
-}
-
-.countdown-pace-value {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  color: var(--green);
-  font-size: var(--font-body-size);
-}
-
-.countdown-pace-meta {
-  font-size: var(--font-label-size);
-  color: var(--muted);
 }
 
 .countdown-hero-actions {
@@ -217,7 +178,7 @@
   flex-wrap: wrap;
 }
 
-/* 3-Metric Hairline Strip / Card Grid */
+/* Recent mock and active session */
 .countdown-metrics-strip {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));

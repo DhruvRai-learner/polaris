@@ -130,7 +130,7 @@ export function tokenize(expr: string): Token[] {
     }
 
     // Operators: +, -, *, /, ^, %
-    if (['+', '-', '*', '/', '^', '%'].includes(ch)) {
+    if (['+', '-', '*', '/', '^', '%', '√'].includes(ch)) {
       const prev = rawTokens[rawTokens.length - 1];
       const isUnary = !prev || prev.type === 'operator' || prev.type === 'lparen';
 
@@ -190,6 +190,7 @@ const PRECEDENCE: Record<string, number> = {
   '/': 2,
   '%': 2,
   '^': 3,
+  '√': 3,
   'u-': 4,
   'u+': 4,
   '!': 5,
@@ -214,7 +215,7 @@ export function evaluateExpression(expr: string, angleMode: AngleMode = 'deg'): 
       operatorStack.push(token);
     } else if (token.type === 'operator') {
       const p1 = PRECEDENCE[token.value] ?? 0;
-      const isRightAssoc = token.value === '^' || token.value === 'u-' || token.value === 'u+';
+      const isRightAssoc = ['^', '√', 'u-', 'u+'].includes(token.value);
 
       while (operatorStack.length > 0) {
         const top = operatorStack[operatorStack.length - 1]!;
@@ -313,6 +314,12 @@ export function evaluateExpression(expr: string, angleMode: AngleMode = 'deg'): 
             break;
           case '^':
             evalStack.push(Math.pow(a, b));
+            break;
+          case '√':
+            if (!Number.isInteger(a) || a === 0 || (b < 0 && a % 2 === 0)) {
+              throw new Error('Root requires a nonzero integer index and a real result');
+            }
+            evalStack.push(Math.sign(b) * Math.pow(Math.abs(b), 1 / a));
             break;
           default:
             throw new Error(`Unknown operator: ${token.value}`);

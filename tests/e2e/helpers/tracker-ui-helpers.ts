@@ -206,6 +206,13 @@ export function findRowOrCard(textMatcher: RegExp | string): HTMLElement {
   throw new Error(`Could not locate row/card container for ${String(textMatcher)}`);
 }
 
+export function openBlunderEntry(text: string | RegExp): HTMLElement {
+  const card = findRowOrCard(text);
+  const toggle = within(within(card).getByRole('heading', { level: 3 })).getByRole('button');
+  if (toggle.getAttribute('aria-expanded') === 'false') fireEvent.click(toggle);
+  return card;
+}
+
 export type SprintEditFields = {
   done?: number;
   att?: number;

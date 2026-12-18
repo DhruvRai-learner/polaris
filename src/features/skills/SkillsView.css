@@ -184,3 +184,12 @@
   color: var(--muted);
   font-size: var(--font-label-size);
 }
+.skill-action {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-min);
+  margin-top: var(--space-2);
+  color: var(--green);
+  font-weight: 600;
+  text-underline-offset: 0.2em;
+}

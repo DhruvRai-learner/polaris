@@ -1,0 +1,146 @@
+/* Hybrid study tools use the active Style Atlas palette. */
+.countdown-view .today-mission {
+  background:linear-gradient(108deg,var(--surface) 30%,color-mix(in srgb,var(--sage) 72%,var(--surface)));
+  border-color:color-mix(in srgb,var(--green) 26%,var(--line));
+  isolation:isolate;
+}
+.countdown-view .today-mission .countdown-compass {opacity:.58;transform:none;top:7%;right:2%;pointer-events:none}
+.countdown-view .today-mission > :is(h2,p) {max-width:78%;text-wrap:pretty}
+.countdown-view .today-mission h2 {font-weight:550;letter-spacing:-.028em}
+.countdown-view .today-mission .today-task-list {
+  list-style:none;margin:16px 0 0;padding:0;display:grid;gap:8px;max-width:100%;width:100%
+}
+.today-mission .today-task-list li {display:flex;gap:8px;align-items:baseline;font-size:14px;line-height:1.45;color:var(--ink)}
+.today-mission .today-task-list li strong {
+  flex:none;padding:3px 7px;border-radius:5px;background:var(--sage);color:var(--green);font:600 12px/1.4 var(--font-mono)
+}
+.pin-chevron {vertical-align:middle}
+@media(min-width:980px) {
+  .countdown-view .today-mission .today-session-actions {width:62%;min-width:300px}
+  .countdown-view .today-mission .countdown-compass {width:31%;top:50%;transform:translateY(-50%);right:4%}
+  .countdown-view .today-mission > :is(h2,p) {max-width:65%}
+  .countdown-view .today-mission h2 {font-size:clamp(30px,2.7vw,38px)}
+}
+.hy-box,.hy-box *,.hy-ai,.hy-ai * {box-sizing:border-box}
+.hy-box {
+  margin:14px 0;min-width:0;width:100%;max-width:100%;border-radius:14px;overflow-wrap:anywhere;
+  background:var(--surface);border:1px solid var(--line);color:var(--ink);padding:0 clamp(14px,2vw,24px)
+}
+.hy-box[open] {padding-bottom:18px}
+.hy-box summary {cursor:pointer;color:var(--green);font-weight:600;font-size:15px;line-height:1.5;min-height:44px;padding:12px 0}
+.hy-box > summary {padding:15px 0}
+.hy-box summary::marker {color:var(--green);font-size:.85em}
+.topic-library > summary {scroll-margin-top:76px}
+.hy-filters label input {margin-right:8px;accent-color:var(--green)}
+.outside-field small {color:var(--muted);line-height:1.4}
+.hy-box :is(p,li),.hy-ai p,.coach-lock {font:400 14px/1.55 var(--font-sans);color:var(--muted);margin:8px 0 14px}
+.hy-box small,.hy-ai small,.activity-calendar small,.focus-sound small {font:500 12px/1.5 var(--font-sans);color:var(--muted)}
+.hy-box > summary small {margin-left:8px;font-variant-numeric:tabular-nums}
+.hy-box h3 {color:var(--ink);font:550 19px/1.35 var(--font-serif);margin:5px 0 8px;letter-spacing:-.012em}
+.hy-filters,.hy-row,.hy-tools,.week-controls,.hy-modes {display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.hy-row,.week-controls {justify-content:space-between}
+.hy-filters {margin:4px 0 12px}
+.hy-filters > :is(input,select) {flex:1 1 148px}
+.hy-filters input[type=search] {flex-grow:3}
+.hy-box :is(input[type=search],input[type=text],select),.hy-ai textarea {
+  min-width:0;max-width:100%;border:1px solid var(--border-interactive);background:var(--surface);
+  color:var(--ink);font:400 15px/1.45 var(--font-body);border-radius:9px;padding:10px 12px;min-height:44px
+}
+.hy-button,.activity-grid button,.hy-file {
+  display:inline-flex;align-items:center;justify-content:center;
+  font:600 13px/1.3 var(--font-body);color:var(--green);border:1px solid var(--line);background:var(--surface);
+  min-height:44px;min-width:0;border-radius:9px;padding:9px 13px;cursor:pointer;text-align:center;overflow-wrap:anywhere
+}
+.hy-button:hover,.hy-file:hover {border-color:var(--green)}
+.hy-button[aria-pressed=true],.hy-library-list .hy-button:last-child:not(:first-child),.hy-drill .hy-row button:first-child {
+  color:var(--on-green);background:var(--green);border-color:var(--green)
+}
+.hy-button:disabled {opacity:.55;cursor:default}
+.hy-button:focus-visible,.activity-grid button:focus-visible,.hy-file:focus-within {outline:2px solid var(--green);outline-offset:2px}
+.formula-grid,.compare-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px;align-items:start}
+.compare-grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr))}
+.compare-grid progress {width:100%;height:9px;accent-color:var(--green)}
+.compare-grid small {display:block;color:var(--gold-text);margin-top:5px}
+.formula-grid article,.compare-grid article,.hy-drill article {
+  min-width:0;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--paper)
+}
+.formula-grid article > details {border-top:1px solid var(--line)}
+.formula-grid .hy-row small {color:var(--gold-text);font-size:13px}
+.formula-grid ul {padding-left:18px}
+.hy-equation {background:var(--surface);color:var(--green);border-radius:8px;font:500 14px/1.6 var(--font-mono);margin:12px 0;padding:12px;overflow-wrap:anywhere}
+.hy-library-list {max-height:min(510px,60dvh);overflow:auto;scrollbar-width:thin;overscroll-behavior:contain}
+.hy-library-list article {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding:15px 4px}
+.hy-library-list article > div:first-child {flex:1 1 290px}
+.hy-library-list h3 {font-size:17px;margin:4px 0}
+.hy-drill article {margin:12px 0}
+.hy-drill .katex-rendered-view {max-width:100%;margin:14px 0;line-height:1.65}
+.hy-drill .katex-display {overflow-x:auto;overflow-y:hidden}
+.hy-drill label.drill-option {display:flex;align-items:center;gap:12px;padding:0 14px;cursor:pointer;min-height:48px;border:1px solid var(--line);border-radius:10px;margin:8px 0;background:var(--surface)}
+.hy-drill .drill-option:has(:checked) {background:var(--sage);border-color:var(--green)}
+.drill-option input {flex:none;accent-color:var(--green);width:17px;height:17px}
+.drill-option .katex-rendered-view {min-width:0;overflow:auto}
+.study-week .week-controls {justify-content:flex-end;gap:14px}
+.activity-calendar {max-width:590px;margin:14px auto 0;text-align:center}
+.activity-grid {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:14px 0}
+.activity-grid span {color:var(--muted);font-size:12px}
+.activity-grid button {padding:0;border:1px solid var(--line);background:var(--paper);font-variant-numeric:tabular-nums}
+.activity-grid [data-level="1"] {background:var(--sage)}
+.activity-grid [data-level="2"] {background:color-mix(in srgb,var(--green) 27%,var(--surface));color:var(--ink)}
+.activity-grid [data-level="3"] {background:var(--green);color:var(--on-green)}
+.activity-grid [aria-pressed=true] {outline:2px solid var(--gold-text);outline-offset:1px}
+.activity-calendar p {color:var(--ink);font-size:14px;line-height:1.5;margin:12px 0 0}
+.focus-sound {display:grid;gap:6px;text-align:center;justify-items:center}
+.focus-sound .hy-button {border-radius:24px}
+.study-coach-panel .study-coach-actions {grid-template-columns:1fr 1fr .85fr;gap:5px;padding:12px 14px}
+.study-coach-panel .study-coach-actions button {font-size:13px;padding:6px}
+.hy-ai {overflow-wrap:anywhere}
+.hy-ai .hy-modes {display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.hy-ai .hy-button {padding:8px}
+.hy-ai .hy-tools > * {flex:auto}
+.hy-ai .hy-tools {margin:10px 0 14px}
+.hy-ai label {font-size:13px;color:var(--ink);font-weight:600}
+.hy-ai textarea {display:block;width:100%;resize:vertical;margin:7px 0;background:var(--paper)}
+.hy-file {position:relative;padding:4px;border:none;text-decoration:underline;text-underline-offset:3px}
+.hy-file input {position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+.hy-response {border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--paper);margin:12px 0}
+.hy-response p {white-space:pre-wrap;color:var(--ink);margin-bottom:0}
+.hy-response small {color:var(--gold-text)}
+.hy-response ul {padding-left:12px;list-style:none;margin:10px 0 0}
+.hy-response li {position:relative;margin:0;padding:6px 0 6px 16px;border-left:1px solid var(--border-interactive);font-size:13px;line-height:1.45}
+.hy-response li:before {content:'';position:absolute;height:1px;background:var(--border-interactive);width:10px;left:0;top:15px}
+.coach-lock {padding:16px 20px}
+/* Reserve a fifth touch target so the guide never floats over answers or actions. */
+@media(max-width:768px) {
+  .polaris-app-layout .polaris-phone-nav {padding-right:calc(68px + env(safe-area-inset-right))}
+  .polaris-app-layout .study-coach-widget {right:calc(12px + env(safe-area-inset-right));bottom:calc(4px + env(safe-area-inset-bottom))}
+  .polaris-app-layout .study-coach-launcher {background:var(--sage);color:var(--green);border-color:transparent;box-shadow:none}
+  .polaris-app-layout .study-coach-launcher[aria-expanded=true] {background:var(--green);color:var(--on-green)}
+  .polaris-app-layout .study-coach-panel {max-height:min(660px,calc(100dvh - 84px - env(safe-area-inset-bottom)))}
+}
+@media(max-width:600px) {
+  .countdown-view .today-mission .countdown-compass {width:23%;top:12px;opacity:.5}
+  .countdown-view .today-mission > p {max-width:78%;width:78%}
+  .study-week .week-controls {gap:6px;flex-direction:column-reverse;align-items:end}
+  .hy-box h3 {font-size:17px}
+  .hy-box > summary small {display:inline-block}
+  .hy-box :is(input[type=search],input[type=text],select),.hy-ai textarea {font-size:16px}
+  .hy-box .hy-tools {width:100%}
+  .hy-box .hy-tools > * {flex:auto}
+  .hy-drill article,.formula-grid article {padding:12px}
+  .activity-grid {gap:5px}
+  .activity-grid button {min-height:38px}
+}
+@media(max-height:640px) and (max-width:480px) {
+  .countdown-view .today-overview {gap:9px}
+  .countdown-view .date-pair {padding:6px 0}
+  .countdown-view .today-mission {padding:12px 14px}
+  .countdown-view .today-mission h2 {margin-top:5px}
+  .countdown-view .today-mission > p {margin-top:6px;font-size:13px;line-height:1.4}
+  .countdown-view .today-session-actions {padding-top:10px}
+}
+@media(max-width:360px) {
+  .study-coach-panel .study-coach-actions {padding-inline:8px}
+  .study-coach-panel .study-coach-actions button {padding-inline:3px;font-size:12px}
+  .study-week > header {flex-wrap:wrap}
+  .hy-box > summary small {display:block;margin:4px 0 0}
+}

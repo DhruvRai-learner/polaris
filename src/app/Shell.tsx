@@ -1,4 +1,9 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { CloseIcon } from '@/ui/CloseIcon';
+import { CommandSearch } from './CommandSearch';
+import { clearDemoDrafts, guestDraftsFor, transferGuestDrafts, listenDrafts, draftVersion, startDraftSync } from '@/data/firestore/draft-sync';
+import { getExamTracksCatalog } from '@/data/content/exam-tracks-catalog';
+import { StudyCoachSidebar } from '@/features/study-coach/StudyCoachSidebar';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { StarMarker } from '@/ui/StarMarker';
 import { Button } from '@/ui/Button';
@@ -62,6 +67,25 @@ const NAV_SECTIONS: NavSection[] = [
   },
 ];
 
+const NAV_ICON_PATHS: Record<string, string> = {
+  '/': 'M3 10l9-7 9 7M6 9v12h12V9',
+  '/missions': 'M5 21V4m0 1c5-5 9 5 15 0v9c-6 5-10-5-15 0',
+  '/focus': 'M12 5a8 8 0 1 0 .01 0ZM9 2h6m-3 7v5l3 2',
+  '/practice': 'M3 5c4-1 7 0 9 2 2-2 5-3 9-2v14c-4-1-7 0-9 2-2-2-5-3-9-2ZM12 7v14',
+  '/sheets': 'M7 3h8l4 4v14H7ZM14 3v5h5M10 12h6m-6 4h6',
+  '/tracker': 'M4 20h17M7 16v-4m5 4V5m5 11V9',
+  '/skills': 'm12 3 2.7 5.8L21 10l-4.5 4.4.8 6.3L12 17.5l-5.3 3.2.8-6.3L3 10l6.3-1.2Z',
+  '/settings': 'M3 7h8m4 0h6M3 17h3m4 0h11M15 7a2 2 0 1 0-4 0 2 2 0 0 0 4 0ZM10 17a2 2 0 1 0-4 0 2 2 0 0 0 4 0Z',
+  appearance: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 0v18',
+};
+
+function NavIcon({ name }: { name: string }) {
+  return <svg className="polaris-nav-icon" width="20" height="20" viewBox="0 0 24 24" fill="none"
+    stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d={NAV_ICON_PATHS[name]} />
+  </svg>;
+}
+
 const FOCUSABLE_SELECTOR =
   'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -71,10 +95,32 @@ function getFocusableElements(container: HTMLElement): HTMLElement[] {
   );
 }
 
+function HeaderTimer({deadline}:{deadline:string}) {
+  const [now,setNow] = useState(Date.now);
+  useEffect(()=>{const id = window.setInterval(()=>setNow(Date.now()),1000);return ()=>clearInterval(id);},[]);
+  const sec = Math.ceil((Date.parse(deadline)-now)/1000);
+  const digits = (value:number)=>String(Math.floor(value)).padStart(2,'0');
+  const label = sec>0 ? (sec>=3600 ? Math.floor(sec/3600)+':' : '')+digits(sec/60%60)+':'+digits(sec%60) : 'Check in';
+  return <NavLink className="header-timer" to="/focus" aria-label={'Return to Focus, '+label}>
+    <NavIcon name="/focus"/><span>{label}</span>
+  </NavLink>;
+}
+
 export const Shell: React.FC = () => {
   const [syncState, setSyncState] = useState<SyncState>('Saved');
   const [cloudSnapshot, setCloudSnapshot] = useState(() => getCloudAccountSnapshot());
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [workspace,setWorkspace] = useState(()=>storageAdapter.getTrackWorkspaceState());
+  useEffect(()=>storageAdapter.subscribe(()=>setWorkspace(storageAdapter.getTrackWorkspaceState())),[]);
+  const demo = storageAdapter.isDemo();
+  const uid = demo ? null : cloudSnapshot.uid;
+  React.useSyncExternalStore(listenDrafts,draftVersion);
+  const pendingDrafts = uid ? guestDraftsFor(uid) : [];
+  useEffect(()=>uid ? startDraftSync(uid) : undefined,[uid]);
+  const pinned = getExamTracksCatalog().tracks.find(t=>t.id===workspace.primaryExam);
+  const [railExpanded, setRailExpanded] = useState(false);
+  const railRef = useRef<HTMLElement>(null);
+  const railToggleRef = useRef<HTMLButtonElement>(null);
   const [quickOpen, setQuickOpen] = useState<'desktop' | 'mobile' | null>(null);
   const [activeTheme, setActiveTheme] = useState<UserTheme>(() => storageAdapter.getProfile().theme);
   const [activeLayout, setActiveLayout] = useState<LayoutMode>(
@@ -82,6 +128,17 @@ export const Shell: React.FC = () => {
   );
   const [resolvedThemeId, setResolvedThemeId] = useState<ShippedThemeId>('light');
   const location = useLocation();
+  const running = storageAdapter.getRuns().find(r=>!r.finishedAt && r.outcome!=='abandoned');
+  const selectedTopic = ['/missions', '/practice'].includes(location.pathname)
+    ? new URLSearchParams(location.search).get('topicId') : null;
+  const topicRoute = (path: string) => selectedTopic && ['/missions', '/practice'].includes(path)
+    ? path + '?topicId=' + encodeURIComponent(selectedTopic) : path;
+  const viewportRef = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+    if (viewportRef.current) viewportRef.current.scrollTop = 0;
+  }, [location.pathname]);
 
   const mobileTriggerRef = useRef<HTMLButtonElement | null>(null);
   const mobileSheetRef = useRef<HTMLDivElement | null>(null);
@@ -95,6 +152,20 @@ export const Shell: React.FC = () => {
     shouldRestoreMobileFocusRef.current = restoreFocus;
     setMobileMenuOpen(false);
   }, []);
+
+  const collapseRail = useCallback(() => {
+    setRailExpanded(false);
+    setQuickOpen(open => open === 'desktop' ? null : open);
+  }, []);
+
+  useEffect(() => {
+    if (!railExpanded) return;
+    const dismissOutside = (event: PointerEvent) => {
+      if (event.target instanceof Node && !railRef.current?.contains(event.target)) collapseRail();
+    };
+    document.addEventListener('pointerdown', dismissOutside);
+    return () => document.removeEventListener('pointerdown', dismissOutside);
+  }, [railExpanded, collapseRail]);
 
   useEffect(() => {
     return storageAdapter.subscribeSync((status) => {
@@ -115,7 +186,9 @@ export const Shell: React.FC = () => {
   }, []);
 
   const displayedSyncText =
-    cloudSnapshot.configured && cloudSnapshot.uid ? cloudSnapshot.syncStatus : syncState;
+    syncState === 'Could not save locally' ? syncState :
+    cloudSnapshot.configured && cloudSnapshot.uid ? cloudSnapshot.syncStatus :
+    syncState === 'Saved' ? 'Saved locally' : syncState;
   const isSyncPaused =
     cloudSnapshot.configured &&
     cloudSnapshot.uid !== null &&
@@ -124,7 +197,7 @@ export const Shell: React.FC = () => {
     syncState === 'Saving' ||
     (cloudSnapshot.configured && cloudSnapshot.uid !== null && cloudSnapshot.syncStatus === 'Syncing changes');
   const isSyncSaved =
-    !isSyncPaused &&
+    !isSyncPaused && syncState !== 'Could not save locally' &&
     (syncState === 'Saved' ||
       (cloudSnapshot.configured && cloudSnapshot.uid !== null && cloudSnapshot.syncStatus === 'Synced to account'));
 
@@ -169,6 +242,7 @@ export const Shell: React.FC = () => {
   // Close mobile drawer and quick switcher on route change without pulling focus to trigger
   useEffect(() => {
     shouldRestoreMobileFocusRef.current = false;
+    setRailExpanded(false);
     setMobileMenuOpen(false);
     setQuickOpen(null);
   }, [location.pathname]);
@@ -280,6 +354,7 @@ export const Shell: React.FC = () => {
           aria-label="Quick switch theme and layout"
           onClick={() => setQuickOpen(isOpen ? null : placement)}
         >
+          {placement === 'desktop' && <NavIcon name="appearance" />}
           <span>Appearance</span>
           <span className="polaris-quick-switch-meta">{activeLabel}</span>
         </button>
@@ -351,16 +426,35 @@ export const Shell: React.FC = () => {
       </a>
 
       {/* Desktop Left Rail Navigation */}
-      <nav className="polaris-left-rail" aria-label="Main Navigation">
+      <div className="polaris-rail-space">
+      <nav ref={railRef} className="polaris-left-rail" aria-label="Main Navigation" data-expanded={railExpanded}
+        onPointerEnter={event => { if (event.pointerType === 'mouse') setRailExpanded(true); }}
+        onPointerLeave={event => {
+          if (event.pointerType === 'mouse' && !event.currentTarget.querySelector(':focus-visible')) collapseRail();
+        }}
+        onFocusCapture={event => { if (event.target.matches(':focus-visible')) setRailExpanded(true); }}
+        onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget)) collapseRail(); }}
+        onKeyDown={event => {
+          if (event.key === 'Escape' && quickOpen !== 'desktop' && railExpanded) {
+            event.preventDefault();
+            railToggleRef.current?.focus();
+            collapseRail();
+          }
+        }}>
         <div className="polaris-rail-header">
-          <div className="polaris-brand-mark">
+          <button type="button" className="polaris-brand-mark polaris-rail-toggle" ref={railToggleRef}
+            aria-expanded={railExpanded} aria-controls="desktop-nav-links"
+            aria-label={railExpanded ? 'Collapse navigation' : 'Expand navigation'}
+            onClick={() => railExpanded ? collapseRail() : setRailExpanded(true)}>
             <StarMarker size={28} />
-            <span className="polaris-brand-title">Polaris</span>
-          </div>
-          <span className="polaris-brand-sub">GATE ECE 2027</span>
+            <span className="polaris-rail-wordmark">
+              <span className="polaris-brand-title">Polaris</span>
+              <span className="polaris-brand-sub">{pinned?.name ?? 'Study workspace'}</span>
+            </span>
+          </button>
         </div>
 
-        <div className="polaris-rail-links">
+        <div id="desktop-nav-links" className="polaris-rail-links">
           {NAV_SECTIONS.map((section) => (
             <div key={section.title} className="polaris-rail-section">
               <span className="polaris-rail-section-title">{section.title}</span>
@@ -368,13 +462,16 @@ export const Shell: React.FC = () => {
                 {section.items.map((item) => (
                   <li key={item.to}>
                     <NavLink
-                      to={item.to}
+                      to={topicRoute(item.to)}
                       end={item.to === '/'}
+                      aria-label={item.label}
+                      onClick={collapseRail}
                       className={({ isActive }) =>
                         `polaris-rail-link ${isActive ? 'polaris-rail-link-active' : ''}`
                       }
                     >
-                      {item.label}
+                      <NavIcon name={item.to} />
+                      <span className="polaris-rail-label">{item.label}</span>
                     </NavLink>
                   </li>
                 ))}
@@ -410,6 +507,7 @@ export const Shell: React.FC = () => {
           </div>
         </div>
       </nav>
+      </div>
 
       {/* Mobile Top Bar */}
       <header className="polaris-mobile-header">
@@ -417,6 +515,7 @@ export const Shell: React.FC = () => {
           <StarMarker size={22} />
           <span className="polaris-brand-title">Polaris</span>
         </div>
+        {running && location.pathname!=='/focus' && <HeaderTimer deadline={running.continuation?.deadlineAt ?? running.deadlineAt}/>}
         <button
           ref={mobileTriggerRef}
           type="button"
@@ -425,7 +524,9 @@ export const Shell: React.FC = () => {
           aria-expanded={mobileMenuOpen}
           aria-label="Toggle Navigation Menu"
         >
-          {mobileMenuOpen ? 'Close' : 'Menu'}
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+            <path d={mobileMenuOpen ? 'M5 5l14 14M5 19 19 5' : 'M3 7h18M3 16h18'}/>
+          </svg>
         </button>
       </header>
 
@@ -459,7 +560,7 @@ export const Shell: React.FC = () => {
                 onClick={() => closeMobileMenu(true)}
                 aria-label="Close menu"
               >
-                ✕
+                <CloseIcon />
               </button>
             </div>
             <div className="polaris-mobile-sheet-links">
@@ -470,7 +571,7 @@ export const Shell: React.FC = () => {
                     {section.items.map((item) => (
                       <li key={item.to}>
                         <NavLink
-                          to={item.to}
+                          to={topicRoute(item.to)}
                           end={item.to === '/'}
                           onClick={() => closeMobileMenu(false)}
                           className={({ isActive }) =>
@@ -494,11 +595,15 @@ export const Shell: React.FC = () => {
       )}
 
       {/* Main Content Viewport */}
-      <main id="main-content" className="polaris-main-viewport" tabIndex={-1}>
+      <main ref={viewportRef} id="main-content" className="polaris-main-viewport" tabIndex={-1}>
         <div className="polaris-content-container">
-          {cloudSnapshot.configured &&
+          <CommandSearch />
+          {demo && <div className="demo-bar">Demo · Changes stay in this preview
+            <button onClick={()=>{clearDemoDrafts(); storageAdapter.showDemo(false); window.location.assign('/');}}>Exit demo</button>
+          </div>}
+          {!demo && cloudSnapshot.configured &&
             cloudSnapshot.uid &&
-            (cloudSnapshot.pendingGuestEvents.length > 0 ||
+            (pendingDrafts.length > 0 || cloudSnapshot.pendingGuestEvents.length > 0 ||
               cloudSnapshot.pendingGuestPairs.length > 0) && (
               <aside
                 className="polaris-guest-merge-banner"
@@ -553,6 +658,7 @@ export const Shell: React.FC = () => {
                       ))}
                     </ul>
                   )}
+                  {pendingDrafts.length > 0 && <p>{pendingDrafts.length} unfinished practice set(s) with answers and review marks.</p>}
                   {cloudSnapshot.pendingGuestEvents.length > 0 && (
                     <p className="polaris-guest-merge-meta">
                       {formatGuestEventsSummary(cloudSnapshot.pendingGuestEvents)} Adding includes
@@ -561,29 +667,23 @@ export const Shell: React.FC = () => {
                     </p>
                   )}
                 </div>
-                {cloudSnapshot.pendingGuestEvents.length > 0 && (
+                {(pendingDrafts.length > 0 || cloudSnapshot.pendingGuestEvents.length > 0) && (
                   <div className="polaris-guest-merge-actions">
                     <Button
                       variant="primary"
-                      onClick={() =>
-                        resolveGuestWorkConsent(
-                          cloudSnapshot.uid!,
-                          cloudSnapshot.pendingGuestEvents,
-                          true,
-                        )
-                      }
+                      onClick={() => {
+                        if (pendingDrafts.length) transferGuestDrafts(cloudSnapshot.uid!,true);
+                        resolveGuestWorkConsent(cloudSnapshot.uid!,cloudSnapshot.pendingGuestEvents,true);
+                      }}
                     >
                       Add to account
                     </Button>
                     <Button
+                      onClick={() => {
+                        if (pendingDrafts.length) transferGuestDrafts(cloudSnapshot.uid!,false);
+                        resolveGuestWorkConsent(cloudSnapshot.uid!,cloudSnapshot.pendingGuestEvents,false);
+                      }}
                       variant="secondary"
-                      onClick={() =>
-                        resolveGuestWorkConsent(
-                          cloudSnapshot.uid!,
-                          cloudSnapshot.pendingGuestEvents,
-                          false,
-                        )
-                      }
                     >
                       Leave on device
                     </Button>
@@ -591,9 +691,24 @@ export const Shell: React.FC = () => {
                 )}
               </aside>
             )}
-          <Outlet />
+          {storageAdapter.readOnly ? <section role="alert"><h2>Your data needs attention</h2>
+            <p>Polaris could not safely open this workspace. Your original records are unchanged. Check browser storage and reopen this page.</p>
+          </section> : demo && location.pathname==='/settings' ? <p>Exit the demo to manage your account and backups.</p> :
+            cloudSnapshot.loading && location.pathname==='/practice' ? <p role="status">Opening your practice workspace…</p> :
+            <Outlet key={demo?'demo':uid ?? 'guest'} />}
         </div>
       </main>
+      <nav className="polaris-phone-nav" aria-label="Study shortcuts">
+        {([
+          ['/', 'Today'], ['/missions', 'Missions'], ['/practice', 'Practice'], ['/tracker', 'Tracker'],
+        ] as const).map(([to, label]) => (
+          <NavLink key={to} to={topicRoute(to)} end={to === '/'}>
+            <NavIcon name={to} />
+            {label}
+          </NavLink>
+        ))}
+      </nav>
+      <StudyCoachSidebar />
     </div>
   );
 };

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Link, useInRouterContext } from 'react-router-dom';
 import { contentLoader } from '@/data/content/loader';
 import { storageAdapter } from '@/data/storage/storage-adapter';
 import { computeSkills } from '@/domain/skills';
@@ -16,6 +17,21 @@ const ACTIVITY_KIND_LABELS: Record<SkillEventKind, string> = {
   run_abandoned: 'Run abandoned',
   comeback: 'Comeback',
 };
+
+const SKILL_ACTIONS: Record<string, { label: string; to: string }> = {
+  intelligence: { label: 'Practice a question', to: '/practice' },
+  timeManagement: { label: 'Start a timed mission', to: '/missions' },
+  selfDiscipline: { label: 'Start a focus session', to: '/focus' },
+  curiosity: { label: 'Draw a topic', to: '/missions' },
+  focus: { label: 'Open Focus', to: '/focus' },
+  resilience: { label: 'Revisit mistakes', to: '/practice?tab=mistakes' },
+};
+
+function SkillAction({ to, label }: { to: string; label: string }) {
+  return useInRouterContext()
+    ? <Link className="skill-action" to={to}>{label}</Link>
+    : <a className="skill-action" href={to}>{label}</a>;
+}
 
 function formatActivityKind(kind: SkillEventKind | string): string {
   if (kind in ACTIVITY_KIND_LABELS) {
@@ -43,6 +59,15 @@ export const SkillsView: React.FC = () => {
 
   const config = contentLoader.getSkillsConfig();
   const recentEvents = storageAdapter.getEvents().slice(-8).reverse();
+  const syllabusTopics = contentLoader.getSyllabus('gate-ece')?.topics ?? [];
+  const workspaceTopics = storageAdapter.getTrackWorkspaceState().topics;
+
+  function activityTopic(topicId: unknown): string {
+    if (typeof topicId !== 'string') return '';
+    const title = syllabusTopics.find((topic) => topic.id === topicId)?.name
+      ?? workspaceTopics.get(topicId)?.name;
+    return title ? `Topic: ${title}` : 'Topic unavailable';
+  }
 
   return (
     <div className="skills-view">
@@ -50,7 +75,7 @@ export const SkillsView: React.FC = () => {
         <div>
           <h1 className="skills-title">Skills</h1>
           <p className="skills-subtitle">
-            Derived from genuine study activity over rolling windows. Never arbitrarily reduced.
+            See which study habits build each skill and pick your next activity.
           </p>
         </div>
       </div>
@@ -59,6 +84,10 @@ export const SkillsView: React.FC = () => {
         {/* Grid of 6 Skills */}
         <div className="skills-cards-grid">
           {Object.entries(config).map(([key, skillCfg]) => {
+            const action = contentLoader.getPapers('gate-ece').length ? SKILL_ACTIONS[key]
+              : key==='intelligence' ? {label:'Log outside practice',to:'/practice?tab=log'}
+              : key==='resilience' ? {label:'Review flagged questions',to:'/practice?tab=flags'}
+              : SKILL_ACTIONS[key];
             const info = skillLevels[key] ?? {
               level: 1,
               points: 0,
@@ -100,6 +129,7 @@ export const SkillsView: React.FC = () => {
                   </span>
                   <span>{info.rollingWindowDays}-day rolling window</span>
                 </div>
+                {action && <SkillAction {...action} />}
               </div>
             );
           })}
@@ -114,6 +144,7 @@ export const SkillsView: React.FC = () => {
               kind="empty"
               title="No study events logged yet"
               body="Complete a mission run or answer verified questions to earn skill points."
+              action={<SkillAction to="/missions" label="Start a mission" />}
             />
           ) : (
             <div className="skills-activity-list">
@@ -122,7 +153,7 @@ export const SkillsView: React.FC = () => {
                   <div>
                     <strong className="skills-activity-kind">{formatActivityKind(ev.kind)}</strong>
                     <span className="skills-activity-meta">
-                      {ev.payload.topicId ? `Topic: ${ev.payload.topicId}` : ''}
+                      {activityTopic(ev.payload.topicId)}
                       {ev.payload.correct !== undefined ? (ev.payload.correct ? ' · Correct' : ' · Incorrect') : ''}
                       {ev.payload.outcome ? ` · Outcome: ${ev.payload.outcome}` : ''}
                     </span>

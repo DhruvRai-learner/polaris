@@ -1,3 +1,4 @@
+import {restoreWorkbook} from '../../../tests/fixtures/workbook';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { storageAdapter } from '@/data/storage/storage-adapter';
@@ -7,6 +8,7 @@ describe('Tier 5 TrackerView UI & Accessibility Hardening', () => {
   beforeEach(() => {
     window.localStorage.clear();
     storageAdapter.deleteAccountData();
+    restoreWorkbook();
   });
 
   afterEach(() => {
@@ -196,13 +198,14 @@ describe('Tier 5 TrackerView UI & Accessibility Hardening', () => {
     expect(screen.getByText('Revise Laplace ROC')).toBeInTheDocument();
 
     const card = screen.getByText('Revise Laplace ROC').closest('article') as HTMLElement;
-    const toggleBtn = within(card).getByRole('button', { name: 'Mark Resolved' });
+    fireEvent.click(within(card).getByRole('button', { expanded: false }));
+    const toggleBtn = within(card).getByRole('button', { name: 'Mark Reviewed' });
     fireEvent.click(toggleBtn);
     expect(toggleBtn).toHaveTextContent('Reopen');
     expect(toggleBtn).toHaveAttribute('aria-pressed', 'true');
 
     fireEvent.click(toggleBtn);
-    expect(toggleBtn).toHaveTextContent('Mark Resolved');
+    expect(toggleBtn).toHaveTextContent('Mark Reviewed');
     expect(toggleBtn).toHaveAttribute('aria-pressed', 'false');
 
     // Clear ME-DEMO-01 action in Test Series and verify card is removed from Blunder Book

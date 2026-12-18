@@ -1,4 +1,8 @@
+import { FocusChime } from './FocusChime';
 import React, { useState, useEffect, useRef } from 'react';
+import {SessionSummary, type SessionResult} from './SessionSummary';
+import {getSharedTopicForGateTopic} from '@/domain/exam-tracks';
+import {getExamTracksCatalog} from '@/data/content/exam-tracks-catalog';
 import { storageAdapter } from '@/data/storage/storage-adapter';
 import { contentLoader } from '@/data/content/loader';
 import {
@@ -8,6 +12,7 @@ import {
   isNearDeadline,
 } from '@/domain/timer';
 import { getLocalTodayDate } from '@/domain/days-remaining';
+import { MissionChecklist } from './MissionChecklist';
 import { Button } from '@/ui/Button';
 import { Badge } from '@/ui/Badge';
 import { Dialog } from '@/ui/Dialog';
@@ -43,6 +48,12 @@ function validateTestScore(raw: string): string | null {
 }
 
 export const FocusView: React.FC = () => {
+  const [summary,setSummary]=useState<SessionResult|null>(null);
+  const markManually=(id:string)=>{
+    const topic=getSharedTopicForGateTopic(getExamTracksCatalog(),id);
+    if(topic) storageAdapter.decideMastery('gate-ec',topic,'manual');
+    else storageAdapter.updateProgress(id,{status:'mastered'});
+  };
   const [activeRun, setActiveRun] = useState<Run | null>(null);
   const [now, setNow] = useState<Date>(new Date());
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -59,8 +70,10 @@ export const FocusView: React.FC = () => {
   const [masteredOfferTopicId, setMasteredOfferTopicId] = useState<string | null>(null);
   const [isResumedNotice, setIsResumedNotice] = useState(false);
   const [isReflectionOpen, setIsReflectionOpen] = useState(false);
+  const [planningRemaining, setPlanningRemaining] = useState(false);
   const [reflectionNote, setReflectionNote] = useState('');
   const [loggedMinutesInput, setLoggedMinutesInput] = useState<string>('25');
+  const [loggedMinutesError, setLoggedMinutesError] = useState<string | null>(null);
   const [sharedTopicProgress, setSharedTopicProgress] = useState<SharedStudyState | ''>('Studying');
   const syncedRunIdRef = useRef<string | null>(null);
 
@@ -69,13 +82,15 @@ export const FocusView: React.FC = () => {
       setLoadError(null);
       const run = storageAdapter.getActiveRun(currentDate);
       setActiveRun(run);
-      if (run?.studyChecklist) {
-        setChecklist(run.studyChecklist);
-      }
+      setChecklist(run?.studyChecklist ?? {});
       if (run && syncedRunIdRef.current !== run.id) {
         syncedRunIdRef.current = run.id;
+        setPlanningRemaining(false);
         setLoggedMinutesInput(String(run.limitMinutes));
-        setSharedTopicProgress(run.sharedTopicId ? 'Studying' : '');
+        setLoggedMinutesError(null);
+        const existingStudyState = run.sharedTopicId
+          ? storageAdapter.getTrackWorkspaceState().studyStates.get(run.sharedTopicId) : undefined;
+        setSharedTopicProgress(run.sharedTopicId && existingStudyState !== 'Studied' ? 'Studying' : '');
       } else if (!run) {
         syncedRunIdRef.current = null;
       }
@@ -109,8 +124,9 @@ export const FocusView: React.FC = () => {
       const current = new Date();
       setNow(current);
       if (activeRun) {
-        const deadlineMs = new Date(activeRun.deadlineAt).getTime();
-        if (current.getTime() - deadlineMs > 24 * 60 * 60 * 1000) {
+        const deadlineMs = new Date(activeRun.continuation?.deadlineAt ?? activeRun.deadlineAt).getTime();
+        const hasSavedSteps = activeRun.kind === 'mission' && Object.values(activeRun.studyChecklist ?? {}).some(Boolean);
+        if (!hasSavedSteps && current.getTime() - deadlineMs > 24 * 60 * 60 * 1000) {
           reloadRun(current);
         }
       }
@@ -162,7 +178,7 @@ export const FocusView: React.FC = () => {
 
   // Load motivation line if deadline passed
   useEffect(() => {
-    if (activeRun) {
+    if (activeRun?.kind === 'free') {
       const remainingSecs = getRemainingSeconds(activeRun.deadlineAt, now);
       if (remainingSecs <= 0 && !motivationLine) {
         setMotivationLine(contentLoader.getRandomMotivationLine());
@@ -244,6 +260,12 @@ export const FocusView: React.FC = () => {
   // Finish session
   const handleFinishRun = () => {
     if (!activeRun) return;
+    const sessionMinutes = Number(loggedMinutesInput);
+    if (!Number.isInteger(sessionMinutes) || sessionMinutes < 1 || sessionMinutes > 1440) {
+      setLoggedMinutesError('Enter the minutes you studied, from 1 to 1440.');
+      document.getElementById('focus-logged-minutes')?.focus();
+      return;
+    }
 
     const mission =
       activeRun.kind === 'mission' && activeRun.topicId
@@ -311,10 +333,8 @@ export const FocusView: React.FC = () => {
       payload: {},
     });
 
-    const parsedLogged = Number.parseInt(loggedMinutesInput, 10);
-    const sessionMinutes =
-      Number.isInteger(parsedLogged) && parsedLogged > 0 ? parsedLogged : activeRun.limitMinutes;
-    const targetTopic = activeRun.sharedTopicId ?? activeRun.topicId;
+    const targetTopic = activeRun.sharedTopicId ?? (activeRun.topicId ?
+      getSharedTopicForGateTopic(getExamTracksCatalog(),activeRun.topicId) ?? activeRun.topicId : undefined);
     storageAdapter.completeStudySession({
       date: todayLocal,
       minutes: sessionMinutes,
@@ -328,9 +348,11 @@ export const FocusView: React.FC = () => {
       runId: activeRun.id,
     });
 
+    setSummary({topic:targetTopic,minutes:sessionMinutes,date:todayLocal,
+      exam:activeRun.examTrackId ?? (activeRun.kind==='mission'?'gate-ec':undefined)});
     setMotivationLine(null);
 
-    // Baseline bug #2 fix: Full credit & mastery dialog require BOTH all study steps checked AND test passed
+    // A passed checklist can offer a manual decision, never automatic mastery.
     if (activeRun.kind === 'mission' && activeRun.topicId && isChecklistComplete && isTestPassed) {
       setMasteredOfferTopicId(activeRun.topicId);
     }
@@ -409,6 +431,7 @@ export const FocusView: React.FC = () => {
   if (!activeRun) {
     return (
       <div className="focus-view">
+        {summary && <SessionSummary result={summary} close={()=>setSummary(null)}/>}
         <div className="focus-header">
           <h1 className="focus-title">Focus</h1>
           <p className="focus-subtitle">
@@ -478,7 +501,7 @@ export const FocusView: React.FC = () => {
           title="Mission Test Passed!"
         >
           <p className="focus-dialog-copy">
-            You completed all study steps and achieved a passing score on the topic test. Would you like to mark this topic as Mastered in your Syllabus Tracker?
+            Would you like to mark this topic as Mastered for GATE EC? This manual override can be changed in Tracker.
           </p>
           <div className="focus-dialog-actions">
             <Button
@@ -491,7 +514,7 @@ export const FocusView: React.FC = () => {
               variant="primary"
               onClick={() => {
                 if (masteredOfferTopicId) {
-                  storageAdapter.updateProgress(masteredOfferTopicId, { status: 'mastered' });
+                  markManually(masteredOfferTopicId);
                 }
                 setMasteredOfferTopicId(null);
               }}
@@ -504,10 +527,12 @@ export const FocusView: React.FC = () => {
     );
   }
 
-  // Active run calculations
-  const remainingSecs = getRemainingSeconds(activeRun.deadlineAt, now);
+  // A continuation has its own timer. Scoring still uses the original mission deadline.
+  const timerDeadline = activeRun.continuation?.deadlineAt ?? activeRun.deadlineAt;
+  const timerMinutes = activeRun.continuation?.minutes ?? activeRun.limitMinutes;
+  const remainingSecs = getRemainingSeconds(timerDeadline, now);
   const isOverdue = remainingSecs <= 0;
-  const isNear = !isOverdue && isNearDeadline(activeRun.startedAt, activeRun.deadlineAt, now, 0.1);
+  const isNear = !isOverdue && isNearDeadline(activeRun.continuation?.startedAt ?? activeRun.startedAt, timerDeadline, now, 0.1);
 
   const mission = activeRun.topicId ? contentLoader.getMission(activeRun.topicId) : null;
   const topic = activeRun.topicId
@@ -515,6 +540,21 @@ export const FocusView: React.FC = () => {
     : null;
   const hasMissionChecklist = activeRun.kind === 'mission' && Boolean(mission);
 
+  const remainingSteps = mission?.studySteps.filter((_, idx) => !checklist[idx]) ?? [];
+  const followUpMinutes = remainingSteps.reduce((sum, step) => sum + step.estimateMinutes, 0);
+  const confirmContinuation = () => {
+    if (!isOverdue || followUpMinutes <= 0) return;
+    const start = new Date();
+    storageAdapter.updateRun(activeRun.id, { continuation: {
+      startedAt: start.toISOString(),
+      deadlineAt: new Date(start.getTime() + followUpMinutes * 60000).toISOString(),
+      minutes: followUpMinutes,
+    } });
+    setNow(start);
+    setPlanningRemaining(false);
+  };
+
+  const displayedSeconds = hasMissionChecklist ? Math.max(0, remainingSecs) : remainingSecs;
   const timerCardClass = [
     'focus-timer-card',
     isOverdue ? 'focus-timer-card--overdue' : isNear ? 'focus-timer-card--near' : '',
@@ -524,6 +564,7 @@ export const FocusView: React.FC = () => {
 
   const digitsClass = [
     'focus-timer-digits font-mono tabular-nums',
+    Math.abs(remainingSecs) >= 3600 ? 'focus-timer-digits--hours' : '',
     isOverdue ? 'focus-timer-digits--overdue' : isNear ? 'focus-timer-digits--near' : '',
   ]
     .filter(Boolean)
@@ -573,7 +614,7 @@ export const FocusView: React.FC = () => {
           <span className="focus-resumed-check">✓</span>
           <strong>Resumed active timer</strong>
           <span className="focus-resumed-meta">
-            (Restored from startedAt/deadlineAt timestamps · 100% reload-safe)
+            Your study progress is saved on this device.
           </span>
         </div>
       )}
@@ -587,14 +628,15 @@ export const FocusView: React.FC = () => {
         <div className={timerCardClass}>
           <div className="focus-status-badge-wrap">
             {isOverdue ? (
-              <Badge variant="none">Deadline Passed</Badge>
+              <Badge variant="none">{hasMissionChecklist ? 'Time limit reached' : 'Deadline Passed'}</Badge>
             ) : isNear ? (
               <Badge variant="needs-review">[!] Almost out of time</Badge>
             ) : (
-              <Badge variant="status">Paced on Schedule</Badge>
+              <Badge variant="status">{activeRun.continuation ? 'Remaining steps' : 'In focus'}</Badge>
             )}
           </div>
 
+          <FocusChime key={activeRun.id} ended={isOverdue}/>
           {/* Zero-Dependency SVG Circular Countdown Ring framing digits */}
           <div className="focus-ring-frame">
             <svg
@@ -603,9 +645,12 @@ export const FocusView: React.FC = () => {
               height="240"
               viewBox="0 0 240 240"
               role="img"
-              aria-label={`Timer countdown ring: ${formatDigitalTime(remainingSecs)} remaining`}
+              aria-label={`Timer countdown ring: ${formatDigitalTime(displayedSeconds)} remaining`}
               className="focus-ring-svg"
             >
+              {Array.from({length:60},(_,i)=><line key={i} x1="120" x2="120" y1="4" y2={i%5===0?13:8}
+                stroke={i%5===0?'var(--green)':'var(--border-interactive)'} strokeWidth={i%5===0?2:1}
+                transform={'rotate('+(i*6)+' 120 120)'}/>)}
               <circle
                 cx="120"
                 cy="120"
@@ -627,7 +672,7 @@ export const FocusView: React.FC = () => {
                   2 *
                   Math.PI *
                   96 *
-                  (1 - Math.max(0, Math.min(1, remainingSecs / Math.max(1, (activeRun.limitMinutes || 25) * 60))))
+                  (1 - Math.max(0, Math.min(1, remainingSecs / Math.max(1, (timerMinutes || 25) * 60))))
                 }
                 strokeLinecap="round"
                 transform="rotate(-90 120 120)"
@@ -636,22 +681,31 @@ export const FocusView: React.FC = () => {
             </svg>
             <div className="focus-ring-overlay">
               <div className={digitsClass}>
-                {formatDigitalTime(remainingSecs)}
+                {formatDigitalTime(displayedSeconds)}
               </div>
             </div>
           </div>
 
           <div className={plainLineClass}>
-            {formatPlainLanguage(remainingSecs)}
+            {isOverdue && hasMissionChecklist ? 'Time to check in' : formatPlainLanguage(remainingSecs)}
           </div>
 
           <p className="focus-limit-meta font-mono tabular-nums">
-            Allotted limit: {activeRun.limitMinutes} minutes · Deadline:{' '}
-            {new Date(activeRun.deadlineAt).toLocaleTimeString()}
+            Allotted limit: {timerMinutes} minutes · Deadline:{' '}
+            {new Date(timerDeadline).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
           </p>
 
-          {/* Motivational quote when deadline passes */}
-          {isOverdue && motivationLine && (
+          {isOverdue && hasMissionChecklist && mission && <section className="mission-recovery" aria-label="Deadline options">
+            <strong>{mission.studySteps.length - remainingSteps.length} of {mission.studySteps.length} steps saved</strong>
+            <p>Log the time you studied{remainingSteps.length ? ' or continue with the steps left on your list.' : '.'}</p>
+            <Button variant="secondary" onClick={() => document.getElementById('focus-logged-minutes')?.focus()}>Log time studied</Button>
+            {!!remainingSteps.length && <Button variant="quiet" aria-expanded={planningRemaining} onClick={() => setPlanningRemaining(!planningRemaining)}>Plan remaining steps</Button>}
+            {planningRemaining && !!remainingSteps.length && <div className="mission-continuation">
+              <ul>{remainingSteps.map(step => <li key={step.title}><MathMarkdown inline content={step.title} /> · {step.estimateMinutes} min</li>)}</ul>
+              <Button variant="primary" onClick={confirmContinuation}>Continue for {followUpMinutes} minutes</Button>
+            </div>}
+          </section>}
+          {isOverdue && activeRun.kind === 'free' && motivationLine && (
             <div className="focus-motivation-box">
               <p className="focus-motivation-text">"{motivationLine.text}"</p>
               {motivationLine.author && (
@@ -664,31 +718,7 @@ export const FocusView: React.FC = () => {
         {/* Mission Checklist & Short Test Section */}
         {activeRun.kind === 'mission' && mission && (
           <div className="focus-checklist-card">
-            <h2 className="focus-section-heading">
-              Mission Study Steps & Verification Checklist
-            </h2>
-
-            <div className="focus-steps-list">
-              {mission.studySteps.map((step, idx) => (
-                <label
-                  key={idx}
-                  className={`focus-step-label ${checklist[idx] ? 'focus-step-label--checked' : ''}`}
-                >
-                  <input
-                    type="checkbox"
-                    checked={!!checklist[idx]}
-                    onChange={() => handleToggleStep(idx)}
-                    className="focus-step-checkbox"
-                  />
-                  <div>
-                    <strong>{step.title}</strong>
-                    <div className="focus-step-body">
-                      <MathMarkdown content={step.body} />
-                    </div>
-                  </div>
-                </label>
-              ))}
-            </div>
+            <MissionChecklist key={activeRun.id} steps={mission.studySteps} checked={checklist} toggle={handleToggleStep} />
 
             <div className="focus-reflection-section">
               <button
@@ -770,8 +800,10 @@ export const FocusView: React.FC = () => {
               max="1440"
               className="focus-minutes-input font-mono tabular-nums"
               value={loggedMinutesInput}
-              onChange={(e) => setLoggedMinutesInput(e.target.value)}
+              onChange={(e) => { setLoggedMinutesInput(e.target.value); setLoggedMinutesError(null); }}
+              {...getFieldValidationProps(loggedMinutesError, 'logged-minutes-error')}
             />
+            <FieldError id="logged-minutes-error" error={loggedMinutesError} />
           </div>
 
           {activeRun.sharedTopicId && (
@@ -787,8 +819,8 @@ export const FocusView: React.FC = () => {
                   setSharedTopicProgress(e.target.value as SharedStudyState | '')
                 }
               >
-                <option value="Studying">Mark Studying (both tracks)</option>
-                <option value="Studied">Mark Studied (both tracks)</option>
+                <option value="Studying">Mark Studying (shared)</option>
+                <option value="Studied">Mark Studied (shared)</option>
                 <option value="">Keep current status</option>
               </select>
             </div>
@@ -811,7 +843,7 @@ export const FocusView: React.FC = () => {
         title="Mission Test Passed!"
       >
         <p className="focus-dialog-copy">
-          You completed all study steps and achieved a passing score on the topic test. Would you like to mark this topic as Mastered in your Syllabus Tracker?
+          Would you like to mark this topic as Mastered for GATE EC? This manual override can be changed in Tracker.
         </p>
         <div className="focus-dialog-actions">
           <Button
@@ -824,7 +856,7 @@ export const FocusView: React.FC = () => {
             variant="primary"
             onClick={() => {
               if (masteredOfferTopicId) {
-                storageAdapter.updateProgress(masteredOfferTopicId, { status: 'mastered' });
+                markManually(masteredOfferTopicId);
               }
               setMasteredOfferTopicId(null);
             }}

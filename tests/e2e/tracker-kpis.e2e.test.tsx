@@ -1,3 +1,4 @@
+import {restoreWorkbook} from '../fixtures/workbook';
 import { cleanup, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { storageAdapter } from '@/data/storage/storage-adapter';
@@ -15,41 +16,29 @@ describe('TrackerView UI E2E — Feature #6: Trajectory & Weightage KPIs (Tiers 
     vi.restoreAllMocks();
   });
 
-  it('[Tier 1] displays GATE 2025 EC historical trajectory (21.33, Score 307, AIR 14,837, Cutoff 25.0)', () => {
+  it('[Tier 1] shows no personal mock history in an empty workspace', () => {
     mountTrackerView();
     openTrajectoryOrOverview();
-
-    const bodyText = document.body.textContent ?? '';
-    expect(bodyText).toMatch(/2025/);
-    expect(bodyText).toMatch(/21\.33/);
-    expect(bodyText).toMatch(/307/);
-    expect(bodyText).toMatch(/14,?837/);
-    expect(bodyText).toMatch(/25\.0/);
+    expect(screen.getByText(/Log your first mock/)).toBeVisible();
+    expect(document.body.textContent).not.toMatch(/21\.33|37\.33|65\.00/);
   });
 
-  it('[Tier 1] displays GATE 2026 EC historical trajectory (37.33, Score 483, AIR 5,459 / 95,752, Cutoff 26.4)', () => {
+  it('[Tier 1] displays the latest three student mocks in date order', () => {
+    restoreWorkbook(true);
     mountTrackerView();
     openTrajectoryOrOverview();
-
-    const bodyText = document.body.textContent ?? '';
-    expect(bodyText).toMatch(/2026/);
-    expect(bodyText).toMatch(/37\.33/);
-    expect(bodyText).toMatch(/483/);
-    expect(bodyText).toMatch(/5,?459/);
-    expect(bodyText).toMatch(/95,?752/);
-    expect(bodyText).toMatch(/26\.4/);
+    expect(document.body.textContent).toContain('74.5 / 100');
+    expect(document.body.textContent).toContain('MT-01');
+    expect(document.body.textContent).not.toContain('MT-10');
   });
 
-  it('[Tier 1] displays GATE 2027 Target (65.00, AIR < 1,000), YoY gain (+16.00), and gap (+27.67)', () => {
+  it('[Tier 1] keeps fractional scores and separates them from marks targets', () => {
+    restoreWorkbook(true);
+    storageAdapter.updateMock('mock-1',{score:79.25});
     mountTrackerView();
     openTrajectoryOrOverview();
-
-    const bodyText = document.body.textContent ?? '';
-    expect(bodyText).toMatch(/2027/);
-    expect(bodyText).toMatch(/65\.00/);
-    expect(bodyText).toMatch(/1,?000/);
-    expect(bodyText).toMatch(/\+?16\.00/);
-    expect(bodyText).toMatch(/\+?27\.67/);
+    expect(document.body.textContent).toContain('79.25 / 100');
+    expect(document.body.textContent).not.toContain('65.00+');
   });
 
   it('[Tier 1] displays all 11 ECE subjects with authoritative 10-year and 5-year averages', () => {
@@ -137,21 +126,19 @@ describe('TrackerView UI E2E — Feature #6: Trajectory & Weightage KPIs (Tiers 
     openTrajectoryOrOverview();
 
     const text = document.body.textContent ?? '';
-    expect(text).toMatch(/21\.33/);
+    expect(text).toContain('Log your first mock');
     expect(text).toMatch(/15\.0/);
     expect(text).not.toContain('undefined');
     expect(text).not.toMatch(/\bnull\b/i);
   });
 
-  it('[Tier 2] preserves exact two-decimal trajectory deltas (+16.00 and +27.67) without floating-point drift', () => {
+  it('[Tier 2] preserves explicit zero without inserting an old score', () => {
+    restoreWorkbook(true);
+    storageAdapter.updateMock('mock-1',{score:0});
     mountTrackerView();
     openTrajectoryOrOverview();
-
-    const text = document.body.textContent ?? '';
-    expect(text).toMatch(/16\.00/);
-    expect(text).toMatch(/27\.67/);
-    expect(text).not.toContain('27.670000000000002');
-    expect(text).not.toContain('16.000000000000004');
+    expect(screen.getByText('0 / 100')).toBeVisible();
+    expect(document.body.textContent).not.toContain('74.5 / 100');
   });
 
   it('[Tier 2] preserves all 11 subject rows across sort changes (if present) and state resets', () => {
@@ -182,7 +169,8 @@ describe('TrackerView UI E2E — Feature #6: Trajectory & Weightage KPIs (Tiers 
     expect(document.body.textContent ?? '').toMatch(/15\.0/);
   });
 
-  it('[Tier 2] keeps historical trajectory benchmarks stable after mutating Sprint and Test Series entries', () => {
+  it('[Tier 2] keeps student scores stable after mutating Sprint and Test Series entries', () => {
+    restoreWorkbook(true);
     storageAdapter.updateSprintTopic(2, { status: 'Mastered', done: 5, att: 10, cor: 9 });
     storageAdapter.updateTestSeriesEntry('ME-TW-01', { status: 'Completed', marks: 22 });
 
@@ -190,9 +178,7 @@ describe('TrackerView UI E2E — Feature #6: Trajectory & Weightage KPIs (Tiers 
     openTrajectoryOrOverview();
 
     const text = document.body.textContent ?? '';
-    expect(text).toMatch(/21\.33/);
-    expect(text).toMatch(/37\.33/);
-    expect(text).toMatch(/65\.00/);
-    expect(text).toMatch(/27\.67/);
+    expect(text).toContain('74.5 / 100');
+    expect(text).not.toContain('27.67');
   });
 });

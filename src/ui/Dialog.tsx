@@ -1,8 +1,9 @@
 import React, { useEffect, useId, useRef } from 'react';
 import { Button } from './Button';
+import { createPortal } from 'react-dom';
+import { CloseIcon } from './CloseIcon';
 import {
   INSTANT_TRANSITION,
-  POPOVER_TRANSITION,
   UI_SPRING,
   m,
   useMotionProviderActive,
@@ -22,7 +23,7 @@ const FOCUSABLE_SELECTOR =
 
 function getFocusableElements(container: HTMLElement): HTMLElement[] {
   return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
-    (el) => !el.hasAttribute('disabled') && !el.closest('[hidden], [aria-hidden="true"], [inert]'),
+    (el) => el.tabIndex >= 0 && !el.hasAttribute('disabled') && !el.closest('[hidden], [aria-hidden="true"], [inert]'),
   );
 }
 
@@ -62,8 +63,9 @@ export const Dialog: React.FC<DialogProps> = ({ isOpen, onClose, title, children
     const dialogEl = dialogRef.current;
     if (dialogEl && !dialogEl.contains(document.activeElement)) {
       const focusables = getFocusableElements(dialogEl);
-      if (focusables[0]) {
-        focusables[0].focus();
+      const first = focusables.find(el => el.hasAttribute('data-dialog-autofocus')) ?? focusables[0];
+      if (first) {
+        first.focus();
       } else {
         dialogEl.focus();
       }
@@ -108,7 +110,7 @@ export const Dialog: React.FC<DialogProps> = ({ isOpen, onClose, title, children
 
   if (!isOpen) return null;
 
-  return (
+  return createPortal(
     <m.div
       ref={dialogRef}
       role="dialog"
@@ -116,9 +118,6 @@ export const Dialog: React.FC<DialogProps> = ({ isOpen, onClose, title, children
       aria-labelledby={titleId}
       tabIndex={-1}
       className="polaris-dialog-backdrop"
-      initial={shouldAnimate ? { opacity: 0 } : false}
-      animate={{ opacity: 1 }}
-      transition={shouldAnimate ? POPOVER_TRANSITION : INSTANT_TRANSITION}
       onKeyDown={handleDialogKeyDown}
       onClick={(e) => {
         if (e.target === e.currentTarget) {
@@ -128,8 +127,8 @@ export const Dialog: React.FC<DialogProps> = ({ isOpen, onClose, title, children
     >
       <m.div
         className="polaris-dialog-panel"
-        initial={shouldAnimate ? { opacity: 0, y: 10, scale: 0.98 } : false}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
+        initial={shouldAnimate ? { y: 10, scale: 0.98 } : false}
+        animate={{ y: 0, scale: 1 }}
         transition={shouldAnimate ? UI_SPRING : INSTANT_TRANSITION}
       >
         <div className="polaris-dialog-header">
@@ -142,12 +141,13 @@ export const Dialog: React.FC<DialogProps> = ({ isOpen, onClose, title, children
             aria-label="Close dialog"
             className="polaris-dialog-close"
           >
-            ✕
+            <CloseIcon />
           </Button>
         </div>
 
         <div className="polaris-dialog-body">{children}</div>
       </m.div>
-    </m.div>
+    </m.div>,
+    document.body,
   );
 };

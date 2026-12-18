@@ -1,12 +1,17 @@
-import React from 'react';
+import { FormulaAtlas } from './FormulaAtlas';
+import { WorkedNotes } from './WorkedNotes';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { getRevisionSheet, getRevisionSheets } from '@/data/content/loader';
+import { contentLoader, getRevisionSheet, getRevisionSheets } from '@/data/content/loader';
+import { storageAdapter } from '@/data/storage/storage-adapter';
+import { getSharedTopicForRevisionSheet } from '@/domain/exam-tracks';
 import type { RevisionSheet, RevisionSheetBlock } from '@/domain/types';
 import { ActiveRecall, ActiveRecallGroup } from '@/ui/ActiveRecall';
 import { Button } from '@/ui/Button';
 import { KaTeXView } from '@/ui/KaTeXView';
 import { MathMarkdown } from '@/ui/MathMarkdown';
 import { StateBlock } from '@/ui/StateBlock';
+import { countTopicProgress, TopicProgressBar } from '@/ui/StudyMetrics';
 import { usePolarisReducedMotion } from '@/ui/motion';
 import { SheetDiagrams } from './SheetDiagrams';
 import './RevisionSheetsView.css';
@@ -100,6 +105,10 @@ function renderTablesContent(sheet: RevisionSheet): React.ReactNode {
   ));
 }
 
+function readSheetProgress() {
+  return { progress: storageAdapter.getAllProgress(), workspace: storageAdapter.getTrackWorkspaceState() };
+}
+
 export const RevisionSheetsView: React.FC = () => {
   const { sheetId } = useParams<{ sheetId?: string }>();
   const [searchParams] = useSearchParams();
@@ -107,11 +116,22 @@ export const RevisionSheetsView: React.FC = () => {
   const prefersReducedMotion = usePolarisReducedMotion();
 
   const allSheets = getRevisionSheets();
+  const topics = contentLoader.getSyllabus('gate-ece')?.topics ?? [];
+  const [{ progress, workspace }, setProgress] = useState(readSheetProgress);
+  useEffect(() => {
+    const refresh = () => setProgress(readSheetProgress());
+    const unsubscribe = storageAdapter.subscribe(refresh);
+    refresh();
+    return unsubscribe;
+  }, []);
   const requestedId = sheetId ?? searchParams.get('sheet') ?? undefined;
 
   const activeSheet: RevisionSheet | null = requestedId
     ? getRevisionSheet(requestedId)
     : (allSheets[0] ?? null);
+  const sharedTopicId = activeSheet && getSharedTopicForRevisionSheet(activeSheet.id);
+  const sharedTopic = sharedTopicId && workspace.topics.get(sharedTopicId);
+  const revisions = sharedTopic ? workspace.revisions.get(sharedTopic.id) ?? 0 : 0;
 
   const handleTocClick = (
     event: React.MouseEvent<HTMLAnchorElement>,
@@ -147,13 +167,22 @@ export const RevisionSheetsView: React.FC = () => {
 
   return (
     <div className="revision-sheets-view">
+      <div className="sheets-heading"><strong>Revision sheets</strong>
+        {activeSheet && <a href="#recall" onClick={e=>handleTocClick(e,'recall')}>Jump to recall ↓</a>}
+      </div>
+      <WorkedNotes/>
+      <FormulaAtlas/>
       <nav className="sheet-selector" aria-label="Revision sheets">
         {allSheets.map((s) => {
           const isCurrent = activeSheet?.id === s.id;
+          const related = topics.filter((topic) => s.relatedTopicIds.includes(topic.id));
+          const counts = countTopicProgress(related, progress);
           return (
             <Link
               key={s.id}
               to={`/sheets/${s.id}`}
+              aria-labelledby={'sheet-title-' + s.id}
+              aria-describedby={counts.lectures > 0 ? 'sheet-lectures-' + s.id : undefined}
               aria-current={isCurrent ? 'page' : undefined}
               className={[
                 'sheet-selector-link',
@@ -162,7 +191,14 @@ export const RevisionSheetsView: React.FC = () => {
                 .filter(Boolean)
                 .join(' ')}
             >
-              {s.title}
+              <span id={'sheet-title-' + s.id}>{s.title}</span>
+              {counts.lectures > 0 && (
+                <span className="sheet-selector-progress" id={'sheet-lectures-' + s.id}>
+                  {counts.lecturesDone} / {counts.lectures} topic lectures
+                  <TopicProgressBar done={counts.lecturesDone} total={counts.lectures}
+                    label={s.title + ' topic lectures completed'} />
+                </span>
+              )}
             </Link>
           );
         })}
@@ -378,6 +414,19 @@ export const RevisionSheetsView: React.FC = () => {
                     ))}
                   </div>
                 </ActiveRecallGroup>
+                {sharedTopic && (
+                  <div className="sheet-revision-action">
+                    <Button variant="primary" onClick={() => storageAdapter.incrementSharedTopicRevision(sharedTopic.id)}>
+                      Mark sheet revised
+                    </Button>
+                    {revisions>0 && <Button variant="quiet" onClick={()=>storageAdapter.undoLatestSharedTopicRevision(sharedTopic.id)}>
+                      Undo last revision
+                    </Button>}
+                    <span role="status">
+                      {sharedTopic.name} · {revisions} {revisions === 1 ? 'revision' : 'revisions'}
+                    </span>
+                  </div>
+                )}
               </div>
             </div>
           </section>

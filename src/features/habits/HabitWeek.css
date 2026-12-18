@@ -1,0 +1,77 @@
+.habit-week {
+  margin: var(--space-4) 0;
+  color: var(--ink);
+  min-width: 0;
+}
+
+.habit-week figcaption {
+  margin-bottom: var(--space-3);
+  font: 600 var(--font-small-size) / var(--font-small-line) var(--font-body);
+}
+
+.habit-week-strip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  max-width: 30rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.habit-week-strip li, .habit-week-date {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.habit-week-track {
+  display: flex;
+  align-items: flex-end;
+  width: var(--space-3);
+  height: var(--space-8);
+  overflow: hidden;
+  border-radius: var(--space-3);
+  background: var(--sage);
+  outline: 1px solid var(--border-interactive);
+  outline-offset: -1px;
+}
+
+.habit-week-track > span { width: 100%; background: var(--accent); }
+.habit-week-value, .habit-week-date {
+  font: var(--font-label-size) / var(--font-label-line) var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.habit-week-date { color: var(--muted); }
+.habit-week-date time {
+  display: grid;
+  place-content: center;
+  width: var(--space-5);
+  height: var(--space-5);
+}
+.habit-week-date time[aria-current="date"] {
+  color: var(--on-accent);
+  background: var(--accent);
+  font-weight: 700;
+  border-radius: var(--radius-control);
+}
+.habit-week-strip button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  width: 100%;
+  min-height: var(--touch-min);
+  background: transparent;
+  color: inherit;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+}
+.habit-week-strip button[aria-pressed="true"] { border-bottom-color: var(--accent); }
+.habit-week-strip button:disabled { cursor: default; }
+.habit-week-picker {
+  grid-template-columns: repeat(7, minmax(var(--touch-min), 1fr));
+  overflow-x: auto;
+  padding: var(--space-1);
+}

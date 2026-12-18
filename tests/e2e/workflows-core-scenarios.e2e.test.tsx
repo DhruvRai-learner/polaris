@@ -42,7 +42,7 @@ describe('Workflows Core Scenarios E2E — Tier 4 Baseline (S1, S5, S6)', { time
       target: { value: '2027-02-14' },
     });
     fireEvent.click(screen.getByRole('button', { name: /Save Target/i }));
-    expect(screen.getByText('Paper Day Set')).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Exam countdown' })).toHaveTextContent('Paper day · 14 Feb 2027');
     expect(screen.getByText(/lectures \/ day/i)).toBeInTheDocument();
 
     // 2. Missions (/missions): draw topic, tighten par time, accept

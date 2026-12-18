@@ -34,6 +34,9 @@ const hasConfiguredFirebaseEnv = Boolean(
 );
 
 const checks: Array<{ name: string; regex: RegExp; allowedInEnvMode?: boolean }> = [
+  { name: 'Private Studio drill material', regex: /studio-q-\d+|studio-practice\.json/i },
+  { name: 'Personal workbook data', regex: /302 \/ 632 lectures|69 done \/ 338 total|Core 15M quantitative speed drills|Minor arithmetic sign error in dependent source circuit|Geometric multiplicity for repeated eigenvalue|14,837|5,459/ },
+  ...(process.env.VITE_PUBLIC_GATE_2024 === 'approved' ? [] : [{ name: 'Unapproved paper', regex: /gate-ec-2024-q\d+/ }]),
   {
     name: 'Personal consumer email addresses',
     regex: /[A-Za-z0-9._%+-]+@(?:gmail|yahoo|outlook|hotmail|proton|icloud)\.[A-Za-z]{2,}/i,

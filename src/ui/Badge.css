@@ -41,10 +41,23 @@
   border-color: var(--wrong);
 }
 
+.polaris-badge-priority,
 .polaris-badge-gold {
   background-color: var(--surface);
   color: var(--gold-text);
   border-color: var(--gold);
+}
+
+.polaris-badge-weak {
+  color: var(--wrong-text);
+  border-color: var(--line);
+  background: var(--surface);
+}
+
+.polaris-badge-mastered {
+  color: var(--correct-text);
+  border-color: var(--line);
+  background: var(--sage);
 }
 
 .polaris-badge-status,

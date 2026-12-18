@@ -1,0 +1,303 @@
+[
+  {
+    "id": "rc",
+    "subject": "Network theory",
+    "title": "Charging a capacitor",
+    "problem": "An initially uncharged capacitor of $10\\,\\mu\\mathrm F$ charges through $2\\,\\mathrm{k}\\Omega$ from a 5 V source. Find its voltage after 20 ms.",
+    "steps": [
+      {
+        "reason": "Find the time constant from the resistance seen by the capacitor.",
+        "lines": [
+          "\\tau=R_{\\rm th} C",
+          "=2000\\cdot10^{-5}\\,\\mathrm s=20\\,\\mathrm{ms}"
+        ]
+      },
+      {
+        "reason": "Evaluate the rising response at one time constant.",
+        "lines": [
+          "v_C(t)=5(1-e^{-t/\\tau})",
+          "v_C(20\\,\\mathrm{ms})=5(1-e^{-1})",
+          "\\approx3.16\\,\\mathrm V"
+        ]
+      }
+    ],
+    "check": "The capacitor covers 63.2% of the gap to its final voltage. The remaining gap is 36.8%.",
+    "recall": "What changes if the resistance doubles?",
+    "answer": "The time constant becomes $40\\,\\mathrm{ms}$. At 20 ms the voltage is only $5(1-e^{-1/2})\\approx1.97\\,\\mathrm V$."
+  },
+  {
+    "id": "twoport",
+    "subject": "Network theory",
+    "title": "Measuring transfer impedance",
+    "problem": "A two-port has both reference currents pointing inward. With port 2 open, a 2 mA input produces 12 mV at port 2. Find $Z_{21}$.",
+    "steps": [
+      {
+        "reason": "Write the output equation for impedance parameters.",
+        "lines": [
+          "V_2=Z_{21}I_1+Z_{22}I_2"
+        ]
+      },
+      {
+        "reason": "An open port carries no current. Set $I_2=0$ and divide by the input current.",
+        "lines": [
+          "Z_{21}=\\left.\\frac{V_2}{I_1}\\right|_{I_2=0}",
+          "=\\frac{12\\,\\mathrm{mV}}{2\\,\\mathrm{mA}}=6\\,\\Omega"
+        ]
+      }
+    ],
+    "check": "Opening a port sets its current to zero. Its voltage can still be nonzero.",
+    "recall": "Which condition isolates $Y_{21}$?",
+    "answer": "Short port 2 so that $V_2=0$. Then $Y_{21}=I_2/V_1$."
+  },
+  {
+    "id": "gain",
+    "subject": "Analog circuits",
+    "title": "Inverting amplifier gain",
+    "problem": "An ideal op-amp has a grounded non-inverting input, negative feedback and ±12 V rails. A 0.2 V signal enters through $10\\,\\mathrm{k}\\Omega$. The feedback resistor is $47\\,\\mathrm{k}\\Omega$.",
+    "steps": [
+      {
+        "reason": "In linear operation the inverting input is at virtual ground. The input current flows through the feedback resistor.",
+        "lines": [
+          "i=\\frac{0.2}{10\\,000}=20\\,\\mu\\mathrm A"
+        ]
+      },
+      {
+        "reason": "The current flows from the summing node toward the output.",
+        "lines": [
+          "v_o=-iR_f",
+          "=-(20\\,\\mu\\mathrm A)(47\\,\\mathrm{k}\\Omega)",
+          "=-0.94\\,\\mathrm V"
+        ]
+      }
+    ],
+    "check": "The predicted output is within the supply rails. Always check that assumption before using a virtual short.",
+    "recall": "Would the gain equation hold for a 4 V input?",
+    "answer": "It predicts $-18.8\\,\\mathrm V$, beyond the negative rail. The amplifier saturates."
+  },
+  {
+    "id": "adc",
+    "subject": "Digital circuits",
+    "title": "ADC step size and code",
+    "problem": "An ideal 10-bit unipolar ADC divides 0 to 5 V into equal bins and rounds down. Find the code for a 2 V input.",
+    "steps": [
+      {
+        "reason": "Count the bins, including code zero.",
+        "lines": [
+          "2^{10}=1024",
+          "\\Delta=\\frac{5\\,\\mathrm V}{1024}\\approx4.883\\,\\mathrm{mV}"
+        ]
+      },
+      {
+        "reason": "Divide using the exact step before rounding.",
+        "lines": [
+          "k=\\left\\lfloor\\frac{V_{\\rm in}}{\\Delta}\\right\\rfloor",
+          "=\\left\\lfloor\\frac{2\\cdot1024}{5}\\right\\rfloor=409"
+        ]
+      }
+    ],
+    "check": "The largest code is 1023. There are still 1024 bins.",
+    "recall": "What code represents exactly 2.5 V?",
+    "answer": "The input sits at the start of bin 512. The code is 512."
+  },
+  {
+    "id": "clock",
+    "subject": "Digital circuits",
+    "title": "Setup time and hold time",
+    "problem": "At zero clock skew, the maximum clock-to-Q and logic delays are 2 ns and 7 ns. Setup takes 1 ns. The minimum delays are 0.3 ns and 0.2 ns, with a 0.7 ns hold requirement.",
+    "steps": [
+      {
+        "reason": "Use the longest path to set the clock period.",
+        "lines": [
+          "T_{\\min}=(2+7+1)\\,\\mathrm{ns}",
+          "f_{\\max}=\\frac{1}{10\\,\\mathrm{ns}}=100\\,\\mathrm{MHz}"
+        ]
+      },
+      {
+        "reason": "Use the shortest path to check hold slack.",
+        "lines": [
+          "s_h=(0.3+0.2-0.7)\\,\\mathrm{ns}",
+          "=-0.2\\,\\mathrm{ns}"
+        ]
+      }
+    ],
+    "check": "The setup limit is 100 MHz, but the path fails hold. Increasing the period cannot repair that failure.",
+    "recall": "How much additional minimum delay is needed?",
+    "answer": "At least $0.2\\,\\mathrm{ns}$ under these assumptions. Recheck setup after adding delay."
+  },
+  {
+    "id": "poles",
+    "subject": "Control systems",
+    "title": "Peak time and overshoot",
+    "problem": "A standard unity-gain second-order low-pass system has no finite zeros. Its damping ratio is $0.5$ and its natural frequency is $10\\,\\mathrm{rad/s}$. Find the first peak and percentage overshoot for a unit step.",
+    "steps": [
+      {
+        "reason": "Use the damped frequency to locate the peak.",
+        "lines": [
+          "\\omega_d=\\omega_n\\sqrt{1-\\zeta^2}",
+          "=5\\sqrt{3}\\,\\mathrm{rad/s}",
+          "t_p=\\frac{\\pi}{\\omega_d}\\approx0.363\\,\\mathrm s"
+        ]
+      },
+      {
+        "reason": "The decay envelope sets the overshoot.",
+        "lines": [
+          "M_p=100e^{-\\pi\\zeta/\\sqrt{1-\\zeta^2}}\\%",
+          "=100e^{-\\pi/\\sqrt3}\\%\\approx16.3\\%"
+        ]
+      }
+    ],
+    "check": "These formulas assume an underdamped canonical second-order response. A numerator zero can change the peak.",
+    "recall": "Double the natural frequency at fixed damping. What changes?",
+    "answer": "The peak time halves. The percentage overshoot stays the same."
+  },
+  {
+    "id": "roc",
+    "subject": "Signals and systems",
+    "title": "A pole and its region of convergence",
+    "problem": "Consider the causal sequence $x[n]=(1/2)^n u[n]$. Find its Z-transform and determine whether it is absolutely summable.",
+    "steps": [
+      {
+        "reason": "Recognise a geometric series starting at zero.",
+        "lines": [
+          "X(z)=\\sum_{n=0}^{\\infty}\\left(\\frac{z^{-1}}{2}\\right)^n",
+          "=\\frac{1}{1-\\frac12 z^{-1}}"
+        ]
+      },
+      {
+        "reason": "The ratio must have magnitude below one. The region includes the unit circle.",
+        "lines": [
+          "\\left|\\frac{1}{2z}\\right|<1\\ \\Rightarrow\\ |z|>\\frac12",
+          "\\sum_n |x[n]|=\\frac{1}{1-1/2}=2"
+        ]
+      }
+    ],
+    "check": "An algebraic transform alone does not tell you which sequence it describes. Include the region of convergence.",
+    "recall": "What if the same expression has a region inside radius 0.5?",
+    "answer": "It represents a left-sided sequence. Its region excludes the unit circle, so it is not absolutely summable."
+  },
+  {
+    "id": "am",
+    "subject": "Communications",
+    "title": "Power in AM sidebands",
+    "problem": "A conventional single-tone AM transmitter has 100 W of carrier power and a modulation index of 0.8. Find the transmitted power and efficiency.",
+    "steps": [
+      {
+        "reason": "Two equal sidebands share the modulation power.",
+        "lines": [
+          "P_{\\rm SB}=\\frac{\\mu^2}{2}P_c",
+          "=\\frac{0.8^2}{2}(100)=32\\,\\mathrm W"
+        ]
+      },
+      {
+        "reason": "Add the carrier before finding the useful fraction.",
+        "lines": [
+          "P_t=100+32=132\\,\\mathrm W",
+          "\\eta=\\frac{32}{132}\\times100\\%\\approx24.2\\%"
+        ]
+      }
+    ],
+    "check": "The 32 W is shared by both sidebands. Each carries 16 W.",
+    "recall": "What is the efficiency at a modulation index of one?",
+    "answer": "For conventional single-tone AM, $\\eta=1/(2+1)=1/3$, or about 33.3%."
+  },
+  {
+    "id": "vswr",
+    "subject": "Electromagnetics",
+    "title": "Reflections on a transmission line",
+    "problem": "A lossless 50 Ω line is terminated in a 100 Ω resistor. Find the load reflection coefficient and voltage standing wave ratio.",
+    "steps": [
+      {
+        "reason": "Divide the impedance difference by the sum.",
+        "lines": [
+          "\\Gamma_L=\\frac{Z_L-Z_0}{Z_L+Z_0}",
+          "=\\frac{100-50}{100+50}=\\frac13"
+        ]
+      },
+      {
+        "reason": "Use the magnitude for the wave ratio.",
+        "lines": [
+          "\\mathrm{VSWR}=\\frac{1+|\\Gamma_L|}{1-|\\Gamma_L|}",
+          "=\\frac{4/3}{2/3}=2"
+        ]
+      }
+    ],
+    "check": "The reflection coefficient is an amplitude ratio. Reflected power is proportional to its squared magnitude.",
+    "recall": "What changes with a 25 Ω load?",
+    "answer": "The reflection coefficient becomes $-1/3$. The standing wave ratio stays at 2."
+  },
+  {
+    "id": "drift",
+    "subject": "Electronic devices",
+    "title": "From carrier density to resistivity",
+    "problem": "In n-type silicon, neglect hole conduction. The electron density is $10^{15}\\,\\mathrm{cm}^{-3}$ and mobility is $1250\\,\\mathrm{cm^2/(V\\,s)}$.",
+    "steps": [
+      {
+        "reason": "Keep lengths in centimetres throughout and use the magnitude of the electronic charge.",
+        "lines": [
+          "\\sigma\\approx qn\\mu_n",
+          "=(1.6\\times10^{-19})(10^{15})(1250)",
+          "=0.20\\,\\mathrm{S/cm}"
+        ]
+      },
+      {
+        "reason": "Take the reciprocal to get resistivity.",
+        "lines": [
+          "\\rho=\\frac{1}{\\sigma}=5\\,\\Omega\\,\\mathrm{cm}"
+        ]
+      }
+    ],
+    "check": "Resistivity describes the material. Resistance also depends on its dimensions.",
+    "recall": "What happens if the electron density doubles at fixed mobility?",
+    "answer": "Conductivity doubles and resistivity falls to $2.5\\,\\Omega\\,\\mathrm{cm}$."
+  },
+  {
+    "id": "strain",
+    "subject": "Instrumentation",
+    "title": "Reading a strain gauge",
+    "problem": "A 120 Ω metallic gauge has gauge factor 2. It experiences 500 microstrain in tension. Find the change in resistance.",
+    "steps": [
+      {
+        "reason": "Convert microstrain to a dimensionless fraction.",
+        "lines": [
+          "\\epsilon=500\\times10^{-6}",
+          "\\frac{\\Delta R}{R}=GF\\cdot\\epsilon=0.001"
+        ]
+      },
+      {
+        "reason": "Multiply by the original resistance.",
+        "lines": [
+          "\\Delta R=120(0.001)=0.12\\,\\Omega",
+          "R_{\\rm new}=120.12\\,\\Omega"
+        ]
+      }
+    ],
+    "check": "Microstrain is a ratio. A value of 500 microstrain corresponds to 0.05% extension.",
+    "recall": "What happens under equal compression?",
+    "answer": "For the same positive gauge factor, the change reverses sign. The resistance becomes $119.88\\,\\Omega$."
+  },
+  {
+    "id": "bayes",
+    "subject": "Engineering mathematics",
+    "title": "Bayes’ rule for a faulty chip",
+    "problem": "Line A produces 60% of chips with a 2% defect rate. Line B produces the rest with a 5% defect rate. A chip is defective. How likely is it to have come from line B?",
+    "steps": [
+      {
+        "reason": "Combine the two mutually exclusive paths to a defect.",
+        "lines": [
+          "P(D)=0.6(0.02)+0.4(0.05)",
+          "=0.032"
+        ]
+      },
+      {
+        "reason": "Keep only the defective chips from B in the numerator.",
+        "lines": [
+          "P(B\\mid D)=\\frac{P(D\\mid B)P(B)}{P(D)}",
+          "=\\frac{0.02}{0.032}=0.625"
+        ]
+      }
+    ],
+    "check": "The answer is 62.5%. The denominator is the probability of a defect across both lines.",
+    "recall": "If both defect rates were equal and nonzero, what would the answer be?",
+    "answer": "The defect would give no information about the line. The answer would be the original 40%."
+  }
+]

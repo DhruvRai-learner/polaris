@@ -1,0 +1,21 @@
+.study-setup{display:grid;gap:16px;padding-block:6px;font:400 15px/1.5 var(--font-body);color:var(--ink)}
+.study-setup p,.setup-intro p{margin:0;color:var(--muted)}
+.study-setup label{display:grid;gap:6px;font-weight:550}
+.study-setup button,.study-setup select,.study-setup input:not([type=checkbox]),.setup-intro button,.demo-bar button,.mastery-actions button,.draft-status button,.resume-practice,.draft-conflicts button{min-height:44px;border:1px solid var(--border-interactive);border-radius:9px;background:var(--surface);color:var(--green);padding:8px 12px;font:600 14px var(--font-body);cursor:pointer;min-width:0;max-width:100%}
+.study-setup button[aria-pressed=true],.study-setup button.btn-primary,.setup-intro button:first-of-type{color:var(--on-green);background:var(--green);border-color:var(--green)}
+.exam-picker,.setup-days{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.setup-days{grid-template-columns:repeat(auto-fit,minmax(70px,1fr))}
+.study-setup .prior-topic{display:flex;align-items:center;min-height:44px;gap:10px;font-weight:400}
+.prior-topic input{accent-color:var(--green);width:18px;height:18px}
+.study-setup summary{cursor:pointer;min-height:44px;padding-block:10px}
+.setup-buttons,.setup-intro,.demo-bar,.mastery-actions,.draft-status{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.setup-intro,.demo-bar{background:var(--sage);border-radius:var(--radius-card);padding:14px 16px;gap:10px;margin:0 0 14px;font-size:14px}
+.setup-intro p,.demo-bar button{margin-right:auto}
+.setup-intro button:not(:first-of-type){border-color:transparent;background:transparent}
+.review-line,.draft-status{border-block-start:1px solid var(--line);padding-block:12px}
+.review-line p{margin:8px 0}
+.draft-status{justify-content:space-between;font-size:14px;color:var(--muted)}
+.draft-conflicts{margin:12px 0;padding:18px;border:1px solid var(--gold-text);border-radius:14px;background:var(--surface)}
+.draft-conflicts fieldset{min-width:0;border:none}
+.draft-conflicts button,.resume-practice{margin:6px 8px 6px 0}
+@media(max-width:540px){.setup-intro p{flex-basis:100%}.setup-intro{padding:12px}.setup-intro button{padding-inline:10px}}

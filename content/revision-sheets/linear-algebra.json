@@ -11,7 +11,7 @@
   "specStrip": [
     {
       "label": "Key formula",
-      "content": "$\\sum\\lambda = \\mathrm{Tr}(A),\\ \\prod\\lambda = \\det(A)$"
+      "content": "$\\sum \\lambda_i = \\operatorname{Tr}(A)$, $\\prod \\lambda_i = \\det(A)$"
     },
     {
       "label": "Units and dimensions",

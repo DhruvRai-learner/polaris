@@ -1,3 +1,4 @@
+import {restoreWorkbook} from '../fixtures/workbook';
 import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { storageAdapter } from '@/data/storage/storage-adapter';
@@ -16,6 +17,7 @@ import {
 describe('TrackerView UI E2E — Feature #10: Existing Tabs & Content Compliance (Tiers 1-2)', { timeout: 60000 }, () => {
   beforeEach(() => {
     resetE2EState();
+    restoreWorkbook();
   });
 
   afterEach(() => {
@@ -68,7 +70,7 @@ describe('TrackerView UI E2E — Feature #10: Existing Tabs & Content Compliance
     const updated = storageAdapter.getProgress('general-aptitude-verbal-reasoning');
     expect(updated?.status).toBe('mastered');
     expect(updated?.formulaStatus).toBe('Updated');
-    expect(document.body.textContent ?? '').toMatch(/8\s*\/\s*39/);
+    expect(document.body.textContent ?? '').toMatch(/1\s*\/\s*39/);
   });
 
   it('[Tier 1] switches smoothly across all existing and new tabs with zero NaN or undefined', () => {

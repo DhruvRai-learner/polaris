@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { fireEvent, render, screen, within } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { fireEvent, render, screen, within, waitFor } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { getExamTracksCatalog } from '@/data/content/exam-tracks-catalog';
 import { storageAdapter } from '@/data/storage/storage-adapter';
 import { getTopicsForTrack } from '@/domain/exam-tracks';
 import { CountdownView } from '@/features/countdown/CountdownView';
+import { MissionsView } from '@/features/missions/MissionsView';
 import { FocusView } from '@/features/focus/FocusView';
 import { StudyPlanPanel } from '@/features/tracker/StudyPlanPanel';
 
@@ -16,7 +17,7 @@ describe('Check 3: Today Decision Engine, Draft->Confirm Schedule & Session Logg
     storageAdapter.setTrackSelected('rrb-je', true);
   });
 
-  it('creates milestones & weekly availability, previews draft, confirms bookings, and logs a suggested session ONCE across reloads', () => {
+  it('creates milestones & weekly availability, previews draft, confirms bookings, and logs a suggested session ONCE across reloads', async () => {
     const catalog = getExamTracksCatalog();
 
     // 1. Configure planner: add upcoming RRB mock before GATE, confirm draft schedule
@@ -73,15 +74,22 @@ describe('Check 3: Today Decision Engine, Draft->Confirm Schedule & Session Logg
 
     const { unmount: unmountToday1 } = render(
       <MemoryRouter>
-        <CountdownView />
+        <Routes>
+          <Route path="/" element={<CountdownView />} />
+          <Route path="/missions" element={<MissionsView />} />
+          <Route path="/focus" element={<div>Focus opened</div>} />
+        </Routes>
       </MemoryRouter>,
     );
 
     const sessionCard = screen.getByRole('region', { name: /Next Study Session/i });
-    expect(within(sessionCard).getByText(/Number systems and Boolean algebra/i)).toBeInTheDocument();
+    const missionLink = within(sessionCard).getByRole('link', { name: /Open mission checklist/i });
+    expect(missionLink).toHaveAttribute('href', '/missions?topicId=digital-boolean-algebra-kmaps');
 
     // Start suggested session from Today
-    fireEvent.click(within(sessionCard).getByRole('button', { name: /Start Session/i }));
+    fireEvent.click(missionLink);
+    fireEvent.click(screen.getByRole('button', { name: /Accept Mission and Start Timer/i }));
+    await waitFor(() => expect(screen.getByText('Focus opened')).toBeInTheDocument());
     unmountToday1();
 
     const activeRun = storageAdapter.getActiveRun();
@@ -131,7 +139,7 @@ describe('Check 3: Today Decision Engine, Draft->Confirm Schedule & Session Logg
     );
     const updatedState = storageAdapter.getTrackWorkspaceState();
     expect(updatedState.studySessions).toHaveLength(1);
-    expect(screen.getByText(/45 mins total logged/i)).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Weekly study activity' })).toHaveTextContent('45 min logged');
     unmountToday2();
   });
 });

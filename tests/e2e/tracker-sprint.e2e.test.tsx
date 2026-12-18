@@ -1,3 +1,4 @@
+import {restoreWorkbook} from '../fixtures/workbook';
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { storageAdapter } from '@/data/storage/storage-adapter';
@@ -12,6 +13,7 @@ import {
 describe('TrackerView UI E2E — Feature #7: 40-Day Sprint UI (Tiers 1-2)', { timeout: 60000 }, () => {
   beforeEach(() => {
     resetE2EState();
+    restoreWorkbook();
   });
 
   afterEach(() => {

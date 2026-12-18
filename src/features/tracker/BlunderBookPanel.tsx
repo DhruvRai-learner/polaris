@@ -10,12 +10,15 @@ import { Dialog } from '@/ui/Dialog';
 import { FieldError, getFieldValidationProps } from '@/ui/FieldError';
 import { MathMarkdown } from '@/ui/MathMarkdown';
 import { StateBlock } from '@/ui/StateBlock';
+import { StudyDisclosure } from '@/ui/StudyDisclosure';
+import { SmartNoteCallout } from '@/ui/SmartNoteCallout';
 import { getDefaultWikilinkContext } from '@/ui/WikilinkText';
 import './TrackerView.css';
 
 interface BlunderBookPanelProps {
   blunders: readonly BlunderEntry[];
   highlightedBlunderId?: string | null;
+  focusRequestKey?: string;
   wikilinkContext?: WikilinkResolutionContext;
 }
 
@@ -45,12 +48,23 @@ function formatSourceLabel(source: BlunderSource): string {
 export const BlunderBookPanel: React.FC<BlunderBookPanelProps> = ({
   blunders,
   highlightedBlunderId = null,
+  focusRequestKey,
   wikilinkContext,
 }) => {
   const [subjectFilter, setSubjectFilter] = useState<string>('ALL');
   const [errorTypeFilter, setErrorTypeFilter] = useState<'ALL' | BlunderErrorType>('ALL');
   const [resolutionFilter, setResolutionFilter] = useState<ResolutionFilter>('ALL');
   const [search, setSearch] = useState('');
+  const [openEntries, setOpenEntries] = useState<Set<string>>(new Set());
+
+  const toggleEntry = (id: string, open: boolean) => {
+    setOpenEntries((previous) => {
+      const next = new Set(previous);
+      if (open) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  };
 
   // Add Blunder modal state
   const [isAddOpen, setIsAddOpen] = useState(false);
@@ -73,11 +87,17 @@ export const BlunderBookPanel: React.FC<BlunderBookPanelProps> = ({
 
   useEffect(() => {
     if (!highlightedBlunderId) return;
-    const el = highlightedCardRef.current;
-    if (el && typeof el.scrollIntoView === 'function') {
-      el.scrollIntoView({ block: 'nearest' });
-    }
-  }, [highlightedBlunderId]);
+    setSubjectFilter('ALL');
+    setErrorTypeFilter('ALL');
+    setResolutionFilter('ALL');
+    setSearch('');
+    toggleEntry(highlightedBlunderId, true);
+    const frame = requestAnimationFrame(() => {
+      highlightedCardRef.current?.scrollIntoView?.({ block: 'nearest' });
+      highlightedCardRef.current?.querySelector<HTMLButtonElement>('.study-disclosure-trigger')?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [highlightedBlunderId, focusRequestKey]);
 
   const subjectOptions = useMemo(() => {
     const seen = new Set<string>(SUBJECT_WEIGHTAGES.map((s) => s.subject));
@@ -194,7 +214,7 @@ export const BlunderBookPanel: React.FC<BlunderBookPanelProps> = ({
           </div>
 
           <div className="tracker-section-actions">
-            <RevealAllButton />
+            <RevealAllButton onRevealAll={() => setOpenEntries(new Set(filteredBlunders.map(entry => entry.id)))} />
             <Button variant="primary" onClick={openAddModal}>
               Add Blunder
             </Button>
@@ -315,7 +335,12 @@ export const BlunderBookPanel: React.FC<BlunderBookPanelProps> = ({
                   .filter(Boolean)
                   .join(' ')}
               >
-                <div className="tracker-blunder-body">
+                <StudyDisclosure
+                  title={entry.title}
+                  heading="h3"
+                  open={openEntries.has(entry.id)}
+                  onToggle={(open) => toggleEntry(entry.id, open)}
+                >
                   <div className="tracker-blunder-badges">
                     <NoteTierBadge tier={meta.noteTier} />
                     <Badge variant="status">{entry.subject}</Badge>
@@ -326,14 +351,14 @@ export const BlunderBookPanel: React.FC<BlunderBookPanelProps> = ({
                     </Badge>
                   </div>
 
-                  <h3 className="tracker-blunder-title">{entry.title}</h3>
-                  <MathMarkdown
-                    className="tracker-blunder-note"
-                    content={entry.note}
-                    wikilinkContext={effectiveWikilinkContext}
-                  />
-
-                  <ActiveRecall label="Fix Heuristic and Re-derivation">
+                  <SmartNoteCallout kind="trap" title="Mistake to avoid">
+                    <MathMarkdown
+                      className="tracker-blunder-note"
+                      content={entry.note}
+                      wikilinkContext={effectiveWikilinkContext}
+                    />
+                  </SmartNoteCallout>
+                  <ActiveRecall label="Solution">
                     <div className="tracker-blunder-recall-body">
                       <p className="tracker-blunder-recall-label">Fix Heuristic</p>
                       <MathMarkdown
@@ -353,25 +378,24 @@ export const BlunderBookPanel: React.FC<BlunderBookPanelProps> = ({
                       Logged: {entry.createdAt.slice(0, 10)}
                     </span>
                   ) : null}
-                </div>
-
-                <div className="tracker-blunder-actions">
-                  <Button
-                    variant="secondary"
-                    aria-pressed={entry.resolved}
-                    onClick={() => storageAdapter.toggleBlunderResolved(entry.id)}
-                  >
-                    {entry.resolved ? 'Reopen' : 'Mark Resolved'}
-                  </Button>
-                  {entry.canDelete ? (
+                  <div className="tracker-blunder-actions">
                     <Button
-                      variant="danger"
-                      onClick={() => storageAdapter.deleteBlunder(entry.id)}
+                      variant="secondary"
+                      aria-pressed={entry.resolved}
+                      onClick={() => storageAdapter.toggleBlunderResolved(entry.id)}
                     >
-                      Delete
+                      {entry.resolved ? 'Reopen' : 'Mark Reviewed'}
                     </Button>
-                  ) : null}
-                </div>
+                    {entry.canDelete && (
+                      <Button
+                        variant="danger"
+                        onClick={() => storageAdapter.deleteBlunder(entry.id)}
+                      >
+                        Delete
+                      </Button>
+                    )}
+                  </div>
+                </StudyDisclosure>
               </article>
             );
           })}

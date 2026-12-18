@@ -13,13 +13,14 @@ import {
   formatScheduleSummary,
   listScheduledDueDates,
 } from '@/domain/habits';
-import { addDaysToIsoDate, weekdayOfIsoDate } from '@/domain/study-planner';
+import { addDaysToIsoDate } from '@/domain/study-planner';
 import type { ExamTrackId, HabitDefinition, HabitScheduleMode, WeekdayIndex } from '@/domain/types';
 import { Badge } from '@/ui/Badge';
 import { Button } from '@/ui/Button';
 import { FieldError } from '@/ui/FieldError';
 import { StateBlock } from '@/ui/StateBlock';
 import { HabitCreationModal } from './HabitCreationModal';
+import { HabitWeek } from './HabitWeek';
 import './HabitHistoryPanel.css';
 
 interface HabitHistoryPanelProps {
@@ -64,14 +65,6 @@ export const HabitHistoryPanel: React.FC<HabitHistoryPanelProps> = ({ id, role }
   }, []);
 
   const allHabits = useMemo(() => [...workspace.habits.values()], [workspace.habits]);
-
-  const recentDates = useMemo(() => {
-    const dates: string[] = [];
-    for (let offset = 9; offset >= 0; offset -= 1) {
-      dates.push(addDaysToIsoDate(todayLocal, -offset));
-    }
-    return dates;
-  }, [todayLocal]);
 
   const safeSelectedDate =
     isValidCalendarDate(selectedDate) && selectedDate <= todayLocal ? selectedDate : todayLocal;
@@ -222,26 +215,8 @@ export const HabitHistoryPanel: React.FC<HabitHistoryPanelProps> = ({ id, role }
           </div>
         </div>
 
-        <div className="habit-recent-strip" role="group" aria-label="Recent calendar dates">
-          {recentDates.map((dateStr) => {
-            const wday = weekdayOfIsoDate(dateStr);
-            const active = dateStr === safeSelectedDate;
-            return (
-              <button
-                key={dateStr}
-                type="button"
-                className={
-                  active ? 'habit-date-pill habit-date-pill--active' : 'habit-date-pill'
-                }
-                aria-pressed={active}
-                onClick={() => setSelectedDate(dateStr)}
-              >
-                <span className="habit-date-pill-day">{WEEKDAY_SHORT_LABELS[wday]}</span>
-                <span className="font-mono tabular-nums">{dateStr.slice(5)}</span>
-              </button>
-            );
-          })}
-        </div>
+        <HabitWeek today={todayLocal} workspace={workspace} selectedDate={safeSelectedDate}
+          onSelect={setSelectedDate} />
       </section>
 
       {selectedDayCards.length === 0 ? (

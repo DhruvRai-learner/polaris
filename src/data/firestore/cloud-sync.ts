@@ -594,7 +594,7 @@ export function startStudyEventSync(
     active && Boolean(driver) && driver!.currentUid() === uid;
 
   const runSync = async (): Promise<void> => {
-    if (!active) return;
+    if (!active || storageAdapter.isDemo() || storageAdapter.readOnly) return;
     if (inFlight) {
       queued = true;
       return;
@@ -611,7 +611,7 @@ export function startStudyEventSync(
       do {
         queued = false;
         const remoteDocs = await driver.fetchRemoteDocsAfter(uid, cursor);
-        if (!isStillOwner(driver)) return;
+        if (!isStillOwner(driver) || storageAdapter.isDemo()) return;
 
         const parsedRemote: TrackStudyEvent[] = [];
         for (const remoteDoc of remoteDocs) {
@@ -774,7 +774,7 @@ const cloudListeners = new Set<() => void>();
 function notifyCloudSubscribers(): void {
   const nextConfigured = hasFirebaseConfig();
   const nextItems =
-    nextConfigured && cloudSnapshot.uid
+    nextConfigured && cloudSnapshot.uid && !storageAdapter.isDemo()
       ? getPendingGuestMergeItems(cloudSnapshot.uid)
       : { pairs: [], standalone: [] };
   cloudSnapshot = {

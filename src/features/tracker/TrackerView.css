@@ -42,33 +42,6 @@
   padding: var(--space-5);
 }
 
-.tracker-summary-strip {
-  background-color: var(--panel-bg);
-  border: var(--panel-border);
-  border-top: var(--panel-rule);
-  border-bottom: var(--panel-rule);
-  border-radius: var(--panel-radius);
-  padding: var(--space-5) 0;
-  margin-bottom: var(--space-6);
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: var(--space-5);
-}
-
-[data-layout="card"] .tracker-summary-strip {
-  padding: var(--space-6);
-}
-
-.tracker-summary-accent {
-  color: var(--green);
-}
-
-.tracker-summary-unit {
-  font-size: var(--font-small-size);
-  color: var(--muted);
-  font-weight: 400;
-}
-
 .tracker-notice-banner {
   background-color: var(--panel-bg);
   border: var(--panel-border);
@@ -672,8 +645,8 @@ input[type='date'].tracker-control {
 
 .tracker-blunder-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
-  gap: var(--space-4);
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
 }
 
 .tracker-blunder-card {
@@ -714,23 +687,10 @@ input[type='date'].tracker-control {
   color: var(--muted);
 }
 
-.tracker-blunder-body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
 .tracker-blunder-badges {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
-}
-
-.tracker-blunder-title {
-  font-size: var(--font-h3-size);
-  line-height: var(--font-h3-line);
-  margin: 0;
-  overflow-wrap: anywhere;
 }
 
 .tracker-blunder-note {

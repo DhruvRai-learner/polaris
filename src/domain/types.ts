@@ -229,6 +229,8 @@ export interface UserProfile {
   theme: UserTheme;
   layoutMode?: LayoutMode;
   activeExamIds: string[];
+  onboarding?: 'new' | 'review' | 'complete';
+  reviewed?: string[];
   deletionRequested?: boolean;
   schemaVersion: number;
 }
@@ -309,7 +311,14 @@ export interface StudyMilestone {
   date: string;
 }
 
+export interface StudySlotTask {
+  label: string;
+  minutes: number;
+  kind: 'review' | 'study' | 'practice' | 'recall';
+}
+
 export interface StudySessionBooking {
+  tasks?: StudySlotTask[];
   id: string;
   at: string;
   date: string;
@@ -381,6 +390,7 @@ export interface Run {
   taskLabel?: string;
   startedAt: string;
   deadlineAt: string;
+  continuation?: { startedAt: string; deadlineAt: string; minutes: number };
   finishedAt?: string;
   limitMinutes: number;
   parMinutes?: number;
@@ -833,6 +843,9 @@ export interface TrackPracticeRecord {
   topic?: string;
   isRetry?: boolean;
   retryOfFlagId?: string;
+  scored?: number;
+  byTopic?: {topic:string;count:number;scored:number;correct:number}[];
+  source?: 'builtin' | 'outside';
 }
 
 export type FlagSourceKind = 'outside-practice' | 'mock-log' | 'question';
@@ -908,6 +921,8 @@ export interface AvailabilityScheduleVersion {
 }
 
 export type TrackEventChange =
+  | { kind: 'primary'; exam: ExamTrackId | null }
+  | { kind: 'mastery'; topic: string; exam: ExamTrackId; value: 'accepted' | 'declined' | 'manual' | 'learning' | 'auto' }
   | { kind: 'select'; exam: ExamTrackId; active: boolean }
   | { kind: 'study'; topic: string; state: SharedStudyState }
   | { kind: 'revision'; topic: string; date?: string }
@@ -926,6 +941,9 @@ export type TrackEventChange =
       score?: number;
       max?: number;
       topic?: string;
+      scored?: number;
+      byTopic?: TrackPracticeRecord['byTopic'];
+      source?: 'builtin' | 'outside';
       isRetry?: boolean;
       retryOfFlagId?: string;
     }
@@ -952,6 +970,7 @@ export type TrackEventChange =
   | { kind: 'availability'; availability: Record<string, number>; effectiveFrom?: string }
   | {
       kind: 'booking';
+      tasks?: StudySlotTask[];
       bookingId: string;
       date: string;
       plannedMinutes: number;
@@ -1043,6 +1062,8 @@ export interface PolarisV2BackupData {
 
 export interface TrackWorkspaceState {
   selectedTracks: ExamTrackId[];
+  primaryExam?: ExamTrackId | null;
+  mastery?: Map<string, 'accepted' | 'declined' | 'manual' | 'learning' | 'auto'>;
   topics: Map<string, SharedTopicViewItem>;
   customTopics: Map<string, CustomTopicMeta>;
   hiddenTopicIds: Set<string>;

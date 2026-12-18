@@ -32,9 +32,10 @@ export function useActiveRecallGroup(): ActiveRecallGroupContextValue | null {
 
 export interface RevealAllButtonProps {
   className?: string;
+  onRevealAll?: () => void;
 }
 
-export const RevealAllButton: React.FC<RevealAllButtonProps> = ({ className = '' }) => {
+export const RevealAllButton: React.FC<RevealAllButtonProps> = ({ className = '', onRevealAll }) => {
   const group = useActiveRecallGroup();
   const allRevealed = group?.allRevealed ?? false;
   const hasItems = group?.hasItems ?? false;
@@ -44,7 +45,10 @@ export const RevealAllButton: React.FC<RevealAllButtonProps> = ({ className = ''
       type="button"
       className={['polaris-recall-toggle-all', className].filter(Boolean).join(' ')}
       disabled={!group || !hasItems}
-      onClick={() => group?.toggleAll()}
+      onClick={() => {
+        if (!allRevealed) onRevealAll?.();
+        group?.toggleAll();
+      }}
     >
       {allRevealed ? 'Hide All' : 'Reveal All'}
     </button>

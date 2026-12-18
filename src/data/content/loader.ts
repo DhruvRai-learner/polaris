@@ -110,7 +110,8 @@ export const contentLoader = {
   },
 
   getPapers(examId: string): (Paper & { questions: Question[] })[] {
-    if (examId === 'gate-ece') {
+    // The private paper is excluded by default from both public dev and production builds.
+    if (examId === 'gate-ece' && (import.meta.env.MODE === 'test' || import.meta.env.VITE_PUBLIC_GATE_2024 === 'approved')) {
       return [gateEc2024Raw as unknown as (Paper & { questions: Question[] })];
     }
     return [];

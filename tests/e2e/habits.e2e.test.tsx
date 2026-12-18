@@ -17,6 +17,15 @@ describe('Habits tracking & progressive overload E2E flows', () => {
     resetE2EState();
   });
 
+  it('confirms a quick-added practice target on a rest day and clears the notice', () => {
+    vi.setSystemTime(new Date('2026-12-06T12:00:00'));
+    mountApp('/');
+    fireEvent.click(screen.getByRole('button', { name: 'Quick-add: Solve 5 questions' }));
+    expect(screen.getByText("Added 'Exam practice' — scheduled for your next study day")).toBeVisible();
+    act(() => vi.advanceTimersByTime(5100));
+    expect(screen.queryByText(/scheduled for your next study day/)).not.toBeInTheDocument();
+  });
+
   it('Check 1 & Check 4: creates everyday reading habit on Today, checks off Monday, reloads, fixes past day on Habit history via keyboard, and leaves Today with zero credit', async () => {
     const firstRender = mountApp('/');
 

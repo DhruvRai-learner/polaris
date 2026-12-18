@@ -55,6 +55,48 @@ describe('Shell Theme Engine, Quick Switcher & Mobile Sheet Focus Trap (M2 & M3)
     document.body.style.overflow = '';
   });
 
+  it('collapses the desktop rail after navigation, an outside tap, or Escape', () => {
+    stubMatchMedia(false);
+    render(<MemoryRouter><Routes><Route element={<Shell />}>
+      <Route index element={<h1>Today</h1>} />
+      <Route path="/missions" element={<h1>Missions</h1>} />
+    </Route></Routes></MemoryRouter>);
+    const rail = within(screen.getByRole('navigation', { name: 'Main Navigation' }));
+    const toggle = rail.getByRole('button', { name: 'Expand navigation' });
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(rail.getByRole('link', { name: 'Missions' }));
+    expect(screen.getByRole('heading', { name: 'Missions' })).toBeInTheDocument();
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(toggle);
+    fireEvent.pointerDown(screen.getByRole('main'));
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(toggle);
+    fireEvent.keyDown(rail.getByRole('link', { name: 'Missions' }), { key: 'Escape' });
+    expect(toggle).toHaveFocus();
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('returns the document and study viewport to the top when switching routes and confirms local guest saves', () => {
+    stubMatchMedia(false);
+    render(
+      <MemoryRouter initialEntries={['/sheets']}>
+        <Routes><Route element={<Shell />}>
+          <Route path="/sheets" element={<h1>Sheets</h1>} />
+          <Route path="/tracker" element={<h1>Tracker</h1>} />
+        </Route></Routes>
+      </MemoryRouter>,
+    );
+    const main = screen.getByRole('main');
+    main.scrollTop = document.documentElement.scrollTop = 420;
+    const rail = within(screen.getByRole('navigation', { name: 'Main Navigation' }));
+    fireEvent.click(rail.getByRole('link', { name: 'Tracker' }));
+    expect(main.scrollTop).toBe(0);
+    expect(document.documentElement.scrollTop).toBe(0);
+    act(() => storageAdapter.updateProfile({ layoutMode: 'card' }));
+    expect(screen.getByText('Saved locally')).toBeVisible();
+  });
+
   it('syncs data-theme, data-theme-category, and data-layout on documentElement and reacts to system media changes', () => {
     const mm = stubMatchMedia(false);
 

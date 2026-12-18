@@ -1,3 +1,4 @@
+import {restoreWorkbook} from '../fixtures/workbook';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
@@ -98,6 +99,7 @@ describe('Check 2: Question Flagging, Mark Reviewed, Retry Linking & Mixed-Versi
   });
 
   it('allows flagging from Tracker Mock Test Log rows while keeping mock log score and date immutable', () => {
+    restoreWorkbook();
     render(
       <MemoryRouter initialEntries={['/tracker?tab=mocks']}>
         <TrackerView />

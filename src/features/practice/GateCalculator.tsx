@@ -12,6 +12,17 @@ interface GateCalculatorProps {
   onClose: () => void;
 }
 
+function RadicalIcon({ index }: { index?: 'cube' | 'nth' }) {
+  return (
+    <svg width="24" height="20" viewBox="0 0 24 20" fill="none" stroke="currentColor"
+      strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="m2 11 3-1 3 7 4-14h10m-9 5 6 6m0-6-6 6" />
+      {index === 'cube' && <path d="M2 2.5c3-1.5 4 1.5 1 2 3-.2 2 3-1 2.5" />}
+      {index === 'nth' && <path d="M2 7V3.5M2 5c1-2.5 4-2.5 4 0v2" />}
+    </svg>
+  );
+}
+
 export const GateCalculator: React.FC<GateCalculatorProps> = ({ isOpen, onClose }) => {
   const [expression, setExpression] = useState<string>('');
   const [display, setDisplay] = useState<string>('0');
@@ -42,7 +53,7 @@ export const GateCalculator: React.FC<GateCalculatorProps> = ({ isOpen, onClose 
       setExpression((prev) => {
         if (prev === '0' || prev === 'Error') return digit;
         // If trailing character is 0 after an operator or lparen, replace with digit
-        if (/(?:[\s+\-*/^(]|^)0$/.test(prev)) {
+        if (/(?:[\s+\-*/^√(]|^)0$/.test(prev)) {
           return prev.slice(0, -1) + digit;
         }
         return prev + digit;
@@ -64,8 +75,8 @@ export const GateCalculator: React.FC<GateCalculatorProps> = ({ isOpen, onClose 
     });
     setExpression((prev) => {
       if (!prev || prev === 'Error') return '0.';
-      if (/(?:[\s+\-*/^(]|^)$/.test(prev)) return prev + '0.';
-      const lastToken = prev.split(/[\s+\-*/^()]/).pop() || '';
+      if (/(?:[\s+\-*/^√(]|^)$/.test(prev)) return prev + '0.';
+      const lastToken = prev.split(/[\s+\-*/^√()]/).pop() || '';
       if (!lastToken.includes('.')) return prev + '.';
       return prev;
     });
@@ -84,7 +95,7 @@ export const GateCalculator: React.FC<GateCalculatorProps> = ({ isOpen, onClose 
     setExpression((prev) => {
       if (!prev || prev === 'Error') return '0 ' + internalOp + ' ';
       // If trailing is already an operator with spaces, replace it
-      if (/\s[+\-*/^]\s$/.test(prev)) {
+      if (/\s[+\-*/^√]\s$/.test(prev)) {
         return prev.slice(0, -3) + ' ' + internalOp + ' ';
       }
       return prev + ' ' + internalOp + ' ';
@@ -201,7 +212,7 @@ export const GateCalculator: React.FC<GateCalculatorProps> = ({ isOpen, onClose 
     if (expression.length > 0) {
       const trimmed = expression.slice(0, -1).trimEnd();
       setExpression(trimmed);
-      const lastToken = trimmed.length > 0 ? trimmed.split(/[\s+\-*/^()]/).pop() || '0' : '0';
+      const lastToken = trimmed.length > 0 ? trimmed.split(/[\s+\-*/^√()]/).pop() || '0' : '0';
       setDisplay(lastToken);
     }
   }, [expression, isEvaluated]);
@@ -282,6 +293,7 @@ export const GateCalculator: React.FC<GateCalculatorProps> = ({ isOpen, onClose 
     if (!isOpen) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
       const key = e.key;
 
       if (key >= '0' && key <= '9') {
@@ -431,7 +443,12 @@ export const GateCalculator: React.FC<GateCalculatorProps> = ({ isOpen, onClose 
             <button type="button" onClick={() => handleFunction('atan')} className="calc-key calc-key--secondary">atan</button>
             <button type="button" onClick={() => handlePower('exp')} className="calc-key calc-key--secondary">eˣ</button>
             <button type="button" onClick={() => handlePower('tenPow')} className="calc-key calc-key--secondary">10ˣ</button>
-            <button type="button" onClick={handleBackspace} className="calc-key calc-key--secondary" aria-label="Backspace">⌫</button>
+            <button type="button" onClick={handleBackspace} className="calc-key calc-key--secondary" aria-label="Backspace">
+              <svg width="21" height="18" viewBox="0 0 24 20" fill="none" stroke="currentColor"
+                strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">
+                <path d="M9 3h12v14H9l-7-7zM11 7l6 6m0-6-6 6" />
+              </svg>
+            </button>
 
             {/* Row 3 */}
             <button type="button" onClick={() => handleFunction('sinh')} className="calc-key calc-key--secondary">sinh</button>
@@ -442,8 +459,8 @@ export const GateCalculator: React.FC<GateCalculatorProps> = ({ isOpen, onClose 
             <button type="button" onClick={() => handleOperator('÷')} className="calc-key calc-key--op">÷</button>
 
             {/* Row 4 */}
-            <button type="button" onClick={() => handleFunction('sqrt')} className="calc-key calc-key--secondary">√x</button>
-            <button type="button" onClick={() => handleFunction('cbrt')} className="calc-key calc-key--secondary">∛x</button>
+            <button type="button" onClick={() => handleFunction('sqrt')} className="calc-key calc-key--secondary" aria-label="Square root"><RadicalIcon /></button>
+            <button type="button" onClick={() => handleFunction('cbrt')} className="calc-key calc-key--secondary" aria-label="Cube root"><RadicalIcon index="cube" /></button>
             <button type="button" onClick={() => handlePower('pow')} className="calc-key calc-key--secondary">xʸ</button>
             <button type="button" onClick={() => handleDigit('7')} className="calc-key calc-key--num">7</button>
             <button type="button" onClick={() => handleDigit('8')} className="calc-key calc-key--num">8</button>
@@ -477,6 +494,10 @@ export const GateCalculator: React.FC<GateCalculatorProps> = ({ isOpen, onClose 
 
         {/* Row 8: Equals and Clear */}
         <div className="calc-bottom-row">
+          <button type="button" onClick={() => handleOperator('√')} className="calc-key calc-key--secondary"
+            aria-label="Nth root" title="Enter the index, press nth root, then enter the radicand">
+            <RadicalIcon index="nth" />
+          </button>
           <button type="button" onClick={handleClear} className="calc-key--clear">
             Clear (C)
           </button>

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { storageAdapter } from '@/data/storage/storage-adapter';
+import {SetupActions} from '@/features/setup/StudySetup';
 import {
   clearUserLocalCaches,
   getStoredDeviceLayout,
@@ -377,9 +378,10 @@ export const SettingsView: React.FC = () => {
       <div className="settings-header">
         <h1 className="settings-title">Settings</h1>
         <p className="settings-subtitle">
-          Manage your theme, local study data backup, and account preferences.
+          Choose a theme, manage your account and back up your work.
         </p>
       </div>
+      <SetupActions workspace={storageAdapter.getTrackWorkspaceState()} settings />
 
       {importMessage && (
         <div
@@ -396,7 +398,7 @@ export const SettingsView: React.FC = () => {
         <section className="settings-section">
           <h2 className="settings-section-title">Appearance & Theme</h2>
           <p className="settings-section-desc">
-            Choose a Style Atlas theme across Light, Dark, and Study categories, inspect its palette swatches, or switch layout density.
+            Choose a Style Atlas theme and switch between compact rows and cards.
           </p>
 
           <div className="settings-controls-bar">
@@ -627,7 +629,7 @@ export const SettingsView: React.FC = () => {
 
             {!cloudSnapshot.configured ? (
               <p className="settings-section-desc">
-                Running in local-only offline guest mode. Your study progress and 7-track logs stay safely on this device, and you can move them anytime with JSON Backup. Set <code>VITE_FIREBASE_*</code> variables to enable optional multi-device sync.
+                Local-only mode — data stays on this device. Use JSON Backup to move your study progress.
               </p>
             ) : cloudSnapshot.uid ? (
               <div className="settings-cloud-account-box">

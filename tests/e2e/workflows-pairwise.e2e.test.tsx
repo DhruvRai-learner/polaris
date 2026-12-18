@@ -1,3 +1,4 @@
+import {restoreWorkbook} from '../fixtures/workbook';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { storageAdapter } from '@/data/storage/storage-adapter';
@@ -13,11 +14,11 @@ import {
 import {
   clickSectionOrFail,
   editSprintTopic,
-  findRowOrCard,
   findSearchInput,
   findSelectInScope,
   logTestSeries,
   openBlunderBookSection,
+  openBlunderEntry,
   openMockTestLogTab,
   openSprintSection,
   openTestSeriesSection,
@@ -46,11 +47,8 @@ describe('TrackerView E2E — Tier 3: Pairwise Cross-Feature Combinations', { ti
     openBlunderBookSection();
     expect(screen.getByText(noteText)).toBeInTheDocument();
 
-    const card = findRowOrCard(noteText);
-    const resolveToggle =
-      within(card).queryByRole('checkbox', { name: /resolve/i }) ??
-      within(card).getByRole('button', { name: /resolve/i });
-    fireEvent.click(resolveToggle);
+    const card = openBlunderEntry(noteText);
+    fireEvent.click(within(card).getByRole('button', { name: 'Mark Reviewed' }));
 
     const blunder = storageAdapter.getBlunders().find((b) => b.note === noteText);
     expect(blunder?.resolved).toBe(true);
@@ -293,6 +291,7 @@ describe('TrackerView E2E — Tier 3: Pairwise Cross-Feature Combinations', { ti
   });
 
   it('[Pairwise 10] Mock Test Log (MT-01) coexists with Test Series (49 Made Easy, 25 NPTEL) without altering readiness denominators', () => {
+    restoreWorkbook();
     storageAdapter.updateMock('mock-1', {
       score: 79.25,
       action: 'MT-01 updated remediation action',

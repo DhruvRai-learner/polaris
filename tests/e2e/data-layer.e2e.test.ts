@@ -1,3 +1,4 @@
+import {restoreWorkbook} from '../fixtures/workbook';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type {
   BlunderEntry,
@@ -53,6 +54,7 @@ function findSubjectWeightage(
 describe('Data Layer E2E — Tiers 1 & 2 (Features #1–#5)', () => {
   beforeEach(() => {
     resetE2EState();
+    restoreWorkbook();
   });
 
   // =========================================================================

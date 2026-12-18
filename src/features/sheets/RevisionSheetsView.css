@@ -23,7 +23,8 @@
 
 .sheet-selector-link {
   display: inline-flex;
-  align-items: center;
+  flex-direction: column;
+  align-items: flex-start;
   justify-content: center;
   min-height: var(--touch-min);
   min-width: var(--touch-min);
@@ -44,6 +45,19 @@
 .sheet-selector-link:hover {
   background-color: var(--sage);
   opacity: 1;
+}
+
+.sheet-selector-progress {
+  width: 100%;
+  font: var(--font-label-size) / var(--font-label-line) var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.sheet-selector-link--active .topic-progress-line { color: var(--on-accent); }
+.sheet-selector-link--active .topic-progress-line::-webkit-progress-bar { background: var(--accent); }
+.sheet-selector-link--active .topic-progress-line {
+  background: var(--accent);
+  outline: 1px solid var(--on-accent);
 }
 
 .sheet-selector-link--active {
@@ -716,4 +730,18 @@
   .sheet-strip-cell:nth-child(n + 2) {
     border-top: 1px solid var(--line);
   }
+}
+.sheet-revision-action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+
+.sheet-revision-action [role="status"] {
+  color: var(--muted);
+  font-size: var(--font-small-size);
 }

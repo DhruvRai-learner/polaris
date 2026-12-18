@@ -28,12 +28,12 @@
     "negativeRuleNote": "MCQ has 1/3 negative marking. MSQ and NAT have zero negative marking."
   },
   "officialSource": {
-    "url": "https://gate2027.iitm.ac.in",
-    "dateChecked": "2026-11-21"
+    "url": "https://gate2027.iitm.ac.in/examination_schedule",
+    "dateChecked": "2026-12-19"
   },
   "defaultTarget": {
-    "date": "2027-02-06",
-    "label": "Exam window opens",
+    "date": "2027-02-13",
+    "label": "GATE EC paper",
     "source": "official"
   }
 }

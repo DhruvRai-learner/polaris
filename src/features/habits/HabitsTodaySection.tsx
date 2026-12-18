@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useInRouterContext } from 'react-router-dom';
 import { getExamTracksCatalog } from '@/data/content/exam-tracks-catalog';
 import { storageAdapter } from '@/data/storage/storage-adapter';
@@ -14,6 +14,7 @@ import type { HabitDefinition, TrackWorkspaceState } from '@/domain/types';
 import { Badge } from '@/ui/Badge';
 import { Button } from '@/ui/Button';
 import { HabitCreationModal } from './HabitCreationModal';
+import { HabitWeek } from './HabitWeek';
 import './HabitsTodaySection.css';
 
 interface HabitsTodaySectionProps {
@@ -28,6 +29,22 @@ export const HabitsTodaySection: React.FC<HabitsTodaySectionProps> = ({
   const inRouter = useInRouterContext();
   const catalog = useMemo(() => getExamTracksCatalog(), []);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [notice, setNotice] = useState('');
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(''), 5000);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+
+  function quickAdd(input: Parameters<typeof storageAdapter.createHabit>[0]) {
+    const { change } = storageAdapter.createHabit(input);
+    if (change.kind !== 'habitCreate') return;
+    const updated = storageAdapter.getTrackWorkspaceState();
+    const habit = updated.habits.get(change.habitId);
+    if (habit && !evaluateHabitDay(habit, updated, todayLocal).due) {
+      setNotice(`Added '${habit.title}' — scheduled for your next study day`);
+    }
+  }
   const [easierDrafts, setEasierDrafts] = useState<
     Record<string, { valueRaw: string; stepText: string }>
   >({});
@@ -107,6 +124,8 @@ export const HabitsTodaySection: React.FC<HabitsTodaySectionProps> = ({
         </div>
       </div>
 
+      <div role="status" className="habits-today-notice">{notice}</div>
+      <HabitWeek today={todayLocal} workspace={workspace} />
       {activeHabits.length === 0 ? (
         <div className="habits-today-empty">
           <p className="habits-today-empty-copy">
@@ -118,7 +137,7 @@ export const HabitsTodaySection: React.FC<HabitsTodaySectionProps> = ({
               type="button"
               variant="secondary"
               onClick={() =>
-                storageAdapter.createHabit({
+                quickAdd({
                   title: 'Read beyond the syllabus',
                   habitKind: 'manual',
                   templateId: 'read-beyond-syllabus',
@@ -134,7 +153,7 @@ export const HabitsTodaySection: React.FC<HabitsTodaySectionProps> = ({
               type="button"
               variant="secondary"
               onClick={() =>
-                storageAdapter.createHabit({
+                quickAdd({
                   title: 'Exam practice',
                   habitKind: 'practice',
                   examScope: 'all',

@@ -74,11 +74,15 @@ export async function getFirebaseServices(): Promise<FirebaseServices | null> {
     ]);
 
     const app = getApps()[0] ?? initializeApp(config);
-    return {
-      app,
-      auth: getAuth(app),
-      db: getFirestore(app),
-    };
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    if (import.meta.env.DEV && import.meta.env.VITE_POLARIS_EMULATOR === 'true' && config.projectId.startsWith('demo-')) {
+      const {connectAuthEmulator} = await import('firebase/auth');
+      const {connectFirestoreEmulator} = await import('firebase/firestore/lite');
+      connectAuthEmulator(auth,'http://127.0.0.1:9099',{disableWarnings:true});
+      connectFirestoreEmulator(db,'127.0.0.1',8080);
+    }
+    return {app,auth,db};
   })();
 
   return cachedServicesPromise;

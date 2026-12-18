@@ -54,13 +54,13 @@ import {
   mergeTrackEventsById,
 } from '@/domain/backup';
 import {
-  createInitialSprintTopics,
   createInitialTestSeries,
   getDerivedBlunderEntries,
 } from '@/domain/gate-tracker-data';
 import { isValidNoteTier } from '@/domain/smart-notes';
 import { isValidLayoutMode, isValidUserTheme } from '@/domain/themes';
 import { getLocalTodayDate, isValidCalendarDate } from '@/domain/days-remaining';
+import { gatePaper } from '@/domain/exam-dates';
 import {
   AUTOMATIC_HABIT_DEFAULTS,
   getEffectiveTargetOnDate,
@@ -80,11 +80,15 @@ import {
   setStoredDeviceTheme,
 } from '../firestore/local-cache';
 
-import seedDataRaw from '../../../content/seed-user-data.json';
+import { createBlankSprint } from '@/domain/sprint-template';
+import { demoEvents } from '../demo-workspace';
 
 const STORAGE_KEY = 'polaris_user_data_v1';
+// The previous release rewrites the profile and drops event kinds it cannot parse.
+// Keep a small side copy of the fields it cannot round-trip.
+const UPGRADE_KEY = 'polaris.adaptive.v1';
 
-export type SyncState = 'Saved' | 'Saving' | 'Offline (will sync)';
+export type SyncState = 'Saved' | 'Saving' | 'Could not save locally';
 
 interface StorageState {
   profile: UserProfile;
@@ -118,7 +122,7 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 }
 
 function normalizeSprintTopics(raw: unknown): SprintTopic[] {
-  const seeds = createInitialSprintTopics();
+  const seeds = createBlankSprint();
   if (!Array.isArray(raw) || raw.length === 0) {
     return seeds;
   }
@@ -339,12 +343,16 @@ function normalizeResolvedBlunderIds(raw: unknown): string[] {
   return result;
 }
 
-function getDefaultState(): StorageState {
-  const seed = seedDataRaw as {
-    topicProgress?: Record<string, TopicProgress>;
-    mocks?: MockLogEntry[];
-  };
+// Only the old built-in window marker is safe to refresh. A student may have
+// deliberately picked the same day, or added a paper day to the official window.
+function refreshExamTargets(targets: StorageState['targets']): StorageState['targets'] {
+  const old = targets['gate-ece'];
+  if (old?.source !== 'official' || old.date !== '2027-02-06' ||
+      old.label !== 'Exam window opens' || old.paperDay) return targets;
+  return { ...targets, 'gate-ece': { ...old, ...gatePaper } };
+}
 
+function getDefaultState(): StorageState {
   return {
     profile: {
       displayName: 'Aspirant',
@@ -352,26 +360,25 @@ function getDefaultState(): StorageState {
       theme: getStoredDeviceTheme() ?? 'system',
       layoutMode: getStoredDeviceLayout() ?? 'hairline',
       activeExamIds: ['gate-ece'],
+      onboarding: 'new',
       schemaVersion: 1,
     },
     targets: {
       'gate-ece': {
         examId: 'gate-ece',
-        date: '2027-02-06',
-        label: 'Exam window opens',
-        source: 'official',
+        ...gatePaper,
         updatedAt: new Date().toISOString(),
       },
     },
-    topicProgress: seed.topicProgress ?? {},
-    mocks: seed.mocks ?? [],
+    topicProgress: {},
+    mocks: [],
     runs: [],
     attempts: [],
     events: [],
     lastExportedAt: undefined,
     missedQuestionIds: [],
     mistakeRootCauses: {},
-    sprintTopics: createInitialSprintTopics(),
+    sprintTopics: createBlankSprint(),
     testSeries: createInitialTestSeries(),
     customBlunders: [],
     resolvedBlunderIds: [],
@@ -444,12 +451,35 @@ function normalizeTrackEvents(raw: unknown): TrackStudyEvent[] {
 
 export class StorageAdapter {
   private state: StorageState;
+  private realState?: StorageState;
+  private unreadable = false;
+  public isDemo() { return !!this.realState; }
+  public get readOnly() { return this.unreadable; }
+
+  public showDemo(visible: boolean) {
+    if (visible === this.isDemo()) return;
+    if (visible) {
+      this.realState = this.state;
+      this.state = getDefaultState();
+      this.state.profile.onboarding = 'complete';
+      this.state.selectedTrackIds = ['gate-ec','rrb-je'];
+      this.state.trackEvents = demoEvents(getLocalTodayDate());
+    } else if (this.realState) {
+      this.state = this.realState;
+      this.realState = undefined;
+    }
+    this.notifyChange();
+  }
+
   private syncState: SyncState = 'Saved';
   private syncListeners = new Set<(status: SyncState) => void>();
   private changeListeners = new Set<() => void>();
 
   constructor() {
     this.state = this.loadFromStorage();
+    if (!this.unreadable && this.state.trackEvents.some(e => e.change.kind === 'mastery')) {
+      this.projectMastery();
+    }
   }
 
   private loadFromStorage(): StorageState {
@@ -471,6 +501,19 @@ export class StorageAdapter {
       ) {
         const defaults = getDefaultState();
         const rawProfile = parsed['profile'];
+        if (!rawProfile.onboarding) {
+          const journal = JSON.parse(localStorage.getItem(UPGRADE_KEY) ?? 'null');
+          if (journal && rawProfile.createdAt && journal.createdAt === rawProfile.createdAt) {
+            rawProfile.onboarding = journal.onboarding;
+            rawProfile.reviewed = journal.reviewed;
+            parsed.trackEvents = mergeTrackEventsById(
+              normalizeTrackEvents(journal.events), normalizeTrackEvents(parsed.trackEvents),
+            );
+          }
+        }
+        if (!rawProfile.onboarding && !localStorage.getItem('polaris.pre-redesign.v1')) {
+          localStorage.setItem('polaris.pre-redesign.v1', raw);
+        }
         const rawTheme = rawProfile['theme'];
         const theme = isValidUserTheme(rawTheme)
           ? rawTheme
@@ -481,6 +524,9 @@ export class StorageAdapter {
           : (getStoredDeviceLayout() ?? defaults.profile.layoutMode);
 
         const profile: UserProfile = {
+          onboarding: rawProfile.onboarding === 'complete' || rawProfile.onboarding === 'new'
+            ? rawProfile.onboarding : 'review',
+          reviewed: Array.isArray(rawProfile.reviewed) ? rawProfile.reviewed.filter((s): s is string => typeof s === 'string') : [],
           displayName:
             typeof rawProfile['displayName'] === 'string' && rawProfile['displayName'].trim()
               ? rawProfile['displayName']
@@ -504,7 +550,7 @@ export class StorageAdapter {
           ...defaults,
           profile,
           targets: isPlainObject(parsed['targets'])
-            ? (parsed['targets'] as Record<string, ExamTarget>)
+            ? refreshExamTargets(parsed['targets'] as Record<string, ExamTarget>)
             : defaults.targets,
           topicProgress: isPlainObject(parsed['topicProgress'])
             ? (parsed['topicProgress'] as Record<string, TopicProgress>)
@@ -540,17 +586,50 @@ export class StorageAdapter {
           trackEvents: normalizeTrackEvents(parsed['trackEvents']),
         };
       }
+      this.unreadable = true;
       return getDefaultState();
     } catch {
+      this.unreadable = true;
       return getDefaultState();
     }
   }
 
-  private saveToStorage(): void {
+  private batching = false;
+
+  public commitPractice(id: string, submit: () => void) {
+    if (this.state.attempts.some(a => a.id === id)) return;
+    const before = structuredClone(this.state);
+    try {
+      this.batching = true;
+      submit();
+      this.batching = false;
+      if (!this.saveToStorage()) throw new Error('Could not save the attempt');
+    } catch (error) {
+      this.state = before;
+      this.batching = false;
+      this.notifyChange();
+      throw error;
+    }
+  }
+
+  private saveToStorage(): boolean {
+    if (this.batching) return true;
+    if (this.isDemo()) { this.notifyChange(); return true; }
+    if (this.unreadable) { this.setSyncState('Could not save locally'); return false; }
+    let saved = false;
     this.setSyncState('Saving');
     try {
       if (typeof window !== 'undefined') {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(this.state));
+        saved = true;
+        const {createdAt, onboarding, reviewed} = this.state.profile;
+        const events = this.state.trackEvents.filter(({change}) =>
+          change.kind === 'primary' || change.kind === 'mastery' ||
+          change.kind === 'revision' || change.kind === 'revisionUndo' ||
+          (change.kind === 'practice' && change.source !== undefined));
+        if (events.length || onboarding !== 'new') {
+          localStorage.setItem(UPGRADE_KEY, JSON.stringify({createdAt, onboarding, reviewed, events}));
+        }
         localStorage.setItem('polaris.targets.v1', JSON.stringify(this.state.targets));
         localStorage.setItem('polaris.topicProgress.v1', JSON.stringify(this.state.topicProgress));
         localStorage.setItem('polaris.mocks.v1', JSON.stringify(this.state.mocks));
@@ -584,13 +663,12 @@ export class StorageAdapter {
           setStoredDeviceLayout(this.state.profile.layoutMode);
         }
       }
-      setTimeout(() => {
-        this.setSyncState(navigator.onLine ? 'Saved' : 'Offline (will sync)');
-      }, 150);
+      this.setSyncState('Saved');
     } catch {
-      this.setSyncState('Offline (will sync)');
+      this.setSyncState('Could not save locally');
     }
     this.notifyChange();
+    return saved;
   }
 
   public setSyncState(newState: SyncState) {
@@ -681,6 +759,8 @@ export class StorageAdapter {
       const catalog = getExamTracksCatalog();
       const sharedId = getSharedTopicForGateTopic(catalog, topicId);
       if (sharedId) {
+        this.state.trackEvents.push(makeTrackEvent({kind:'mastery',topic:sharedId,exam:'gate-ec',
+          value:updates.status==='mastered'?'manual':'auto'},'mastery',this.state.trackEvents));
         this.state.trackEvents.push(
           makeTrackEvent(
             {
@@ -740,6 +820,34 @@ export class StorageAdapter {
       this.getEffectiveTrackEventsForProjection(),
       this.state.selectedTrackIds,
     );
+  }
+
+  public pinExam(exam: ExamTrackId | null): void {
+    if (exam && !this.getTrackWorkspaceState().selectedTracks.includes(exam)) return;
+    this.state.trackEvents.push(makeTrackEvent({ kind: 'primary', exam }, 'pin', this.state.trackEvents));
+    this.saveToStorage();
+  }
+
+  public decideMastery(exam: ExamTrackId, topic: string,
+    value: Extract<TrackStudyEvent['change'],{kind:'mastery'}>['value']) {
+    const event = makeTrackEvent({ kind: 'mastery', exam, topic, value }, 'mastery', this.state.trackEvents);
+    this.state.trackEvents.push(event);
+    this.projectMastery();
+    this.saveToStorage();
+  }
+
+  private projectMastery() {
+    const workspace = this.getTrackWorkspaceState();
+    for (const [key, decision] of workspace.mastery ?? []) {
+      if (!key.startsWith('gate-ec/')) continue;
+      const topic = key.slice('gate-ec/'.length);
+      const status = decision === 'manual' || decision === 'accepted' ? 'mastered'
+        : sharedStateToTopicStatus(workspace.studyStates.get(topic) ?? 'Not started');
+      for (const id of getGateTopicsForSharedTopic(getExamTracksCatalog(), topic)) {
+        if (this.state.topicProgress[id]?.status !== status)
+          this.upsertGateTopicProgressStatus(id, status, new Date().toISOString());
+      }
+    }
   }
 
   public setTrackSelected(exam: ExamTrackId, active: boolean): void {
@@ -802,6 +910,7 @@ export class StorageAdapter {
       const mappedStatus = sharedStateToTopicStatus(sharedState);
       for (const gateId of mappedGateIds) {
         const prev = this.state.topicProgress[gateId];
+        if (prev?.status === 'mastered') continue;
         if (!prev && mappedStatus === 'not-started') {
           continue;
         }
@@ -822,7 +931,8 @@ export class StorageAdapter {
     const mappedGateIds = getGateTopicsForSharedTopic(catalog, topicId);
     const gateStatus = sharedStateToTopicStatus(state);
     for (const gateId of mappedGateIds) {
-      this.upsertGateTopicProgressStatus(gateId, gateStatus, event.at);
+      if (this.state.topicProgress[gateId]?.status !== 'mastered')
+        this.upsertGateTopicProgressStatus(gateId, gateStatus, event.at);
     }
 
     this.saveToStorage();
@@ -972,6 +1082,10 @@ export class StorageAdapter {
     score?: number;
     max?: number;
     topic?: string;
+    source?: 'outside' | 'builtin';
+    scored?: number;
+    byTopic?: TrackPracticeRecord['byTopic'];
+    submissionId?: string;
     isRetry?: boolean;
     retryOfFlagId?: string;
   }): TrackPracticeRecord {
@@ -987,6 +1101,11 @@ export class StorageAdapter {
       (!Number.isInteger(input.correct) || input.correct < 0 || input.correct > input.count)
     ) {
       throw new Error('Correct count cannot exceed attempted count.');
+    }
+    if (input.scored !== undefined && (!Number.isInteger(input.scored) ||
+        input.scored < 0 || input.scored > input.count || (input.correct ?? 0) > input.scored ||
+        (input.scored > 0 && input.correct === undefined))) {
+      throw new Error('Check the scored and correct counts.');
     }
     if (input.max !== undefined && (!Number.isFinite(input.max) || input.max <= 0)) {
       throw new Error('Maximum score must be greater than zero.');
@@ -1007,10 +1126,18 @@ export class StorageAdapter {
       ...(input.score !== undefined ? { score: input.score } : {}),
       ...(input.max !== undefined ? { max: input.max } : {}),
       ...(input.topic?.trim() ? { topic: input.topic.trim() } : {}),
+      source: input.source ?? 'outside',
+      ...(input.scored !== undefined ? {scored:input.scored} : {}),
+      ...(input.byTopic ? {byTopic:input.byTopic} : {}),
       ...(input.isRetry ? { isRetry: true } : {}),
       ...(input.retryOfFlagId?.trim() ? { retryOfFlagId: input.retryOfFlagId.trim() } : {}),
     };
     const event = makeTrackEvent(change, 'prac');
+    if (input.submissionId) {
+      event.id = 'practice-' + input.submissionId;
+      const found = this.getTrackWorkspaceState().practice.find(p => p.id === event.id);
+      if (found) return found;
+    }
     this.state.trackEvents.push(event);
     this.saveToStorage();
     return {
@@ -1469,9 +1596,8 @@ export class StorageAdapter {
 
     for (const item of draftBookings) {
       const existing = existingById.get(item.id);
-      if (existing && (existing.status === 'confirmed' || existing.status === 'completed')) {
-        continue;
-      }
+      if (existing?.status === 'completed') continue;
+      if (existing?.status === 'confirmed' && (existing.tasks || !item.tasks)) continue;
       if (item.status === 'completed' || item.status === 'missed' || item.status === 'declined') {
         continue;
       }
@@ -1482,6 +1608,7 @@ export class StorageAdapter {
             bookingId: item.id,
             date: item.date,
             plannedMinutes: item.plannedMinutes,
+            ...(item.tasks ? { tasks: item.tasks } : {}),
             reasonKind: item.reasonKind,
             label: item.label,
             exam: item.exam ?? null,
@@ -1498,7 +1625,11 @@ export class StorageAdapter {
 
     if (created.length > 0) {
       this.state.trackEvents.push(...created);
-      this.saveToStorage();
+      if (!this.saveToStorage()) {
+        this.state.trackEvents.splice(this.state.trackEvents.length - created.length, created.length);
+        this.notifyChange();
+        throw new Error('Could not save the booking on this device. Try again.');
+      }
     }
     return this.getTrackWorkspaceState().bookings;
   }
@@ -1614,6 +1745,7 @@ export class StorageAdapter {
         this.state.selectedTrackIds = projected.selectedTracks;
       }
       this.syncProjectedStudyStatesToGateProgress(projected.studyStates);
+      this.projectMastery();
       this.saveToStorage();
     }
     return addedCount;
@@ -1689,11 +1821,12 @@ export class StorageAdapter {
     if (!active) return null;
 
     // Run lifecycle: abandon after 24 hours past the deadline on next open
-    const deadlineMs = new Date(active.deadlineAt).getTime();
+    const deadlineMs = new Date(active.continuation?.deadlineAt ?? active.deadlineAt).getTime();
     const nowMs = now.getTime();
     const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000;
 
-    if (nowMs - deadlineMs > TWENTY_FOUR_HOURS_MS) {
+    const hasSavedSteps = active.kind === 'mission' && Object.values(active.studyChecklist ?? {}).some(Boolean);
+    if (!hasSavedSteps && nowMs - deadlineMs > TWENTY_FOUR_HOURS_MS) {
       active.outcome = 'abandoned';
       active.finishedAt = now.toISOString();
       this.saveToStorage();
@@ -1757,8 +1890,12 @@ export class StorageAdapter {
   }
 
   public saveAttempt(attempt: Attempt): void {
+    if (this.state.attempts.some(a => a.id === attempt.id)) return;
     this.state.attempts.push(attempt);
-    this.saveToStorage();
+    if (!this.saveToStorage()) {
+      this.state.attempts.pop();
+      throw new Error('Unable to save the attempt. Keep the draft and try again.');
+    }
   }
 
   // Events (append-only)
@@ -2167,6 +2304,7 @@ export class StorageAdapter {
   }
 
   public importUserData(jsonString: string): { success: boolean; message: string; summary?: Record<string, number> } {
+    const before = this.state;
     try {
       // 5 MB max backup size limit per Security spec
       if (typeof jsonString === 'string' && jsonString.length > 5 * 1024 * 1024) {
@@ -2192,6 +2330,7 @@ export class StorageAdapter {
           };
         }
 
+        this.state = structuredClone(before);
         const beforeLen = this.state.trackEvents.length;
         const merged = mergeTrackEventsById(
           this.state.trackEvents,
@@ -2207,8 +2346,9 @@ export class StorageAdapter {
           projected.selectedTracks.length > 0 ? projected.selectedTracks : ['gate-ec'];
 
         const syncedTopics = this.syncProjectedStudyStatesToGateProgress(projected.studyStates);
+        this.projectMastery();
 
-        this.saveToStorage();
+        if (!this.saveToStorage()) throw new Error('Could not persist imported progress.');
         return {
           success: true,
           message: 'Multi-track event backup imported and merged successfully.',
@@ -2237,13 +2377,10 @@ export class StorageAdapter {
 
       const data = validation.data;
 
-      // Safe replace of main data
-      this.state.profile = data.profile;
-      setStoredDeviceTheme(data.profile.theme);
-      if (data.profile.layoutMode && isValidLayoutMode(data.profile.layoutMode)) {
-        setStoredDeviceLayout(data.profile.layoutMode);
-      }
-      this.state.targets = data.targets ?? {};
+      // Build the replacement off the old state so a failed write can roll back.
+      this.state = structuredClone(before);
+      this.state.profile = {...data.profile, onboarding: data.profile.onboarding ?? 'review'};
+      this.state.targets = refreshExamTargets(data.targets ?? {});
       this.state.topicProgress = data.topicProgress ?? {};
       this.state.mocks = Array.isArray(data.mocks) ? data.mocks : [];
       this.state.runs = Array.isArray(data.runs) ? data.runs : [];
@@ -2273,13 +2410,14 @@ export class StorageAdapter {
       }
 
       // Preserve incoming trackEvents or convert historical v1 backup records non-destructively
-      const incomingTrackEvents = Array.isArray(data.trackEvents)
+      const incomingTrackEvents = Array.isArray(data.trackEvents) && data.trackEvents.length > 0
         ? parseTrackEventsResilient(data.trackEvents)
         : convertV1ToTrackEvents(data as unknown as PolarisExportData, catalog);
       this.state.trackEvents = mergeTrackEventsById(
         this.state.trackEvents,
         incomingTrackEvents as TrackStudyEvent[],
       );
+      this.projectMastery();
       const projected = deriveTrackWorkspaceState(
         catalog,
         this.state.trackEvents,
@@ -2290,7 +2428,11 @@ export class StorageAdapter {
       }
       this.syncProjectedStudyStatesToGateProgress(projected.studyStates);
 
-      this.saveToStorage();
+      if (!this.saveToStorage()) throw new Error('Could not persist imported progress.');
+      setStoredDeviceTheme(data.profile.theme);
+      if (data.profile.layoutMode && isValidLayoutMode(data.profile.layoutMode)) {
+        setStoredDeviceLayout(data.profile.layoutMode);
+      }
 
       return {
         success: true,
@@ -2304,6 +2446,8 @@ export class StorageAdapter {
         },
       };
     } catch (err: any) {
+      this.state = before;
+      this.notifyChange();
       return {
         success: false,
         message: `Import failed: ${err.message}`,
@@ -2312,6 +2456,8 @@ export class StorageAdapter {
   }
 
   public deleteAccountData(): void {
+    if (this.isDemo()) return;
+    this.unreadable = false;
     this.state = getDefaultState();
     if (typeof window !== 'undefined') {
       localStorage.removeItem(STORAGE_KEY);

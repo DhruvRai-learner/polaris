@@ -171,8 +171,10 @@ describe('schemaVersion 2 backup migration & multi-track storage adapter', () =>
     storageAdapter.updateProgress('eng-math-linear-algebra', { status: 'mastered' });
     expect(storageAdapter.getTrackWorkspaceState().studyStates.get('algebra')).toBe('Studied');
 
-    // Shared -> GATE crosswalk sync
+    // Shared study changes must not revoke an explicit exam mastery decision.
     storageAdapter.setSharedTopicState('algebra', 'Studying');
+    expect(storageAdapter.getProgress('eng-math-linear-algebra')?.status).toBe('mastered');
+    storageAdapter.decideMastery('gate-ec','algebra','auto');
     expect(storageAdapter.getProgress('eng-math-linear-algebra')?.status).toBe('in-progress');
 
     // v2 import merges without deleting existing events and updates GATE topicProgress
@@ -195,7 +197,7 @@ describe('schemaVersion 2 backup migration & multi-track storage adapter', () =>
     const res = storageAdapter.importUserData(JSON.stringify(v2Incoming));
     expect(res.success).toBe(true);
     expect(storageAdapter.getSelectedTrackIds()).toContain('barc');
-    expect(storageAdapter.getProgress('eng-math-probability-statistics')?.status).toBe('mastered');
+    expect(storageAdapter.getProgress('eng-math-probability-statistics')?.status).toBe('in-progress');
 
     const exportedV2 = storageAdapter.exportV2EventsBackup();
     expect(exportedV2.schemaVersion).toBe(2);

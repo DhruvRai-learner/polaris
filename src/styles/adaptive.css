@@ -1,0 +1,156 @@
+/* One reading hierarchy across the study routes. */
+.polaris-main-viewport h1 {
+  font: 550 clamp(30px,3vw,40px)/1.14 var(--font-serif);
+  letter-spacing: -.035em;
+  color: var(--ink);
+  text-wrap: balance;
+}
+.polaris-main-viewport :is(h1,h2,h3) { overflow-wrap: anywhere; }
+.polaris-main-viewport :is(input,select,textarea) { min-width:0;max-width:100%; }
+.polaris-main-viewport :is(button,a,input,summary,select) {scroll-margin-block:74px 100px}
+.polaris-main-viewport .command-header {margin-bottom:20px;padding-bottom:12px;justify-content:end}
+.polaris-main-viewport .command-trigger {width:min(360px,100%);font-size:14px}
+.polaris-main-viewport .command-trigger kbd {font-size:12px}
+.date-pair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:16px;border-block:1px solid var(--line);padding:14px 0}
+.date-pair > * {
+  min-width:0;display:grid;align-content:start;gap:4px;text-align:left;background:none;
+  color:var(--ink);font:500 14px/1.5 var(--font-sans);text-decoration:none;
+  border:0;cursor:pointer;padding:0 16px 0 0;overflow-wrap:anywhere;
+}
+.date-pair > a {padding:0 0 0 24px;border-left:1px solid var(--line)}
+.date-pair strong {font-size:clamp(16px,1.6vw,21px);font-weight:600;line-height:1.25}
+.date-pair .today-kicker {color:var(--muted)}
+.date-pair > * > span:last-child {color:var(--green);font-variant-numeric:tabular-nums}
+.date-pair > *:hover strong {text-decoration:underline;text-underline-offset:4px}
+.target-edit {color:var(--green);font:600 14px var(--font-sans);min-height:44px;cursor:pointer;border:none;background:transparent;text-decoration:underline;text-underline-offset:4px}
+.countdown-view .today-mission {position:relative;isolation:isolate;overflow:hidden;background:color-mix(in srgb,var(--green) 7%, var(--surface));padding:clamp(16px,2.2vw,28px)}
+.today-mission .countdown-compass {top:0;right:-18px;transform:none;color:var(--gold-text);opacity:.22;width:clamp(115px,28%,196px)}
+.today-mission > :is(h2,p) {width:82%}
+.today-mission .today-links a {min-height:44px;display:flex;align-items:center}
+.daily-readout,.session-summary,.draft-conflicts {
+  min-width:0;border:1px solid var(--line);border-radius:12px;background:var(--surface);
+  padding:clamp(16px,2.2vw,28px);
+}
+.daily-readout {display:grid;align-content:center;gap:14px}
+.daily-readout>div,.draft-status,.mastery-actions {display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;font-size:14px}
+.daily-readout>div {justify-content:space-between;color:var(--muted)}
+.daily-readout strong {font-variant-numeric:tabular-nums;color:var(--ink)}
+.daily-readout > div:first-child {padding-bottom:12px;border-bottom:1px solid var(--line)}
+.daily-readout h2,.session-summary h2 {font:550 23px/1.25 var(--font-serif);color:var(--ink);margin:0}
+.daily-readout progress {height:8px;accent-color:var(--green);display:block;width:100%;border:0;border-radius:8px;overflow:hidden}
+.daily-readout progress::-webkit-progress-bar {background:var(--line)}
+.daily-readout progress::-webkit-progress-value {background:var(--green);border-radius:8px}
+.session-summary,.draft-conflicts,.draft-status {margin-block:0 18px;overflow-wrap:anywhere}
+.session-summary {border-inline-start:4px solid var(--green)}
+.session-summary h2 {margin:10px 0}
+.session-summary p,.topic-mastery p {font:400 14px/1.55 var(--font-sans);margin:6px 0;color:var(--muted)}
+.mastery-actions {margin-top:8px}
+.mastery-actions a,.daily-readout a {color:var(--green);text-underline-offset:4px}
+.mastery-actions a {min-height:44px;display:flex;align-items:center}
+.topic-mastery {width:100%;font-size:14px;overflow-wrap:anywhere}
+.topic-mastery summary {color:var(--green);cursor:pointer;line-height:1.5;min-height:44px;padding:11px 0;font-weight:600}
+.topic-mastery[open] {padding-bottom:12px;border-bottom:1px solid var(--line)}
+.draft-status {color:var(--muted)}
+.draft-conflicts {border-color:var(--gold)}
+.draft-conflicts fieldset {min-width:0;border:1px solid var(--line);margin-block:10px}
+.draft-conflicts button,.resume-practice {margin:4px}
+.polaris-main-viewport .setup-intro {margin:0 0 16px}
+@media(min-width:850px) {
+  .countdown-view .today-overview {grid-template-columns:minmax(0,1.45fr) minmax(295px,1fr)}
+}
+@media(max-width:768px) {
+  .polaris-mobile-header {padding:0 10px 0 14px;gap:6px}
+  .polaris-mobile-header .polaris-brand-mark {margin-right:auto}
+  .header-timer {font:600 14px var(--font-mono);text-decoration:none;color:var(--green);display:flex;align-items:center;justify-content:center;gap:5px;min-height:44px}
+  .header-timer svg {width:17px;height:17px}
+  .polaris-mobile-menu-trigger {margin-left:48px;padding:6px 10px}
+  .polaris-main-viewport .command-header {display:contents}
+  .polaris-main-viewport .command-trigger {
+    display:grid;place-items:center;position:fixed;right:78px;top:6px;width:44px;height:44px;
+    padding:0;z-index:101;color:var(--ink);background:transparent;border:0;
+  }
+  .polaris-main-viewport .command-trigger span {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .polaris-main-viewport .command-trigger kbd {display:none}
+  .polaris-main-viewport .command-trigger svg {width:20px;height:20px}
+  .date-pair {margin-bottom:12px;padding:12px 0}
+  .date-pair > * {padding-right:10px;line-height:1.3;font-size:13px}
+  .date-pair > a {padding-left:12px}
+  .daily-readout {gap:12px}
+  .polaris-main-viewport .demo-bar {display:flex;align-items:center;justify-content:space-between;flex-wrap:nowrap;font-size:13px;padding:6px 10px}
+  .demo-bar button {white-space:nowrap}
+  .polaris-main-viewport .demo-bar p {margin:0}
+  .daily-readout h2 {font-size:20px}
+  .target-edit {padding-inline:0;font-size:13px}
+}
+@media(max-width:365px) {
+  .polaris-mobile-header .header-timer svg {display:none}
+  .polaris-mobile-header .polaris-brand-title {font-size:17px}
+  .header-timer {font-size:12px}
+}
+/* The agenda stays in reading order on phones. */
+.today-overview > .date-pair,.today-overview > .countdown-edit-form {grid-column:1/-1;margin-bottom:0}
+.countdown-view .countdown-header {border:0;margin-bottom:0;align-items:center}
+.date-pair .today-kicker {display:flex;align-items:center;gap:6px}
+.date-pair .today-kicker svg {width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.3}
+.date-pair a .today-kicker {color:var(--gold-text)}
+.countdown-view .today-mission .today-kicker {color:var(--green)}
+.today-mission .countdown-compass {right:1%;top:8%;opacity:.37}
+.today-mission .today-start {justify-content:center;gap:14px;border-radius:9px;min-height:48px}
+.polaris-main-viewport .mission-choices {margin:18px 0 0;padding:clamp(16px,2vw,24px);border-radius:12px;border:1px solid var(--line);background:var(--surface)}
+.mission-choices h2,.sheets-heading strong {font:550 24px/1.2 var(--font-serif);margin:0}
+.mission-choices p,.shared-readiness {font:400 14px/1.5 var(--font-sans);color:var(--muted);margin:6px 0 14px}
+.mission-choices button {display:flex;align-items:center;justify-content:space-between;gap:16px;text-align:left;color:var(--ink);font:500 15px/1.45 var(--font-sans);width:100%;background:none;min-height:56px;border:0;border-top:1px solid var(--line);padding:12px 0;cursor:pointer}
+.mission-choices button:hover {color:var(--green);background:var(--sage)}
+.mission-choices strong {font-weight:600;white-space:nowrap;color:var(--green);font-size:13px}
+.mission-choices a,.sheets-heading a {display:inline-flex;align-items:center;min-height:44px;color:var(--green);text-underline-offset:4px;font-size:14px}
+.shared-readiness {display:block;margin:4px 0;color:var(--green)}
+.sheets-heading {display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.revision-sheets-view .sheet-selector {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.revision-sheets-view .sheet-selector-link {padding:10px 12px;gap:6px;align-items:stretch;justify-content:space-between;border-radius:9px;min-width:0;overflow-wrap:anywhere}
+.revision-sheets-view .sheet-selector-progress {font:500 12px/1.4 var(--font-sans);font-variant-numeric:tabular-nums}
+.revision-sheets-view .sheet-selector-link--active {color:var(--on-green);background:var(--green)}
+.sheet-selector .sheet-selector-link--active .sheet-selector-progress {color:inherit}
+.revision-sheets-view #recall {scroll-margin-top:76px}
+.polaris-main-viewport .skills-card {padding-block:18px}
+.skills-card .skills-progress-track {height:7px}
+.skills-card .skill-action {font-size:14px;display:inline-flex;align-items:center;min-height:44px}
+.settings-view .settings-section-desc {font-size:14px}
+.polaris-app-layout .polaris-mobile-menu-trigger {padding:0;display:grid;place-items:center;border:0;background:none;color:var(--ink)}
+@media(max-width:768px) {
+ .polaris-main-viewport .command-trigger {right:58px}
+ .polaris-mobile-header .polaris-brand-title {font-size:21px}
+ .date-pair .today-kicker {font-size:10px;letter-spacing:.12em}
+ .today-mission .countdown-compass {right:1%;top:15px;width:29%}
+ .today-mission > :is(h2,p) {width:77%}
+ .countdown-view .today-mission h2 {font-size:clamp(23px,7vw,30px)}
+ .polaris-main-viewport .focus-header--active {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:start;padding:0 0 14px;margin-bottom:12px;border:0}
+ .focus-view .focus-header--active button {padding-inline:8px;font-size:13px}
+ .focus-view .focus-header--active h1 {font-size:24px}
+ .focus-view .focus-active-grid:not(.focus-active-grid--split) .focus-timer-card {padding:12px 0}
+ .focus-view .focus-active-grid:not(.focus-active-grid--split) .focus-ring-frame {width:min(54vw,205px);margin:8px auto}
+ .focus-view .focus-limit-meta {font-size:12px}
+ .focus-view .focus-finish-bar {display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+ .focus-view .focus-finish-inputs {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:10px}
+ .focus-view .focus-finish-field {min-width:0}
+ .focus-view .focus-finish-btn {width:100%;font-size:16px;padding-inline:8px}
+ .focus-view .focus-finish-field select {font-size:14px}
+ .revision-sheets-view .sheet-selector {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .revision-sheets-view .sheet-selector-link {font-size:14px;line-height:1.3;padding:10px}
+ .revision-sheets-view .sheet-selector-progress {font-size:11px}
+ .revision-sheets-view .sheet-hero-title {font-size:26px}
+ .missions-view .mission-draw-section {padding:14px 0;margin:0}
+ .missions-view .missions-header {margin-bottom:8px;gap:10px}
+ .missions-view .missions-filters {gap:4px}
+ .missions-view .mission-checkbox-label {font-size:14px}
+ .missions-view .mission-draw-btn {width:100%;min-height:48px}
+ .polaris-main-viewport .tracker-page-subtitle {font-size:14px;margin-top:6px}
+ .polaris-main-viewport .tracker-view:has(.shared-track-progress-box) .study-metrics {display:none}
+ .polaris-main-viewport .tracker-view:has(.shared-track-progress-box) .tracker-notice-banner {display:none}
+}
+@media(max-width:360px) {
+ .focus-view .focus-finish-inputs {grid-template-columns:1fr}
+ .focus-view .focus-header--active h1 {font-size:21px}
+}
+@media(prefers-reduced-motion:reduce) {
+  .focus-ring-svg * {transition:none!important}
+}

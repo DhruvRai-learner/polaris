@@ -69,6 +69,12 @@ if (
   process.exit(1);
 }
 console.log('✓ Rules: firestore.rules enforces owner-only create-only studyEvents.');
+const drafts = rulesText.split('match /practiceDrafts/{draftId}')[1] ?? '';
+for (const constraint of ['allow read: if isOwner(uid)', 'allow create: if isOwner(uid)',
+  'allow update: if isOwner(uid)', "resource.data.status == 'open'", 'resource.data.revision + 1',
+  'request.resource.data.order == resource.data.order','allow delete: if false']) {
+  if (!drafts.includes(constraint)) throw new Error('Missing draft rule '+constraint);
+}
 
 // Check 6: v2 schema supports full-session records alongside omitted legacy fields
 const { PolarisV2BackupSchema } = await import('../src/data/content/schemas');

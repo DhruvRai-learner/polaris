@@ -1,12 +1,128 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { CountdownView } from '@/features/countdown/CountdownView';
 import { TrackerView } from '@/features/tracker/TrackerView';
 import { PracticeView } from '@/features/practice/PracticeView';
 import { SettingsView } from '@/features/settings/SettingsView';
-import { storageAdapter } from '@/data/storage/storage-adapter';
-import type { PolarisExportData, PolarisV2BackupData } from '@/domain/types';
+import { storageAdapter, StorageAdapter } from '@/data/storage/storage-adapter';
+import { StudyCoachSidebar } from '@/features/study-coach/StudyCoachSidebar';
+import { calendarDateLabel, examCalendar } from '@/domain/exam-dates';
+import { contentLoader } from '@/data/content/loader';
+import { ExamSchema } from '@/data/content/schemas';
+import type { ExamTrackId, PolarisExportData, PolarisV2BackupData } from '@/domain/types';
+
+describe('Published exam dates and student overrides', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 17, 10));
+    window.localStorage.clear();
+    storageAdapter.deleteAccountData();
+  });
+  afterEach(() => { vi.useRealTimers(); });
+
+  function calendar(exam: ExamTrackId, day: string) {
+    return examCalendar({ primaryExam: exam, selectedTracks: [exam], milestones: [] },
+      day, { 'gate-ec': storageAdapter.getTarget('gate-ece') });
+  }
+
+  it('uses the EC paper for both sessions and advances ESE after the preliminary day', () => {
+    expect(calendar('gate-ec', '2026-12-17').target?.date).toBe('2027-02-13');
+    expect(calendar('gate-ec', '2027-02-14').target).toBeUndefined();
+    expect(calendar('upsc-ese', '2027-01-31').target?.date).toBe('2027-01-31');
+    expect(calendar('upsc-ese', '2027-02-01').target?.date).toBe('2027-06-18');
+    expect(calendar('upsc-ese', '2027-06-19').target).toBeUndefined();
+  });
+
+  it('leaves all four undated tracks blank and rejects a blank active exam in content', () => {
+    for (const id of ['rrb-je', 'ssc-telecom', 'isro-sc', 'drdo-b'] as const) {
+      expect(calendar(id, '2026-12-17').upcoming).toEqual([]);
+    }
+    for (const id of ['rrb-je-ece', 'ssc-je']) {
+      const planned = contentLoader.getExam(id)!;
+      expect(planned.defaultTarget.date).toBe('');
+      expect(ExamSchema.safeParse(planned).success).toBe(true);
+      expect(ExamSchema.safeParse({ ...planned, status: 'active' }).success).toBe(false);
+    }
+  });
+
+  it('treats the BARC window as a range and leaves the personal sitting empty', () => {
+    expect(calendarDateLabel(calendar('barc', '2027-03-12').target!)).toBe('13–14 Mar 2027 · Tentative');
+    expect(calendar('barc', '2027-03-14').target?.date).toBe('2027-03-14');
+    expect(calendar('barc', '2027-03-15').target).toBeUndefined();
+    storageAdapter.setTrackSelected('barc', true);
+    storageAdapter.pinExam('barc');
+    render(<MemoryRouter><CountdownView /></MemoryRouter>);
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Target Date' }));
+    expect(document.getElementById('target-date')).toHaveValue('');
+    expect(storageAdapter.getTrackWorkspaceState().milestones).toHaveLength(0);
+  });
+
+  it('refreshes only untouched official GATE defaults on reload', () => {
+    const old = { examId: 'gate-ece', source: 'official' as const, date: '2027-02-06',
+      label: 'Exam window opens', updatedAt: new Date().toISOString() };
+    storageAdapter.setTarget(old);
+    expect(new StorageAdapter().getTarget('gate-ece')?.date).toBe('2027-02-13');
+    storageAdapter.setTarget({ ...old, source: 'student' });
+    expect(new StorageAdapter().getTarget('gate-ece')?.date).toBe('2027-02-06');
+    storageAdapter.setTarget({ ...old, paperDay: '2027-02-14' });
+    const reloaded = new StorageAdapter();
+    expect(reloaded.getTarget('gate-ece')).toMatchObject({ date: old.date, paperDay: '2027-02-14' });
+    expect(examCalendar(reloaded.getTrackWorkspaceState(), '2026-12-17',
+      { 'gate-ec': reloaded.getTarget('gate-ece') }).target?.date).toBe('2027-02-14');
+  });
+
+  it('keeps a personal GATE date, the nearer mock and other tracks independent', () => {
+    storageAdapter.pinExam('gate-ec');
+    storageAdapter.setTrackSelected('upsc-ese', true);
+    storageAdapter.saveMilestone({ kind: 'exam', exam: 'gate-ec', date: '2027-02-15', label: 'My sitting' });
+    storageAdapter.saveMilestone({ kind: 'mock', exam: 'upsc-ese', date: '2027-01-03', label: 'Sunday mock' });
+    const reloaded = new StorageAdapter();
+    const result = examCalendar(reloaded.getTrackWorkspaceState(), '2026-12-17', { 'gate-ec': reloaded.getTarget('gate-ece') });
+    expect(result.upcoming.map(item => item.date)).toEqual(['2027-01-03','2027-01-31','2027-02-15','2027-06-18']);
+    expect(result.target?.date).toBe('2027-02-15');
+    expect(reloaded.getTrackWorkspaceState().milestones).toHaveLength(2);
+  });
+
+  it('agrees across Today, Tracker and the guide when ESE is pinned after GATE', () => {
+    storageAdapter.setTrackSelected('upsc-ese', true);
+    storageAdapter.pinExam('upsc-ese');
+    const today = render(<MemoryRouter><CountdownView /><StudyCoachSidebar /></MemoryRouter>);
+    const pair = screen.getByRole('region', { name: 'Exam countdown' });
+    expect(pair).toHaveTextContent('31 Jan 2027');
+    expect(pair).toHaveTextContent('45 days left');
+    fireEvent.click(screen.getByRole('button', { name: 'Open study guide' }));
+    expect(screen.queryByText(/GATE pace/)).not.toBeInTheDocument();
+    expect(screen.getByText(/31 Jan 2027 · 45 days left/)).toBeInTheDocument();
+    today.unmount();
+    render(<MemoryRouter initialEntries={['/tracker?tab=plan']}><TrackerView /></MemoryRouter>);
+    expect(document.getElementById('plan-date')).toHaveValue('2027-01-31');
+    expect(screen.getByRole('list', { name: 'Exam schedule' })).toHaveTextContent('18 Jun 2027');
+  });
+
+  it('never seeds a GATE date for an undated primary in the planner', () => {
+    storageAdapter.setTrackSelected('isro-sc', true);
+    storageAdapter.pinExam('isro-sc');
+    render(<MemoryRouter initialEntries={['/tracker?tab=plan']}><TrackerView /></MemoryRouter>);
+    expect(document.getElementById('plan-date')).toHaveValue('');
+    fireEvent.change(screen.getByLabelText('Milestone Kind'), { target: { value: 'exam' } });
+    expect(screen.getByLabelText('Milestone Date')).toHaveValue('');
+    fireEvent.change(screen.getByLabelText('Milestone Date'), { target: { value: '2027-01-24' } });
+    fireEvent.change(screen.getByLabelText('Milestone Exam'), { target: { value: 'drdo-b' } });
+    expect(screen.getByLabelText('Milestone Date')).toHaveValue('');
+    expect(storageAdapter.getTrackWorkspaceState().milestones).toHaveLength(0);
+  });
+
+  it('preserves an RRB personal date imported under its earlier exam ID', () => {
+    storageAdapter.setTrackSelected('rrb-je', true);
+    storageAdapter.pinExam('rrb-je');
+    storageAdapter.setTarget({ examId: 'rrb-je-ece', label: 'My RRB slot', date: '2027-04-09',
+      source: 'student', updatedAt: new Date().toISOString() });
+    render(<MemoryRouter><CountdownView /></MemoryRouter>);
+    expect(screen.getByRole('region', { name: 'Exam countdown' })).toHaveTextContent('9 Apr 2027');
+    expect(storageAdapter.getTrackWorkspaceState().milestones).toHaveLength(0);
+  });
+});
 
 describe('Multi-Track Unified UI across Today, Tracker, Practice & Settings', () => {
   beforeEach(() => {
@@ -63,7 +179,7 @@ describe('Multi-Track Unified UI across Today, Tracker, Practice & Settings', ()
     const algebraGroup = screen.getByRole('group', { name: /Study state for Linear algebra/i });
     fireEvent.click(within(algebraGroup).getByRole('button', { name: 'Studied' }));
     fireEvent.click(screen.getByRole('button', { name: /Add revision for Linear algebra/i }));
-    expect(storageAdapter.getProgress('eng-math-linear-algebra')?.status).toBe('mastered');
+    expect(storageAdapter.getProgress('eng-math-linear-algebra')?.status).toBe('in-progress');
     expect(storageAdapter.getTrackWorkspaceState().revisions.get('algebra')).toBe(1);
 
     // Switch to Shared ECE starter list (55)
@@ -84,7 +200,25 @@ describe('Multi-Track Unified UI across Today, Tracker, Practice & Settings', ()
 
     // Crosswalk reflection back on Syllabus Grid
     fireEvent.click(screen.getByRole('tab', { name: /Syllabus Grid/i }));
-    expect(storageAdapter.getProgress('eng-math-linear-algebra')?.status).toBe('mastered');
+    expect(storageAdapter.getProgress('eng-math-linear-algebra')?.status).toBe('in-progress');
+  });
+
+  it('requires a fresh exam choice for each outside log on a shared topic', () => {
+    storageAdapter.setTrackSelected('gate-ec', true);
+    storageAdapter.setTrackSelected('rrb-je', true);
+    render(<MemoryRouter initialEntries={['/practice?tab=log']}><PracticeView /></MemoryRouter>);
+    const exam = screen.getByLabelText('Exam Track');
+    fireEvent.change(screen.getByLabelText('Topic (Optional)'), { target: { value: 'boolean' } });
+    expect(exam).toHaveValue('');
+    fireEvent.change(screen.getByLabelText('Source or Session Label'), { target: { value: 'Workbook' } });
+    const save = screen.getByRole('button', { name: 'Log Practice Session' });
+    fireEvent.click(save);
+    expect(exam).toHaveFocus();
+    expect(storageAdapter.getTrackWorkspaceState().practice).toHaveLength(0);
+    fireEvent.change(exam, { target: { value: 'rrb-je' } });
+    fireEvent.click(save);
+    expect(storageAdapter.getTrackWorkspaceState().practice).toMatchObject([{ exam: 'rrb-je', topic: 'boolean' }]);
+    expect(exam).toHaveValue('');
   });
 
   it('logs outside practice on PracticeView Outside Log tab with inline validation and unassigned repair', () => {
@@ -139,7 +273,7 @@ describe('Multi-Track Unified UI across Today, Tracker, Practice & Settings', ()
     );
 
     // Unconfigured cloud sync notice
-    expect(screen.getByText(/local-only offline guest mode/i)).toBeInTheDocument();
+    expect(screen.getByText(/local-only mode — data stays on this device/i)).toBeInTheDocument();
 
     // Import historical v1 backup -> builds legacy archives section
     const fileInput = screen.getByLabelText(/Import Backup File/i) as HTMLInputElement;
@@ -222,7 +356,7 @@ describe('Multi-Track Unified UI across Today, Tracker, Practice & Settings', ()
     expect(statsBefore[0]?.exam).toBe('rrb-je');
     expect(statsBefore[0]?.count).toBe(10);
     expect(statsBefore[0]?.correct).toBe(7);
-    expect(screen.getByText(/RRB JE: 10 Qs \(7\/10\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/RRB JE: 10 attempted · 7\/10 correct/i)).toBeInTheDocument();
 
     // Log 1 revision on Boolean algebra and verify it shows in both GATE EC & RRB JE checklists
     fireEvent.click(screen.getByRole('button', { name: /Add revision for Number systems and Boolean algebra/i }));

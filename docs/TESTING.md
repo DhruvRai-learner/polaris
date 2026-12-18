@@ -96,14 +96,22 @@ The owner chose After mode: build first, then audit.
 
 ## 9. CI order
 
-1. Typecheck and lint
-2. `content:check`
-3. Unit and component tests
-4. Rules tests (emulator)
-5. Build
-6. E2E on Chromium
-7. Contrast script (`check:contrast`) against both token sets
-8. `npm audit`
+1. Run `npm ci`, `npm run typecheck` and `npm run lint`.
+2. Validate content and local rule invariants with `npm run content:check` and `npm run test:rules`.
+3. Run `npm test` and `npm run test:e2e`. Both suites use Vitest with jsdom.
+4. Build with `npm run build` and scan the result with `npm run check:public`.
+5. Run `npm run check:contrast` for all eight themes and `npm audit --audit-level=high`.
+
+### Browser and emulator checks for the adaptive release
+
+Run these separately from CI. Use fresh browser profiles and fictional work.
+
+- Serve `dist` with `node preview.mjs 5198`. With no public paper approval, Practice must open the outside log. Check 320, 390, 700, 701, 768, 769, 1024 and 1280 pixel widths. Check search, Escape, four phone tabs and keyboard access to the rail.
+- Enter and exit the demo. The original profile must be unchanged. Complete setup, pin GATE EC and add a nearer RRB JE mock. Confirm a 25-minute Boolean algebra booking, return from the timer shortcut and finish once. Close the summary and verify zero attempts. Log one scored RRB JE set, reload and verify unchanged GATE practice.
+- Mark a linked sheet revised, undo it and inspect both checklists. Follow each Skills action. Try a legacy restore twice, a malformed backup and a failed storage write. Check the original data and IDs after each.
+- For device sync use a local demo Firebase project with Auth on port 9099 and Firestore on 8080. In development only, use `VITE_POLARIS_EMULATOR=true` with a project ID beginning with `demo-` and synthetic Firebase configuration. Keep the production database untouched.
+- In two isolated profiles on the same test account, open one set. Disconnect both, edit different answers and make competing edits to question 2. Reconnect in each order. Defer the conflict, reload, resolve and submit. Check one practice event for that draft ID. Repeat with discard and an offline edit, then verify a second account cannot read that document.
+- To roll back a screen, preserve the storage keys and immutable event records. A legacy client may omit the upgraded fields. The newer client recovers decisions and scored evidence from `polaris.adaptive.v1` for the same profile. Keep a full JSON backup before switching builds. Device-only drafts stay in the browser and are separate from the progress export.
 
 A failure stops the pipeline. Do not retry a flaky test into a pass: fix the cause or quarantine it with a note in the pull request.
 

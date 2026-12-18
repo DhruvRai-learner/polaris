@@ -136,6 +136,10 @@ export function getRevisionSheetsForSharedTopic(sharedTopicId: string): Revision
     .filter((meta): meta is RevisionSheetMeta => meta !== null);
 }
 
+export function getSharedTopicForRevisionSheet(sheetId: RevisionSheetId): string | undefined {
+  return Object.entries(SHARED_TOPIC_TO_SHEET_IDS).find(([, sheets]) => sheets.includes(sheetId))?.[0];
+}
+
 export function topicStatusToSharedState(status: TopicProgressStatus): SharedStudyState {
   switch (status) {
     case 'mastered':
@@ -151,7 +155,7 @@ export function topicStatusToSharedState(status: TopicProgressStatus): SharedStu
 export function sharedStateToTopicStatus(state: SharedStudyState): TopicProgressStatus {
   switch (state) {
     case 'Studied':
-      return 'mastered';
+      return 'in-progress';
     case 'Studying':
       return 'in-progress';
     case 'Not started':
@@ -212,6 +216,8 @@ export function deriveTrackWorkspaceState(
   const customTopics = new Map<string, CustomTopicMeta>();
   const hiddenTopicIds = new Set<string>();
   const studyStates = new Map<string, SharedStudyState>();
+  const mastery: NonNullable<TrackWorkspaceState['mastery']> = new Map();
+  let primaryExam: ExamTrackId | null = null;
   const revisions = new Map<string, number>();
   const revisionStacks = new Map<string, { id: string; at: string; date?: string }[]>();
   const latestRevisionAt = new Map<string, string>();
@@ -262,7 +268,14 @@ export function deriveTrackWorkspaceState(
   for (const ev of sorted) {
     const c = ev.change;
     switch (c.kind) {
+      case 'primary':
+        primaryExam = c.exam;
+        break;
+      case 'mastery':
+        mastery.set(c.exam + '/' + c.topic, c.value);
+        break;
       case 'select': {
+        if (!c.active && primaryExam === c.exam) primaryExam = null;
         if (c.active) {
           selectedSet.add(c.exam);
         } else {
@@ -348,6 +361,9 @@ export function deriveTrackWorkspaceState(
           type: c.type,
           count: c.count,
           correct: c.correct,
+          scored: c.scored,
+          byTopic: c.byTopic,
+          source: c.source,
           score: c.score,
           max: c.max,
           topic: c.topic,
@@ -452,6 +468,7 @@ export function deriveTrackWorkspaceState(
           date: c.date,
           plannedMinutes: c.plannedMinutes,
           loggedMinutes: prev?.loggedMinutes,
+          tasks: c.tasks,
           reasonKind: c.reasonKind,
           label: c.label,
           exam: c.exam ?? null,
@@ -475,6 +492,7 @@ export function deriveTrackWorkspaceState(
             target.date = nextDate;
           }
           if (c.targetMinutes && Number.isFinite(c.targetMinutes)) {
+            if (target.plannedMinutes !== c.targetMinutes) delete target.tasks;
             target.plannedMinutes = c.targetMinutes;
           }
           target.status = 'confirmed';
@@ -690,6 +708,8 @@ export function deriveTrackWorkspaceState(
 
   return {
     selectedTracks: orderedSelected,
+    primaryExam: primaryExam && orderedSelected.includes(primaryExam) ? primaryExam : null,
+    mastery,
     topics,
     customTopics,
     hiddenTopicIds,
@@ -751,21 +771,35 @@ export function getSelectedTracksCoveringTopic(
   return covering.length > 0 ? covering : [...state.selectedTracks];
 }
 
+interface TopicPracticeStats {
+  sessions: number;
+  attempted: number;
+  scored: number;
+  correct: number;
+}
+
 export function getTopicPracticeStatsByExam(
   practice: readonly TrackPracticeRecord[],
   topicId: string,
-): Map<ExamTrackId, { sessions: number; attempted: number; correct: number }> {
-  const stats = new Map<ExamTrackId, { sessions: number; attempted: number; correct: number }>();
-  for (const rec of practice) {
-    if (rec.topic !== topicId || !rec.exam) continue;
-    const prev = stats.get(rec.exam) ?? { sessions: 0, attempted: 0, correct: 0 };
+): Map<ExamTrackId, TopicPracticeStats> {
+  const stats = new Map<ExamTrackId, TopicPracticeStats>();
+  for (const entry of practice) {
+    const rec = practiceForTopic(entry,topicId);
+    if (!rec?.exam) continue;
+    const prev = stats.get(rec.exam) ?? { sessions: 0, attempted: 0, scored: 0, correct: 0 };
     stats.set(rec.exam, {
       sessions: prev.sessions + 1,
       attempted: prev.attempted + rec.count,
+      scored: prev.scored + (rec.correct == null ? 0 : rec.scored ?? rec.count),
       correct: prev.correct + (rec.correct ?? 0),
     });
   }
   return stats;
+}
+export function practiceForTopic(entry:TrackPracticeRecord,topic:string) {
+  if (entry.topic===topic) return entry;
+  const row=entry.byTopic?.find(r=>r.topic===topic);
+  return row ? {...entry,...row} : undefined;
 }
 
 /**

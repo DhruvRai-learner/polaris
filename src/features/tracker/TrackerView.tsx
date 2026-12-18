@@ -3,14 +3,17 @@ import { useInRouterContext, useLocation } from 'react-router-dom';
 import { contentLoader } from '@/data/content/loader';
 import { storageAdapter } from '@/data/storage/storage-adapter';
 import { daysRemaining, getLocalTodayDate, isValidCalendarDate } from '@/domain/days-remaining';
+import { useExamCalendar } from '@/features/countdown/useExamCalendar';
 import { NOTE_TIER_LABELS, NOTE_TIERS, type WikilinkResolutionContext } from '@/domain/smart-notes';
 import { Button } from '@/ui/Button';
-import { Badge, NoteTierBadge } from '@/ui/Badge';
+import { Badge, NoteTierBadge, TopicStatusBadges } from '@/ui/Badge';
 import { Dialog } from '@/ui/Dialog';
 import { FieldError, getFieldValidationProps } from '@/ui/FieldError';
 import { MathMarkdown } from '@/ui/MathMarkdown';
 import { Tabs } from '@/ui/Tabs';
 import { StateBlock } from '@/ui/StateBlock';
+import { countTopicProgress, StudyMetrics, TopicProgressBar } from '@/ui/StudyMetrics';
+import { TrackComparison } from '@/ui/StudyInsights';
 import { getPracticePaperSubjectUrl } from '@/data/content/practicepaper-links';
 import { StudyPlanPanel } from './StudyPlanPanel';
 import { SprintPanel } from './SprintPanel';
@@ -59,6 +62,7 @@ const VALID_TRACKER_TABS = new Set<TrackerTabId>([
 ]);
 
 interface TrackerRouterParams {
+  navigationKey: string;
   tab: TrackerTabId | null;
   blunderId: string | null;
   exam: ExamTrackId | null;
@@ -81,7 +85,7 @@ const TrackerRouterSync: React.FC<{
     const blunderId = rawBlunderId && rawBlunderId.trim() ? rawBlunderId.trim() : null;
     const rawExam = searchParams.get('exam');
     const exam = rawExam && isValidExamTrackId(rawExam) ? rawExam : null;
-    onParamsChangeRef.current({ tab, blunderId, exam });
+    onParamsChangeRef.current({ tab, blunderId, exam, navigationKey: location.key });
   }, [location.key, location.search]);
 
   return null;
@@ -100,7 +104,7 @@ interface MockFieldErrors {
 export const TrackerView: React.FC = () => {
   const inRouter = useInRouterContext();
   const [activeTab, setActiveTab] = useState<TrackerTabId>('syllabus');
-  const [highlightedBlunderId, setHighlightedBlunderId] = useState<string | null>(null);
+  const [blunderDestination, setBlunderDestination] = useState<{ id: string; key: string } | null>(null);
   const [progressMap, setProgressMap] = useState<Record<string, TopicProgress>>({});
   const [mocks, setMocks] = useState<MockLogEntry[]>([]);
   const [sprintTopics, setSprintTopics] = useState<SprintTopic[]>([]);
@@ -141,7 +145,7 @@ export const TrackerView: React.FC = () => {
   const [mockFlagNote, setMockFlagNote] = useState<string>('');
   const [mockFlagError, setMockFlagError] = useState<string | null>(null);
 
-  const handleRouterParamsChange = useCallback(({ tab, blunderId, exam }: TrackerRouterParams) => {
+  const handleRouterParamsChange = useCallback(({ tab, blunderId, exam, navigationKey }: TrackerRouterParams) => {
     if (tab) {
       setActiveTab(tab);
     } else if (blunderId) {
@@ -150,7 +154,7 @@ export const TrackerView: React.FC = () => {
     if (exam) {
       setSelectedTrackFromUrl(exam);
     }
-    setHighlightedBlunderId(blunderId);
+    setBlunderDestination(blunderId ? { id: blunderId, key: navigationKey } : null);
   }, []);
 
   // Reload data
@@ -185,29 +189,9 @@ export const TrackerView: React.FC = () => {
   // Subject lookup
   const subjectById = new Map(subjects.map((s) => [s.id, s]));
 
-  // Row sums calculation
-  let rowLecturesDone = 0;
-  let rowLecturesTotal = 0;
-  let rowTopicsMastered = 0;
-
-  for (const t of topics) {
-    const p = progressMap[t.id];
-    rowLecturesTotal += t.lectureTotal;
-    if (p) {
-      rowLecturesDone += p.lecturesDone;
-      if (p.status === 'mastered') {
-        rowTopicsMastered++;
-      }
-    }
-  }
-
-  // Days remaining and pace calculation
-  const target = storageAdapter.getTarget('gate-ece');
-  const todayLocal = getLocalTodayDate();
-  const effectiveTargetDate = target?.paperDay || target?.date || '2027-02-06';
-  const daysLeft = Math.max(1, daysRemaining(todayLocal, effectiveTargetDate));
-  const remainingLectures = Math.max(0, rowLecturesTotal - rowLecturesDone);
-  const requiredPace = (remainingLectures / daysLeft).toFixed(2);
+  const counts = countTopicProgress(topics, progressMap);
+  const { today, target } = useExamCalendar(trackWorkspace);
+  const remaining = target ? daysRemaining(today, target.date) : null;
 
   // Filter topics
   const filteredTopics = topics.filter((t) => {
@@ -388,7 +372,7 @@ export const TrackerView: React.FC = () => {
       id: 'syllabus',
       group: 'GATE Core',
       label: 'Syllabus Grid',
-      badge: `${rowTopicsMastered}/39`,
+      badge: `${counts.mastered}/${counts.topics}`,
     },
     {
       id: 'sprint',
@@ -447,7 +431,7 @@ export const TrackerView: React.FC = () => {
         <div>
           <h1 className="tracker-page-title">Syllabus Tracker</h1>
           <p className="tracker-page-subtitle">
-            11 Subjects and 39 Topics seeded from GATE ECE Syllabus Tracker workbook, plus 7-Track Shared ECE Checklist, 40-Day Sprint, 74 Test Series, Blunder Book, and Trajectory KPIs.
+            GATE EC · 11 Subjects and 39 Topics. Track shared study and check mastery for each exam.
           </p>
         </div>
       </div>
@@ -479,49 +463,18 @@ export const TrackerView: React.FC = () => {
         />
       </div>
 
-      {/* Pace and Totals Summary Card */}
-      <div className="tracker-summary-strip">
-        <div>
-          <span className="tracker-kpi-label">Mastery Trajectory</span>
-          <div className="tracker-kpi-value tabular-nums">
-            {rowTopicsMastered} / 39 <span className="tracker-summary-unit">topics mastered</span>
-          </div>
-          <span className="tracker-kpi-label tabular-nums">
-            {((rowTopicsMastered / 39) * 100).toFixed(1)}% complete
-          </span>
-        </div>
+      <StudyMetrics counts={counts} remainingDays={remaining} workspace={trackWorkspace}
+        mistakeCount={storageAdapter.getMissedQuestionIds().length} />
+      {trackWorkspace.selectedTracks.length > 1 && <TrackComparison workspace={trackWorkspace}/>}
 
-        <div>
-          <span className="tracker-kpi-label">Computed Lecture Progress</span>
-          <div className="tracker-kpi-value tracker-summary-accent tabular-nums">
-            {rowLecturesDone} / {rowLecturesTotal}{' '}
-            <span className="tracker-summary-unit">lectures</span>
-          </div>
-          <span className="tracker-kpi-label tabular-nums">
-            {remainingLectures} lectures remaining
-          </span>
-        </div>
-
-        <div>
-          <span className="tracker-kpi-label">Required Study Pace</span>
-          <div className="tracker-kpi-value tracker-summary-accent tabular-nums">
-            {requiredPace} <span className="tracker-summary-unit">lectures / day</span>
-          </div>
-          <span className="tracker-kpi-label tabular-nums">
-            Working: {remainingLectures} remaining / {daysLeft} days left
-          </span>
-        </div>
-      </div>
-
-      {/* Discrepancy Notice from Workbook */}
       {/* Calculation Breakdown Disclosure */}
       <div className="tracker-notice-banner">
         <details className="tracker-calc-details">
           <summary>How totals are calculated</summary>
+          <p>{counts.lecturesDone} / {counts.lectures} lectures completed in the current tracker.</p>
           <p>
-            The source workbook printed 302 / 632 lectures on its cover tracking sheets, whereas the
-            39 topic row totals sum to 69 done / 338 total lectures. Polaris displays both
-            transparently and computes pacing strictly from verified topic rows.
+            Daily pace divides remaining GATE lectures by the days left. Shared theory and revision
+            days count across exams. Scored answers and mastery decisions stay with each exam.
           </p>
         </details>
         <span className="tracker-notice-link-wrap">
@@ -675,6 +628,7 @@ export const TrackerView: React.FC = () => {
                           <div className="tracker-topic-cell">
                             <div className="tracker-topic-head">
                               <div className="tracker-cell-medium">{topic.name}</div>
+                              <TopicStatusBadges tier={sub?.tier} progress={progressMap[topic.id]} />
                               <Button
                                 variant="secondary"
                                 className="tracker-edit-note-btn"
@@ -757,6 +711,8 @@ export const TrackerView: React.FC = () => {
                             />
                             <span>/ {topic.lectureTotal}</span>
                           </div>
+                          <TopicProgressBar done={p.lecturesDone} total={topic.lectureTotal}
+                            label={topic.name + ' lectures completed'} />
                         </td>
                         <td>
                           <div className="tracker-r-group">
@@ -912,8 +868,9 @@ export const TrackerView: React.FC = () => {
 
       {activeTab === 'blunders' && (
         <BlunderBookPanel
+          focusRequestKey={blunderDestination?.key}
           blunders={blunders}
-          highlightedBlunderId={highlightedBlunderId}
+          highlightedBlunderId={blunderDestination?.id}
           wikilinkContext={wikilinkContext}
         />
       )}
@@ -922,7 +879,7 @@ export const TrackerView: React.FC = () => {
 
       {activeTab === 'plan' && (
         <StudyPlanPanel
-          defaultExamDate={effectiveTargetDate}
+          defaultExamDate={target?.published?.endDate ? null : target?.date ?? null}
           topicNames={topics.map((t) => t.name)}
         />
       )}

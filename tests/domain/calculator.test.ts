@@ -7,6 +7,14 @@ import {
 } from '@/domain/calculator';
 
 describe('Calculator Domain Logic', () => {
+  it('evaluates indexed roots with real results and rejects invalid indices', () => {
+    expect(evaluateExpression('4 √ 16')).toBe(2);
+    expect(evaluateExpression('3 √ (-27)')).toBeCloseTo(-3);
+    expect(evaluateExpression('(-2) √ 16')).toBe(0.25);
+    expect(() => evaluateExpression('0 √ 4')).toThrow();
+    expect(() => evaluateExpression('2 √ (-4)')).toThrow();
+  });
+
   describe('tokenize', () => {
     it('tokenizes simple arithmetic expressions', () => {
       const tokens = tokenize('12 + 3.4 * (5 - 2)');

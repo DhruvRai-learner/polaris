@@ -15,12 +15,12 @@
     "negativeRuleNote": "1/3 negative marking for each incorrect answer."
   },
   "officialSource": {
-    "url": "https://indianrailways.gov.in",
-    "dateChecked": "2026-11-21"
+    "url": "https://rrbsecunderabad.gov.in/advertisement_category/cen-04-2026-je-dms/",
+    "dateChecked": "2026-12-19"
   },
   "defaultTarget": {
-    "date": "2027-06-01",
-    "label": "Tentative CBT-1 window",
+    "date": "",
+    "label": "Awaiting a verified CBT-2 date",
     "source": "student"
   }
 }

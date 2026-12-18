@@ -1,9 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getRevisionSheets } from '@/data/content/loader';
+import { storageAdapter } from '@/data/storage/storage-adapter';
 import { REVISION_SHEET_ORDER } from '@/domain/revision-sheets';
 import { RevisionSheetsView } from '@/features/sheets/RevisionSheetsView';
 import { SheetDiagramFigure } from '@/features/sheets/SheetDiagrams';
@@ -57,6 +58,15 @@ describe('RevisionSheetsView & SheetDiagrams (M4.5)', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
       /Cauchy–Riemann test/i,
     );
+  });
+
+  it('updates a sheet’s lecture bar when its linked topic progress changes', () => {
+    renderSheetsRoute();
+    const sheet = screen.getByRole('link', { name: 'Linear Algebra' });
+    const bar = within(sheet).getByRole('progressbar');
+    act(() => { storageAdapter.updateProgress('eng-math-linear-algebra', { lecturesDone: 2 }); });
+    expect(bar).toHaveAttribute('value', '2');
+    expect(sheet).toHaveAccessibleDescription(/2 \/ \d+ topic lectures/);
   });
 
   it('renders an accessible empty StateBlock fallback for an unknown :sheetId and navigates back to /sheets', () => {
