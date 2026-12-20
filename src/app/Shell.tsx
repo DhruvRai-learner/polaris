@@ -5,7 +5,6 @@ import { clearDemoDrafts, guestDraftsFor, transferGuestDrafts, listenDrafts, dra
 import { getExamTracksCatalog } from '@/data/content/exam-tracks-catalog';
 import { StudyCoachSidebar } from '@/features/study-coach/StudyCoachSidebar';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { StarMarker } from '@/ui/StarMarker';
 import { Button } from '@/ui/Button';
 import { selectTheme } from '@/ui/selectTheme';
 import {
@@ -418,6 +417,11 @@ export const Shell: React.FC = () => {
     );
   };
 
+  const logoVariant = resolvedThemeId === 'carbon-obsidian' ? 'white'
+    : resolvedThemeId === 'bipolar-monochrome' || resolvedThemeId === 'swiss-tear-sheet' ? 'black'
+    : THEME_BY_ID[resolvedThemeId].category === 'dark' ? 'reverse' : 'primary';
+  const logo = '/brand/Polaris-horizontal-' + logoVariant + '.svg';
+
   return (
     <div className="polaris-app-layout">
       {/* Skip to main content link for screen readers */}
@@ -446,9 +450,9 @@ export const Shell: React.FC = () => {
             aria-expanded={railExpanded} aria-controls="desktop-nav-links"
             aria-label={railExpanded ? 'Collapse navigation' : 'Expand navigation'}
             onClick={() => railExpanded ? collapseRail() : setRailExpanded(true)}>
-            <StarMarker size={28} />
+            <img src={'/brand/Polaris-star-' + logoVariant + '.svg'} width="28" height="28" alt="" />
             <span className="polaris-rail-wordmark">
-              <span className="polaris-brand-title">Polaris</span>
+              <img src={'/brand/Polaris-wordmark-' + logoVariant + '.svg'} width="96" height="30" alt="Polaris" />
               <span className="polaris-brand-sub">{pinned?.name ?? 'Study workspace'}</span>
             </span>
           </button>
@@ -512,8 +516,7 @@ export const Shell: React.FC = () => {
       {/* Mobile Top Bar */}
       <header className="polaris-mobile-header">
         <div className="polaris-brand-mark">
-          <StarMarker size={22} />
-          <span className="polaris-brand-title">Polaris</span>
+          <img className="polaris-logo" src={logo} width="166" height="48" alt="Polaris" />
         </div>
         {running && location.pathname!=='/focus' && <HeaderTimer deadline={running.continuation?.deadlineAt ?? running.deadlineAt}/>}
         <button
@@ -597,7 +600,10 @@ export const Shell: React.FC = () => {
       {/* Main Content Viewport */}
       <main ref={viewportRef} id="main-content" className="polaris-main-viewport" tabIndex={-1}>
         <div className="polaris-content-container">
-          <CommandSearch />
+          <div className="polaris-masthead">
+            <img className="polaris-logo" src={logo} width="194" height="56" alt="Polaris" />
+            <CommandSearch />
+          </div>
           {demo && <div className="demo-bar">Demo · Changes stay in this preview
             <button onClick={()=>{clearDemoDrafts(); storageAdapter.showDemo(false); window.location.assign('/');}}>Exit demo</button>
           </div>}

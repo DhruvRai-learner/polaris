@@ -18,6 +18,7 @@ body {
   background-color: var(--paper);
   color: var(--ink);
   font-family: var(--font-body);
+  font-weight: 450;
   font-size: var(--font-body-size);
   line-height: var(--font-body-line);
   min-height: 100vh;
@@ -40,7 +41,7 @@ body {
 /* Headings */
 h1, h2, h3, h4, h5, h6 {
   font-family: var(--font-heading);
-  font-weight: 500;
+  font-weight: 600;
   letter-spacing: var(--heading-tracking);
   color: var(--ink);
 }

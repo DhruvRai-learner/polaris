@@ -39,7 +39,7 @@ export interface ThemeMetadata {
   accessibleName: string;
   category: ThemeCategory;
   description: string;
-  fontPairing: 'Lora / DM Sans' | 'DM Sans / DM Sans';
+  fontPairing: 'Cormorant Garamond / Manrope' | 'Manrope';
   layoutStyle: string;
   swatches: readonly [ThemeSwatch, ThemeSwatch, ThemeSwatch, ThemeSwatch];
 }
@@ -51,13 +51,13 @@ export const THEME_REGISTRY: readonly ThemeMetadata[] = [
     accessibleName: 'Light (Warm Cream Paper)',
     category: 'light',
     description: 'Warm cream paper with forest green accent for long study sessions.',
-    fontPairing: 'Lora / DM Sans',
+    fontPairing: 'Cormorant Garamond / Manrope',
     layoutStyle: 'Editorial warm paper',
     swatches: [
-      { role: 'paper', label: 'Paper', token: '--paper', hex: '#f3f1e9' },
-      { role: 'surface', label: 'Surface', token: '--surface', hex: '#fffef9' },
-      { role: 'accent', label: 'Accent', token: '--accent', hex: '#284f42' },
-      { role: 'gold', label: 'Gold', token: '--gold', hex: '#caa56a' },
+      { role: 'paper', label: 'Paper', token: '--paper', hex: '#f8f5ec' },
+      { role: 'surface', label: 'Surface', token: '--surface', hex: '#fffdf7' },
+      { role: 'accent', label: 'Accent', token: '--accent', hex: '#07553f' },
+      { role: 'gold', label: 'Gold', token: '--gold', hex: '#efc56d' },
     ],
   },
   {
@@ -65,14 +65,14 @@ export const THEME_REGISTRY: readonly ThemeMetadata[] = [
     displayName: 'Polaris Dark',
     accessibleName: 'Dark (Forest Warm Dark)',
     category: 'dark',
-    description: 'Matte charcoal surfaces with sage accents for evening study.',
-    fontPairing: 'Lora / DM Sans',
-    layoutStyle: 'Matte charcoal',
+    description: 'Deep forest green with ivory text and gold accents for evening study.',
+    fontPairing: 'Cormorant Garamond / Manrope',
+    layoutStyle: 'Deep forest',
     swatches: [
-      { role: 'paper', label: 'Paper', token: '--paper', hex: '#111214' },
-      { role: 'surface', label: 'Surface', token: '--surface', hex: '#181a1f' },
-      { role: 'accent', label: 'Accent', token: '--accent', hex: '#a9c79b' },
-      { role: 'gold', label: 'Gold', token: '--gold', hex: '#d9b877' },
+      { role: 'paper', label: 'Paper', token: '--paper', hex: '#003d31' },
+      { role: 'surface', label: 'Surface', token: '--surface', hex: '#10382e' },
+      { role: 'accent', label: 'Accent', token: '--accent', hex: '#efc56d' },
+      { role: 'gold', label: 'Gold', token: '--gold', hex: '#efc56d' },
     ],
   },
   {
@@ -81,7 +81,7 @@ export const THEME_REGISTRY: readonly ThemeMetadata[] = [
     accessibleName: 'Swiss Tear-Sheet',
     category: 'light',
     description: 'Crisp off-white technical sheet with high-contrast vermilion emphasis.',
-    fontPairing: 'DM Sans / DM Sans',
+    fontPairing: 'Manrope',
     layoutStyle: 'Swiss hairline grid',
     swatches: [
       { role: 'paper', label: 'Paper', token: '--paper', hex: '#f7f7f5' },
@@ -96,7 +96,7 @@ export const THEME_REGISTRY: readonly ThemeMetadata[] = [
     accessibleName: 'Bipolar Monochrome',
     category: 'light',
     description: 'Stark ink-on-paper monochrome with brass highlights for distraction-free focus.',
-    fontPairing: 'DM Sans / DM Sans',
+    fontPairing: 'Manrope',
     layoutStyle: 'High-contrast monochrome',
     swatches: [
       { role: 'paper', label: 'Paper', token: '--paper', hex: '#fafafa' },
@@ -111,7 +111,7 @@ export const THEME_REGISTRY: readonly ThemeMetadata[] = [
     accessibleName: 'Carbon Obsidian',
     category: 'dark',
     description: 'Deep charcoal engineering desk with warm amber accent for night work.',
-    fontPairing: 'DM Sans / DM Sans',
+    fontPairing: 'Manrope',
     layoutStyle: 'Technical dark sheet',
     swatches: [
       { role: 'paper', label: 'Paper', token: '--paper', hex: '#111315' },
@@ -126,7 +126,7 @@ export const THEME_REGISTRY: readonly ThemeMetadata[] = [
     accessibleName: 'Vintage Engineering Atlas',
     category: 'study',
     description: 'Archival buff paper and drafting teal tuned for formulas and circuit diagrams.',
-    fontPairing: 'Lora / DM Sans',
+    fontPairing: 'Cormorant Garamond / Manrope',
     layoutStyle: 'Archival engineering folio',
     swatches: [
       { role: 'paper', label: 'Paper', token: '--paper', hex: '#efe8d6' },
@@ -141,7 +141,7 @@ export const THEME_REGISTRY: readonly ThemeMetadata[] = [
     accessibleName: 'Editorial Ivory & Burgundy',
     category: 'study',
     description: 'Bookish ivory folio with deep burgundy ink for theorem synthesis and recall.',
-    fontPairing: 'Lora / DM Sans',
+    fontPairing: 'Cormorant Garamond / Manrope',
     layoutStyle: 'Editorial serif folio',
     swatches: [
       { role: 'paper', label: 'Paper', token: '--paper', hex: '#f6f1e7' },
@@ -156,7 +156,7 @@ export const THEME_REGISTRY: readonly ThemeMetadata[] = [
     accessibleName: 'Fountain-Pen Notebook',
     category: 'study',
     description: 'Natural parchment paper with sepia-ink contrast for structured note taking.',
-    fontPairing: 'Lora / DM Sans',
+    fontPairing: 'Cormorant Garamond / Manrope',
     layoutStyle: 'Ruled notebook folio',
     swatches: [
       { role: 'paper', label: 'Paper', token: '--paper', hex: '#f2efe8' },

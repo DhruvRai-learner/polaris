@@ -25,13 +25,13 @@ const ALL_THEMES: readonly StyleAtlasThemeSpec[] = [
     id: 'light',
     labelPattern: /Polaris Light|Light \(Warm Cream Paper\)/i,
     category: 'light',
-    accentHex: '#284f42',
+    accentHex: '#07553f',
   },
   {
     id: 'dark',
     labelPattern: /Polaris Dark|Dark \(Forest Warm Dark\)/i,
     category: 'dark',
-    accentHex: '#a9c79b',
+    accentHex: '#efc56d',
   },
   {
     id: 'swiss-tear-sheet',
@@ -96,12 +96,16 @@ describe('Style Atlas 8-Theme Engine & Switcher E2E (FA-1 / R2 Tiers 1–2)', { 
 
     const systemBtn = screen.getByRole('button', { name: /System Default/i });
     expect(systemBtn).toHaveAttribute('aria-pressed', 'true');
+    const logos = document.querySelectorAll('.polaris-logo');
+    expect(logos).toHaveLength(2);
+    logos.forEach(logo => expect(logo).toHaveAttribute('src', '/brand/Polaris-horizontal-primary.svg'));
     expect(['light', null]).toContain(document.documentElement.getAttribute('data-theme'));
     expect(document.documentElement.getAttribute('data-theme-category')).toBe('light');
 
     mm.triggerChange({ dark: true });
     expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
     expect(document.documentElement.getAttribute('data-theme-category')).toBe('dark');
+    logos.forEach(logo => expect(logo).toHaveAttribute('src', '/brand/Polaris-horizontal-reverse.svg'));
 
     mm.triggerChange({ dark: false });
     expect(['light', null]).toContain(document.documentElement.getAttribute('data-theme'));

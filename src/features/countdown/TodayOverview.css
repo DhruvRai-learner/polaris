@@ -5,38 +5,81 @@
 }
 .today-overview { margin-bottom: 18px; }
 .study-week { margin-bottom: 20px; }
-.today-countdown, .today-mission, .study-week {
+.today-mission, .study-week {
   min-width: 0;
   border: 1px solid var(--line);
   border-radius: 12px;
   padding: clamp(18px, 2.6vw, 34px);
 }
-.today-countdown {
-  position: relative;
-  display: flex;
-  align-items: center;
-  isolation: isolate;
-  overflow: hidden;
-  background: var(--green);
-  color: var(--on-green);
-  border-color: transparent;
-}
-.today-countdown-copy { position: relative; z-index: 1; }
 .today-kicker {
   display: block;
   font: 650 .69rem/1.5 var(--font-sans);
   letter-spacing: .14em;
   text-transform: uppercase;
 }
-.today-countdown h2 { font: 500 clamp(18px, 2vw, 24px)/1.3 var(--font-sans); margin: 12px 0 0; color: inherit; }
-.today-day-count { display: flex; align-items: baseline; gap: 10px; margin: 3px 0 10px; }
-.today-day-count strong { font: 500 clamp(60px, 6vw, 88px)/1.06 var(--font-serif); letter-spacing: -.065em; font-variant-numeric: lining-nums tabular-nums; }
-.today-day-count span { font-size: 14px; }
-.today-target-date { font-size: 12px; margin: 0; }
+.date-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) 28% minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--space-3);
+  padding: 22px clamp(20px, 2.4vw, 32px);
+  border: 1px solid color-mix(in srgb, var(--constellation-stars) 30%, var(--constellation-sky));
+  border-radius: var(--radius-lg);
+  color: var(--constellation-type);
+  background: var(--constellation-sky);
+}
+.date-pair::before {
+  content: '';
+  grid-area: 1 / 2;
+  align-self: stretch;
+  margin-block: -18px;
+  background: url('/brand/Constellation-gold.svg') center / contain no-repeat;
+  pointer-events: none;
+}
+.date-pair > :is(button,a) {
+  display: grid;
+  align-content: center;
+  gap: 7px;
+  text-align: left;
+  color: inherit;
+  font: 500 14px/1.45 var(--font-sans);
+  overflow-wrap: anywhere;
+  text-decoration: none;
+  outline-color: var(--constellation-stars);
+}
+.date-pair > a {
+  grid-column: 3;
+  border-left: 1px solid color-mix(in srgb, var(--constellation-stars) 42%, transparent);
+  padding-left: clamp(18px, 2.4vw, 32px);
+}
+.date-pair .today-kicker {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--constellation-stars);
+}
+.date-pair .today-kicker svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.4; }
+.date-pair strong {
+  font: 600 clamp(28px, 2.5vw, 36px)/1.1 var(--font-heading);
+  letter-spacing: var(--heading-tracking);
+  font-variant-numeric: lining-nums;
+}
+.date-pair .pin-control strong { font-size: clamp(32px, 3.1vw, 44px); }
+.date-pair > :hover strong { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.exam-timing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 14px;
+  font-variant-numeric: tabular-nums;
+}
+.days-left { color: var(--constellation-stars); font-weight: 700; }
+.pin-control .days-left { font-size: 17px; }
+.countdown-view .study-metrics dd { font-family: var(--font-sans); font-weight: 650; }
 .countdown-compass { position: absolute; width: clamp(115px, 34%, 180px); right: 3%; top: 50%; transform: translateY(-50%); opacity: .65; z-index: -1; }
 .today-mission { background: var(--surface); display: flex; flex-direction: column; align-items: start; }
 .today-mission .today-kicker, .study-week .today-kicker { color: var(--muted); }
-.today-mission h2, .study-week h2 { margin: 9px 0 0; font: 500 clamp(23px, 2.3vw, 34px)/1.14 var(--font-serif); color: var(--ink); overflow-wrap: anywhere; }
+.today-mission h2, .study-week h2 { margin: 9px 0 0; font: 600 clamp(23px, 2.3vw, 34px)/1.14 var(--font-heading); color: var(--ink); overflow-wrap: anywhere; }
 .today-mission > p { color: var(--muted); font-size: 14px; line-height: 1.5; margin: 9px 0 0; }
 .today-task-list { padding-left: 1rem; color: var(--muted); font-size: 14px; }
 .today-session-actions { width: 100%; margin-top: auto; padding-top: 17px; }
@@ -62,7 +105,65 @@
 .week-bar-track { height: 48px; border-bottom: 1px solid var(--border-interactive); display: flex; justify-content: center; align-items: end; margin-bottom: 5px; }
 .week-bar-track span { width: min(65%,44px); border-radius: 3px 3px 0 0; background: var(--green); }
 .week-empty { font-size: 13px; color: var(--muted); margin: 14px 0 0; }
-[data-theme="dark"] .today-countdown { background: #272b25; color: #dce9cf; border-color: var(--line); }
+@media (min-width: 660px) {
+  .countdown-header > div { display: flex; align-items: baseline; gap: var(--space-4); }
+  .countdown-header .countdown-title { margin: 0; }
+}
+@media (max-width: 960px) {
+  .date-pair { grid-template-columns: minmax(0, 1.15fr) 22% minmax(0, 1fr); padding: 18px; }
+  .date-pair > :is(button,a) { font-size: 13px; }
+}
+@media (max-width: 659px) {
+  .date-pair { grid-template-columns: minmax(0, 1fr) 36%; gap: 9px 4px; padding: 13px 16px; }
+  .date-pair::before { margin: -10px -9px -10px -3px; }
+  .date-pair > :is(button,a) { gap: 4px; }
+  .date-pair .today-kicker { font-size: 10px; letter-spacing: .12em; }
+  .date-pair .pin-control strong { font-size: clamp(25px, 7.5vw, 32px); }
+  .pin-control .days-left { font-size: 15px; }
+  .exam-timing { gap: 1px 10px; }
+  .date-pair > a {
+    grid-column: 1 / -1;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 2px 14px;
+    border-left: 0;
+    border-top: 1px solid color-mix(in srgb, var(--constellation-stars) 36%, transparent);
+    padding: 8px 0 0;
+    min-height: 44px;
+  }
+  .date-pair > a strong { font: 650 14px/1.4 var(--font-sans); letter-spacing: normal; }
+  .date-pair > a .exam-timing { grid-column: 2; font-size: 12px; }
+  .countdown-view .countdown-header { padding-bottom: 12px; }
+  .countdown-view .countdown-subtitle { line-height: 1.4; }
+  .countdown-view .today-overview { gap: 12px; }
+  .countdown-view .today-mission { padding-bottom: 10px; }
+  .countdown-view .today-session-actions { padding-top: 14px; }
+  .countdown-view .daily-readout { gap: 9px; }
+  .countdown-view .daily-readout > div:first-child { padding-bottom: 8px; }
+}
+@media (max-height: 640px) and (max-width: 480px) {
+  .date-pair { padding: 10px 12px; gap: 6px; }
+  .date-pair .pin-control { gap: 2px; }
+  .date-pair .pin-control strong { font-size: 24px; }
+  .date-pair .exam-timing { font-size: 12px; }
+  .date-pair--shared::before { align-self: start; height: 52%; margin: -4px -4px 0; }
+  .date-pair--shared > a {
+    grid-area: 1 / 2;
+    align-self: end;
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 44px;
+    text-align: center;
+    padding: 0;
+    border: 0;
+  }
+  .date-pair--shared > a .today-kicker { justify-content: center; }
+  .date-pair--shared > a strong { font-size: 12px; }
+  .date-pair--shared .pin-control { grid-area: 1 / 1; }
+  .countdown-view .countdown-header { padding-bottom: 6px; }
+  .countdown-view .countdown-header h1 { font-size: 26px; margin-bottom: 0; }
+  .countdown-view .countdown-header .countdown-subtitle { font-size: 12px; }
+  .polaris-main-viewport .countdown-view .setup-intro { font-size: 13px; line-height: 1.4; padding: 6px 8px; gap: 3px; margin-bottom: 8px; }
+}
 @media (min-width: 850px) {
   .today-overview { grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); }
 }
@@ -71,7 +172,6 @@
   .countdown-view .countdown-header { align-items: center; flex-direction: row; flex-wrap: wrap; gap: 5px; }
   .countdown-view .countdown-title { font-size: 32px; line-height: 1.15; }
   .countdown-view .countdown-subtitle { margin-top: 2px; font-size: 13px; }
-  .today-countdown h2 { margin-top: 7px; }
   .today-links a { min-height: 38px; }
   .today-mission { padding-bottom: 10px; }
   .week-bars small { font-size: 10px; }

@@ -104,7 +104,7 @@ describe('SettingsView Style Atlas Switcher (M2)', () => {
     expect(descId).toBeTruthy();
     const descEl = document.getElementById(descId!);
     expect(descEl).toBeInTheDocument();
-    expect(descEl).toHaveTextContent(/Lora/i);
+    expect(descEl).toHaveTextContent(/Cormorant Garamond.*Manrope/i);
 
     const displayNameInput = screen.getByLabelText(/Display Name/i) as HTMLInputElement;
     fireEvent.change(displayNameInput, { target: { value: '   ' } });

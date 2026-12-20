@@ -1,16 +1,16 @@
 @font-face {
-  font-family: 'Lora';
-  src: url('/fonts/lora-latin.woff2') format('woff2'),
-       url('/fonts/lora-variable.ttf') format('truetype');
+  font-family: 'Cormorant Garamond';
+  src: url('/fonts/cormorant-garamond-latin.woff2') format('woff2'),
+       url('/fonts/cormorant-garamond-variable.ttf') format('truetype');
   font-weight: 400 700;
   font-style: normal;
   font-display: swap;
 }
 
 @font-face {
-  font-family: 'DM Sans';
-  src: url('/fonts/dmsans-latin.woff2') format('woff2'),
-       url('/fonts/dm-sans-variable.ttf') format('truetype');
+  font-family: 'Manrope';
+  src: url('/fonts/manrope-latin.woff2') format('woff2'),
+       url('/fonts/manrope-variable.ttf') format('truetype');
   font-weight: 400 700;
   font-style: normal;
   font-display: swap;
@@ -19,19 +19,22 @@
 :root,
 [data-theme="light"] {
   /* Colors - Polaris Light Theme (default) */
-  --paper: #f3f1e9;
-  --surface: #fffef9;
-  --sage: #e4e9dc;
-  --line: #dddcd0;
+  --paper: #f8f5ec;
+  --surface: #fffdf7;
+  --sage: #e8efe3;
+  --line: #dfdbcd;
   --border-interactive: #7c8176;
-  --ink: #283e35;
-  --muted: #5b6358;
-  --green: #284f42;
-  --on-green: #fffef9;
+  --ink: #10382e;
+  --muted: #56655b;
+  --green: #07553f;
+  --on-green: #fffdf7;
   --accent: var(--green);
   --on-accent: var(--on-green);
-  --gold: #caa56a;
-  --gold-text: #7a5a1e;
+  --gold: #efc56d;
+  --gold-text: #89601a;
+  --constellation-sky: #003d31;
+  --constellation-type: #fffdf7;
+  --constellation-stars: #efc56d;
 
   /* Semantic status colors (fill / text) */
   --correct: #16a34a;
@@ -68,12 +71,12 @@
   --shadow-lift: 0 4px 20px rgba(0, 0, 0, 0.08);
 
   /* Typography */
-  --font-serif: 'Lora', Georgia, 'Times New Roman', serif;
-  --font-sans: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-serif: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-mono: ui-monospace, 'SFMono-Regular', 'Cascadia Mono', 'Segoe UI Mono', Menlo, Consolas, 'Liberation Mono', monospace;
   --font-heading: var(--font-serif);
   --font-body: var(--font-sans);
-  --heading-tracking: normal;
+  --heading-tracking: -.025em;
 
   /* Typography Scale */
   --font-display-size: 40px;
@@ -144,25 +147,26 @@
 
 [data-theme="dark"] {
   /* Colors - Polaris Dark Theme */
-  --paper: #111214;
-  --surface: #181a1f;
-  --sage: #262c2a;
-  --line: #34383c;
-  --border-interactive: #657a6f;
-  --ink: #ece9dc;
-  --muted: #a4ab9b;
-  --green: #a9c79b;
-  --on-green: #111214;
+  --paper: #003d31;
+  --surface: #10382e;
+  --sage: #144237;
+  --line: #356057;
+  --border-interactive: #7a9f90;
+  --ink: #fffdf7;
+  --muted: #c1d4c8;
+  --green: #efc56d;
+  --on-green: #003d31;
   --accent: var(--green);
   --on-accent: var(--on-green);
-  --gold: #d9b877;
-  --gold-text: #d9b877;
+  --gold: #efc56d;
+  --gold-text: #efc56d;
+  --constellation-sky: #052b24;
 
   /* Semantic status colors in dark */
   --correct: #6fd08c;
   --correct-text: #6fd08c;
   --wrong: #f08a80;
-  --wrong-text: #f08a80;
+  --wrong-text: #ffa197;
   --review: #e7b45f;
   --review-text: #e7b45f;
   --missed: #e0a091;
@@ -173,6 +177,7 @@
 }
 
 [data-theme="swiss-tear-sheet"] {
+  --constellation-sky: var(--ink);
   --paper: #f7f7f5;
   --surface: #ffffff;
   --sage: #ecece8;
@@ -202,6 +207,7 @@
 }
 
 [data-theme="bipolar-monochrome"] {
+  --constellation-sky: var(--ink);
   --paper: #fafafa;
   --surface: #ffffff;
   --sage: #e9e9e9;
@@ -231,6 +237,7 @@
 }
 
 [data-theme="carbon-obsidian"] {
+  --constellation-sky: var(--surface);
   --paper: #111315;
   --surface: #191c20;
   --sage: #23272d;
@@ -261,6 +268,7 @@
 }
 
 [data-theme="vintage-engineering"] {
+  --constellation-sky: var(--green);
   --paper: #efe8d6;
   --surface: #faf6eb;
   --sage: #e1d9c3;
@@ -288,6 +296,7 @@
 }
 
 [data-theme="editorial-ivory"] {
+  --constellation-sky: var(--green);
   --paper: #f6f1e7;
   --surface: #fffdf8;
   --sage: #ebe2d6;
@@ -315,6 +324,7 @@
 }
 
 [data-theme="fountain-pen"] {
+  --constellation-sky: var(--ink);
   --paper: #f2efe8;
   --surface: #fcfbf7;
   --sage: #e3dfd5;

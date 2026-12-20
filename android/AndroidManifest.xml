@@ -5,7 +5,7 @@
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35" />
     <application
         android:label="Polaris"
-        android:icon="@drawable/ic_polaris"
+        android:icon="@mipmap/ic_polaris"
         android:allowBackup="false"
         android:usesCleartextTraffic="false"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">

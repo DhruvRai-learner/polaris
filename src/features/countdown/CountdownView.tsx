@@ -177,6 +177,9 @@ export const CountdownView: React.FC = () => {
     relatedTopicIds.find(id => topicProgress[id]?.status !== 'mastered') ?? relatedTopicIds[0];
   const topic = allTopics.find(item => item.id === topicId);
   const nearest = upcoming[0];
+  const sameDeadline = Boolean(pinDate && pinDate === nearest);
+  const examName = pin?.name ?? activeName;
+  const examYear = effectiveTargetDate?.slice(0, 4);
   const showMission = !activeRun && !booking && !todayRecommendation.flagId
     && (!todayRecommendation.milestoneId || (nearest?.published && nearest.exam === 'gate-ec'))
     && Boolean(topic && contentLoader.getMission(topic.id));
@@ -206,20 +209,23 @@ export const CountdownView: React.FC = () => {
       {onboarding!=='complete' && <SetupActions workspace={trackWorkspace}/>}
       {setup && <StudySetup workspace={trackWorkspace} close={()=>setSetup(false)}/>}
       <div className="today-overview">
-      <section className="date-pair" aria-label="Exam countdown">
-        <button type="button" className="pin-control" aria-label={pin ? 'Change primary exam, '+pin.name : 'Choose exam'} onClick={()=>setSetup(true)}>
-          <span className="today-kicker"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m7 3 6 6m-1-1-4 3-3-3 3-4m-5 3 6 6m-3-3-4 4"/></svg>{pin?'Pinned':'Primary exam'}</span>
-          <strong>{pin?.name ?? 'Choose exam'}{pin && effectiveTargetDate && !pin.name.includes(effectiveTargetDate.slice(0,4)) ? ' '+effectiveTargetDate.slice(0,4):''} <svg className="pin-chevron" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="m3 5 4 4 4-4" stroke="currentColor" fill="none" strokeWidth="1.5"/></svg></strong>
-          <span>{remaining === null ? (active ? 'Add a date' : 'Confirm a suggestion') :
-            (!pin ? activeName + ' ' + effectiveTargetDate?.slice(0,4) + ' · ' : '') +
-            countdownLabel(remaining)}</span>
-          {pinDate && <span>{gateTarget && target?.paperDay === effectiveTargetDate ? 'Paper day · ' : ''}{calendarDateLabel(pinDate)}</span>}
+      <section className={sameDeadline ? 'date-pair date-pair--shared' : 'date-pair'} aria-label="Exam countdown">
+        <button type="button" className="pin-control" aria-label={pin ? 'Change primary exam, '+pin.name : 'Choose exam'} aria-describedby="primary-timing" onClick={()=>setSetup(true)}>
+          <span className="today-kicker"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m7 3 6 6m-1-1-4 3-3-3 3-4m-5 3 6 6m-3-3-4 4"/></svg>{pin ? 'Pinned' : examName ? 'Suggested exam' : 'Primary exam'}</span>
+          <strong>{examName ?? 'Choose exam'}{examYear && !examName?.includes(examYear) ? ' ' + examYear : ''} <svg className="pin-chevron" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="m3 5 4 4 4-4" stroke="currentColor" fill="none" strokeWidth="1.5"/></svg></strong>
+          <span className="exam-timing" id="primary-timing">
+            {!pin && examName && <span className="sr-only">Suggested exam, {examName}. </span>}
+            <span className="days-left">{remaining === null ? (active ? 'Add a date' : 'Confirm a suggestion') : countdownLabel(remaining)}</span>
+            {pinDate && <span>{gateTarget && target?.paperDay === effectiveTargetDate ? 'Paper day · ' : ''}{calendarDateLabel(pinDate)}</span>}
+          </span>
         </button>
         <Link to="/tracker?tab=plan">
           <span className="today-kicker"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="11" rx="2"/><path d="M5 1v4m6-4v4M2 7h12"/></svg>Up next</span>
           <strong>{nearest?.label ?? 'Add a deadline'}</strong>
-          <span>{nearest ? countdownLabel(daysRemaining(todayLocal, nearest.date)) : 'Exam or mock'}</span>
-          {nearest && nearest !== pinDate && <span>{calendarDateLabel(nearest)}</span>}
+          {!sameDeadline && <span className="exam-timing">
+            <span className="days-left">{nearest ? countdownLabel(daysRemaining(todayLocal, nearest.date)) : 'Exam or mock'}</span>
+            {nearest && <span>{calendarDateLabel(nearest)}</span>}
+          </span>}
         </Link>
       </section>
 

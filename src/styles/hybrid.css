@@ -6,7 +6,7 @@
 }
 .countdown-view .today-mission .countdown-compass {opacity:.58;transform:none;top:7%;right:2%;pointer-events:none}
 .countdown-view .today-mission > :is(h2,p) {max-width:78%;text-wrap:pretty}
-.countdown-view .today-mission h2 {font-weight:550;letter-spacing:-.028em}
+.countdown-view .today-mission h2 {font-weight:600;letter-spacing:var(--heading-tracking)}
 .countdown-view .today-mission .today-task-list {
   list-style:none;margin:16px 0 0;padding:0;display:grid;gap:8px;max-width:100%;width:100%
 }
@@ -36,7 +36,7 @@
 .hy-box :is(p,li),.hy-ai p,.coach-lock {font:400 14px/1.55 var(--font-sans);color:var(--muted);margin:8px 0 14px}
 .hy-box small,.hy-ai small,.activity-calendar small,.focus-sound small {font:500 12px/1.5 var(--font-sans);color:var(--muted)}
 .hy-box > summary small {margin-left:8px;font-variant-numeric:tabular-nums}
-.hy-box h3 {color:var(--ink);font:550 19px/1.35 var(--font-serif);margin:5px 0 8px;letter-spacing:-.012em}
+.hy-box h3 {color:var(--ink);font:600 20px/1.35 var(--font-heading);margin:5px 0 8px;letter-spacing:var(--heading-tracking)}
 .hy-filters,.hy-row,.hy-tools,.week-controls,.hy-modes {display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .hy-row,.week-controls {justify-content:space-between}
 .hy-filters {margin:4px 0 12px}
@@ -132,11 +132,12 @@
 }
 @media(max-height:640px) and (max-width:480px) {
   .countdown-view .today-overview {gap:9px}
-  .countdown-view .date-pair {padding:6px 0}
-  .countdown-view .today-mission {padding:12px 14px}
-  .countdown-view .today-mission h2 {margin-top:5px}
-  .countdown-view .today-mission > p {margin-top:6px;font-size:13px;line-height:1.4}
-  .countdown-view .today-session-actions {padding-top:10px}
+  .countdown-view .today-mission {padding:10px 12px}
+  .countdown-view .today-mission .countdown-compass {display:none}
+  .countdown-view .today-mission > :is(h2,p) {width:100%;max-width:100%}
+  .countdown-view .today-mission h2 {margin-top:4px;font-size:22px}
+  .countdown-view .today-mission > p {margin-top:4px;font-size:13px;line-height:1.4}
+  .countdown-view .today-session-actions {padding-top:8px}
 }
 @media(max-width:360px) {
   .study-coach-panel .study-coach-actions {padding-inline:8px}
