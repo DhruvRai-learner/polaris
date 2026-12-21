@@ -84,7 +84,7 @@ export const ExamPatternSchema = z.object({
 
 export const ExamMarkingSchema = z.object({
   correct: z.number().positive(),
-  negativeByMarks: z.record(z.number()),
+  negativeByMarks: z.record(z.string(), z.number()),
   negativeRuleNote: z.string().optional(),
 });
 
@@ -354,11 +354,11 @@ export const SkillConfigItemSchema = z.object({
   description: z.string(),
   windowDays: z.number().int().positive(),
   eventKinds: z.array(z.string()),
-  pointsPerEvent: z.record(z.number()),
+  pointsPerEvent: z.record(z.string(), z.number()),
   levelThresholds: z.array(z.number()).min(2),
 });
 
-export const SkillsConfigFileSchema = z.record(SkillConfigItemSchema);
+export const SkillsConfigFileSchema = z.record(z.string(), SkillConfigItemSchema);
 
 // User and export schemas
 export const UserThemeSchema = z.enum(USER_THEMES);
@@ -434,7 +434,7 @@ export const RunSchema = z.object({
   parMinutes: z.number().int().positive().optional(),
   outcome: z.enum(['beat', 'met', 'missed', 'abandoned']).optional(),
   credit: z.enum(['full', 'none']).optional(),
-  studyChecklist: z.record(z.boolean()).optional(),
+  studyChecklist: z.record(z.string(), z.boolean()).optional(),
   practiceAttemptId: z.string().optional(),
   testAttemptId: z.string().optional(),
   awayMs: z.number().nonnegative(),
@@ -478,7 +478,7 @@ export const SkillEventSchema = z.object({
     'comeback',
   ]),
   at: z.string(),
-  payload: z.record(z.unknown()),
+  payload: z.record(z.string(), z.unknown()),
 });
 
 export const SprintTopicSchema = z
@@ -926,7 +926,7 @@ export const ExamTracksCatalogSchema = z.object({
       }),
     )
     .min(55),
-  gateTopicCrosswalk: z.record(z.string().min(1)),
+  gateTopicCrosswalk: z.record(z.string(), z.string().min(1)),
 });
 
 export const PolarisExportDataSchema = z
@@ -934,8 +934,8 @@ export const PolarisExportDataSchema = z
     schemaVersion: z.literal(1),
     exportedAt: z.string(),
     profile: UserProfileSchema,
-    targets: z.record(ExamTargetSchema),
-    topicProgress: z.record(TopicProgressSchema),
+    targets: z.record(z.string(), ExamTargetSchema),
+    topicProgress: z.record(z.string(), TopicProgressSchema),
     mocks: z.array(MockLogEntrySchema),
     runs: z.array(RunSchema),
     attempts: z.array(AttemptSchema),

@@ -254,25 +254,26 @@ describe('Core Routes & Invariants E2E — Tiers 1 & 2 Baseline', { timeout: 600
   it('[FA5-T1.4] Synchronous UI responses (theme switch, tabs, root-cause chip) update DOM within <400ms', () => {
     mountApp('/settings');
 
-    const t0 = performance.now();
-    fireEvent.click(screen.getByRole('button', { name: /Dark \(Forest Warm Dark\)/i }));
-    const tTheme = performance.now() - t0;
+    // Resolve controls first so jsdom's accessibility tree search isn't timed.
+    const clickDuration = (control: HTMLElement) => {
+      const start = performance.now();
+      fireEvent.click(control);
+      return performance.now() - start;
+    };
+
+    const tTheme = clickDuration(screen.getByRole('button', { name: /Dark \(Forest Warm Dark\)/i }));
     expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
     expect(tTheme).toBeLessThan(400);
 
     navigateViaShell(/Practice/i);
-    const t1 = performance.now();
-    fireEvent.click(screen.getByRole('tab', { name: /Subject-wise/i }));
-    const tTab = performance.now() - t1;
+    const tTab = clickDuration(screen.getByRole('tab', { name: /Subject-wise/i }));
     expect(screen.getByLabelText(/Subject:/i)).toBeInTheDocument();
     expect(tTab).toBeLessThan(400);
 
     fireEvent.click(screen.getByRole('tab', { name: /Year-wise/i }));
     fireEvent.click(screen.getByRole('button', { name: /Submit and Score/i }));
-    const t2 = performance.now();
     const chip = screen.getByTestId('root-cause-conceptual_gap');
-    fireEvent.click(chip);
-    const tChip = performance.now() - t2;
+    const tChip = clickDuration(chip);
     expect(chip).toHaveAttribute('aria-pressed', 'true');
     expect(tChip).toBeLessThan(400);
   });

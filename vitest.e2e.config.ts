@@ -13,14 +13,8 @@ export default defineConfig({
     globals: true,
     environment: 'jsdom',
     pool: 'forks',
-    poolOptions: {
-      forks: {
-        singleFork: false,
-        maxForks: 1,
-        minForks: 1,
-        isolate: true,
-      },
-    },
+    maxWorkers: 1,
+    isolate: true,
     fileParallelism: false,
     testTimeout: 60000,
     hookTimeout: 30000,
