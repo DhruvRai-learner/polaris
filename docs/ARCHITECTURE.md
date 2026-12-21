@@ -1,113 +1,84 @@
-# Polaris: Architecture
+# Polaris architecture
 
-Status: draft for owner approval. Depends on PRD.md. Data shapes live in DATABASE.md.
+Polaris serves a React application from Vercel. A student can complete a study session in a browser with no account. Firebase adds identity and cross-device sync when configured. The local workspace remains the starting point.
 
-## 1. Stack decisions
+[Product requirements](PRD.md) · [Data model](DATABASE.md) · [Security boundaries](SECURITY.md) · [Release checks](TESTING.md)
 
-| Layer | Choice | Reason |
-|---|---|---|
-| Build | Vite | Fast dev loop, plain static output, no server to run. |
-| Language | TypeScript, strict | Question and mission data is the product. Types catch broken records at build time. |
-| UI | React with function components | Largest pool of documented patterns for AI coding agents and libraries. This is a call made by the planner, not by the owner. |
-| Routing | React Router | Standard, file-light. |
-| State | Zustand for client state, Firestore for persisted user data | Small API, no boilerplate. |
-| Validation | Zod | One schema validates content files at build and user data at the edge. |
-| Math display | KaTeX | GATE questions need equations. |
-| Backend | Firebase Auth and Cloud Firestore, hosted on Firebase Hosting | Accounts, sync and offline cache without running a server. |
-| Styling | Plain CSS with design tokens (CSS custom properties), 8 themes, and `hairline` / `card` layout modes | See DESIGN_SYSTEM.md. No utility-class framework. |
-| Motion | `motion` (`LazyMotion` + `domAnimation` + `MotionConfig reducedMotion="user"`) for UI drawers, modals, and tabs; inline SVG `stroke-dashoffset` CSS transitions for Focus timer | Timer rings remain zero-dependency; UI transitions respect reduced motion. |
-| Tests | Vitest, Testing Library, `vitest.e2e.config.ts` E2E suite, Chrome DevTools live audit, Firebase rules check | See TESTING.md and UI_REDESIGN_PLAN.md. |
+## System overview
 
-Versions are pinned in the lockfile at project start. Do not upgrade major versions without an ADR note in this file.
-
-## 2. Layers and boundaries
-
-```
-UI (features, components)        src/features, src/ui, src/app
-   |  calls
-Domain (pure TypeScript)         src/domain
-   |  asks for data through interfaces
-Data (adapters)                  src/data  (content loader, Firestore repositories)
+```mermaid
+flowchart LR
+    V[Vercel static files] --> B[Browser and React Router]
+    B --> F[Feature components]
+    C[Versioned study content] --> F
+    F <--> D[Domain functions]
+    F <--> S[Storage adapter]
+    S <--> L[(Browser localStorage)]
+    B -. optional sign-in .-> A[Firebase Auth]
+    A --> Y[Account sync]
+    S <--> Y
+    Y <--> R[(Firestore with owner rules)]
+    F -. optional study help .-> M[Browser model]
 ```
 
-Rules:
-- `domain` has no React, no Firebase, no `Date.now()` called inside functions (time is passed in). This keeps scoring, skills, countdown and picker testable.
-- `ui` never imports from `data` directly. It reads through hooks in `features/*` that call repositories.
-- `data` is the only place that knows Firestore paths or content file locations.
-- Cross-feature imports go through a feature's `index.ts`.
+[App.tsx](../src/app/App.tsx) mounts the shell, motion provider and per-route error boundaries. Today lives at `/`. Other routes are `/missions`, `/focus`, `/practice`, `/sheets`, `/sheets/:sheetId`, `/tracker`, `/skills` and `/settings`. Unknown paths return to Today. [Vercel routing](../vercel.json) sends deep links to the SPA entry. A rewrite supplies HTML and grants no database access.
 
-## 3. Repository layout
+## Stack and responsibilities
 
-```
+| Layer | What runs here |
+| --- | --- |
+| Delivery | Vite builds `dist/`. Vercel serves it. [preview.mjs](../preview.mjs) exercises the built SPA locally. Firebase Hosting also has a configuration in the repository. |
+| Browser | React 19, React Router, TypeScript, CSS tokens, Motion and local SVGs. KaTeX and DOMPurify handle mathematical content. |
+| Validation | Zod validates public content, imports, events and practice drafts. [Schemas](../src/data/content/schemas.ts) and [types](../src/domain/types.ts) define data contracts. |
+| Study logic | Domain functions project an event history into a workspace and compute recommendations, exam mastery and habits. Pass dates and random sources explicitly where results depend on them. |
+| Persistence | [StorageAdapter](../src/data/storage/storage-adapter.ts) manages local state. [Cloud sync](../src/data/firestore/cloud-sync.ts) and [draft sync](../src/data/firestore/draft-sync.ts) use Firebase Auth and Firestore Lite. |
+| AI | The study guide computes weekly summaries and plans locally. [StudyAssistant](../src/features/study-coach/StudyAssistant.tsx) can use a supported browser model. There is no server-side prompt relay. |
+
+This release has no Next.js server, Supabase database, Clerk session middleware, Stripe billing or Resend mail service. Adding a hosted API would introduce a new trust boundary and needs its own design.
+
+## Repository map
+
+```text
 polaris/
-  docs/                      the eight planning docs
-  content/                   static, versioned, validated at build
-    config/skills.json
-    exams/<exam-id>.json
-    syllabus/<exam-id>.json
-    questions/<exam-id>/<paper-id>.json
-    missions/<exam-id>/<topic-id>.json
-    motivation.json
+  .github/workflows/   GitHub Actions verification
+  content/             tracks, syllabus, missions, skill config, sheets and questions
+  public/              fonts, brand artwork and other public assets
   src/
-    app/                     routes, providers, shell
-    features/                missions, practice, tracker, focus, skills, countdown, profile, settings
-    domain/                  scoring, skills, missions, picker, countdown, timer, themes, smart-notes
-    data/                    content/, firestore/, storage/
-    ui/                      shared components (Button, Dialog, Tabs, Badge, KaTeXView, MathMarkdown, ActiveRecall, SmartNoteCallout, WikilinkText, FieldError, StarMarker, StateBlock)
-    styles/                  tokens.css, base.css, layout.css
-  scripts/                   validate-content, check-contrast, verify-questions, test-rules, bundle-katex-fonts, import-papers, import-workbook, publish-papers
-  tests/e2e/
-  firestore.rules
-  firestore.indexes.json
-  firebase.json
+    main.tsx           browser entry and style imports
+    app/               routes, shell, search and error boundaries
+    features/          Today, setup, Focus, Practice, Tracker and other views
+    ui/                shared controls, dialogs, notes and math
+    styles/            tokens, base, layout, adaptive, hybrid and study math
+    domain/            study policies, projections, scoring and backup validation
+    data/
+      content/         catalog, loaders and schemas
+      storage/         browser workspace
+      firestore/       account lifecycle, consent and draft reconciliation
+  scripts/             content, rules, privacy, fonts and contrast checks
+  tests/               unit, component and jsdom workflow suites
+  docs/                product and engineering references
+  android/             Android project, separate from the Vite release
+  firestore.rules      cloud authorization policy
+  vercel.json          production SPA routing
 ```
 
-## 4. Content versus user data
+## Five steps from practice to progress
 
-- **Content** (exams, syllabus, missions, motivation lines, skill config) is JSON in the repo. It is reviewed through the normal change process, validated by `npm run content:check`, and shipped as static files, split into one chunk per exam.
-- **Question papers are different.** They stay in the repo as the source of truth but are **not** part of the public hosting build, because static files on Hosting are readable by anyone with the URL. Proposed default (decision pending, PRD open question 1): `scripts/publish-papers` writes papers and questions into Firestore collections `papers` and `questions`, readable only by allowlisted accounts and writable only by that script using admin credentials kept outside the repo. The allowlist holds the owner until rights are confirmed. This stays on the free Firebase plan. Development uses a small fixture marked as fixture.
-- **User data** (targets, progress, attempts, sessions, skill events) lives in Firestore under the user's own path.
-- Every attempt stores the `contentVersion` of the paper it used, so fixing an answer key later never rewrites history silently.
+1. **Select the context.** On Practice, choose a topic and an exam. If multiple selected exams cover it, ask for the exam before saving. An unchecked result can remain unscored.
+2. **Record the attempt.** The feature passes the dated set to the storage adapter. A practice change carries the exam, count, source and optional scoring evidence inside an event with a stable ID.
+3. **Persist locally.** The adapter writes the workspace and notifies subscribers. Demo work remains isolated. Surface a local save failure before the student leaves.
+4. **Recompute progress.** [Exam tracks](../src/domain/exam-tracks.ts) projects the event log. [Mastery](../src/domain/mastery.ts) evaluates the selected exam and topic. [Habits](../src/domain/habits.ts) applies scope and schedule. A retry can increase practice volume without altering mastery evidence.
+5. **Sync eligible changes.** With a configured account, pull and validate remote events, merge by ID, then upload eligible missing events. Honor guest decisions. Open paper drafts follow a separate revision and answer-conflict protocol.
 
-## 5. How a request moves
+## Offline behavior and failure handling
 
-Example: accept a mission.
+An already loaded page uses browser storage. The local save state is distinct from the account sync state. A failed sync should leave a recoverable local copy and an explicit retry path. A cold launch without network access depends on available assets and is outside the web guarantee.
 
-1. The student presses "Draw a topic". `features/missions` asks `domain/picker` for a topic, passing the tracker rows and a random source.
-2. The picker returns a topic id. The UI loads that mission file from the content loader and shows the card.
-3. The student presses "Accept mission". The feature creates a `Run` of kind `mission` with `startedAt` and `deadlineAt` (from `domain/timer`) and writes it through the `runs` repository.
-4. The timer view reads `deadlineAt` and renders remaining time from the current clock on each frame tick. Nothing counts seconds in memory.
-5. On finish, `domain/missions` computes the outcome (`beat`, `met`, `missed`), `domain/skills` receives the event, and the repository appends it to the event log. Skill levels are recomputed from the log, not stored as the source of truth.
+Use local calendar dates for exam days, study dates and habit schedules. Use timestamps for elapsed time and ordering. Reconstruct a Focus run from its saved state after reload. Render loading, empty, error and ready states, and preserve input when recovery is possible.
 
-## 6. Offline and sync
+## Scaling and release decisions
 
-- Firestore offline persistence is on. The shell shows one of: Saved, Saving, Offline (will sync).
-- Content files are cached by the browser. Offline means an already-loaded tab keeps working and syncs later. Opening the site with no network needs a service worker, which comes after MVP (PRD open question 5).
-- Conflicts: one student, several devices. Event-log writes are append-only so they never conflict. Settings and tracker rows use last write wins with a client timestamp.
-
-## 7. Time
-
-- Store instants as UTC ISO strings. Store exam dates as `YYYY-MM-DD` with no time.
-- Days remaining compares local calendar dates, not 24-hour blocks.
-- Domain functions take `now` as an argument.
-
-## 8. Errors and states
-
-Every data-backed screen implements four states: loading, empty, error, ready. Each names the cause and the next action. Error boundaries wrap each route. Firestore failures never block reading cached data.
-
-## 9. Not decided here
-
-- Hosting domain name
-- Whether and when to add a service worker (see section 6)
-- Analytics: off by default. Adding any needs a note in SECURITY.md first.
-
-## 10. Reference material
-
-The old Polaris build, the GATE ECE ledger and the OIR mock files are reference only. Port data through scripts in `scripts/`. Do not copy their code wholesale: the old build is a 164 KB single page with plain script tags and a hardcoded owner name.
-
-## 11. Multi-Track Catalog, Lazy Cloud Adapter & Bundle Splitting
-
-- `src/data/content/exam-tracks-catalog.ts` loads `content/exam-tracks.json` independently of `loader.ts` (keeping Node CLI checks free of Vite `import.meta.glob` macros and keeping entry bundles small).
-- `vite.config.ts` splits `vendor`, `katex`, `motion`, `cloud` (`firebase` / `@firebase`), `revision-sheets`, and `missions-content` chunks cleanly with zero CDN dependencies.
-- `src/data/firestore/firebase-client.ts` and `cloud-sync.ts` lazily dynamic-import `firebase/app`, `firebase/auth`, and `firebase/firestore/lite` strictly when all four `VITE_FIREBASE_*` environment variables are configured; unconfigured offline builds make zero network calls.
-- `src/domain/exam-tracks.ts` and `src/domain/backup.ts` keep `deriveTrackWorkspaceState`, `convertV1ToTrackEvents`, and `validateBackupJson` (supporting both `schemaVersion: 1` and `schemaVersion: 2`) pure and deterministic.
+- [Vite configuration](../vite.config.ts) splits vendor, KaTeX, motion, cloud, revision sheets and mission content. Firebase loads on demand when all four client settings are present. Verify the emitted bundle before publishing any new content.
+- Sync scopes reads by user, orders events by `receivedAt` and uploads at most 40 changes per batch. First sync can read an entire history. Before increasing volume, measure startup time, storage pressure and reads per account. A pagination change should include stable tie handling for equal timestamps and a replay test.
+- A browser storage quota failure calls for recovery and export. Avoid automatic deletion or compaction of a student's history. Any new snapshot scheme needs a versioned restore path.
+- The dependency update uses Zod 4 with explicit string record keys and Vitest 4 with isolated files and one worker. Both JSON formats remain supported. The lockfile records resolved versions. Validate both formats and the deployed app before adopting another major version.

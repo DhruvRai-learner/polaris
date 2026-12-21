@@ -1,129 +1,120 @@
-# Polaris: Data model
+# Polaris data model
 
-Status: draft for owner approval. Depends on ARCHITECTURE.md section 4.
+Use this guide when changing storage, sync or restore. [TypeScript contracts](../src/domain/types.ts), [Zod schemas](../src/data/content/schemas.ts) and [Firestore rules](../firestore.rules) define the exact fields and access checks. The diagrams and tables describe the browser workspace and Firestore documents. There is no SQL server or migration runner.
 
-## 1. Two stores
+## Relationships
 
-| Store | Holds | Edited by | Validated by |
-|---|---|---|---|
-| `content/` JSON in the repo | Exams, syllabus, questions, missions, motivation lines, skill config | Owner, through reviewed changes and import scripts | Zod schemas in `src/data/content/schemas.ts`, run by `npm run content:check` |
-| Cloud Firestore | Everything a student creates | The student, through the app | Zod at the edge, plus `firestore.rules` |
-
-## 2. Content entities
-
-### Exam
-`id` (`gate-ece`, `rrb-je-ece`, `ssc-je`), `name`, `branch`, `status` (`active`, `planned`), `pattern` (questions, minutes, sections), `marking` (`correct`, `negativeByMarks`), `officialSource` (URL and date checked), `defaultTarget` (`date`, `label`, `source`).
-
-Patterns and marking are recorded with the source and the date they were checked. A value without a source fails the content check.
-
-### Subject and Topic
-Subject: `id`, `examId`, `name`, `tier`, `weightageNote`, `sourceTotals` (optional: the totals the workbook printed, with sheet and row, kept only so the app can show where the source disagrees with the computed value).
-Topic: `id`, `subjectId`, `name`, `lectureTotal` (optional, from the owner's plan), `order`, `sourceNote`.
-
-The seed for GATE comes from the owner's workbook: 11 subjects (including General Aptitude and Engineering Mathematics) and 39 topics. Its ids are frozen as version 1 so the owner's progress maps onto them. The official GATE 2027 EC syllabus is compared against the seed and each mismatch is recorded in `sourceNote` for the owner to resolve before questions are tagged (Computer Organization sits under Digital Circuits there). The 64-chapter list the owner shared from practicepaper.in is a possible finer tag set for questions later, mapped many-to-one onto topics. It is not part of v1.
-
-### Paper
-`id`, `examId`, `title`, `year`, `shift`, `durationMinutes`, `questionCount`, `source` (who supplied it, when), `contentVersion`.
-
-### Question
-```
-id            unique, stable: <paperId>-q<number>
-paperId, number
-type          mcq | msq | nat
-subjectId     required
-topicId       nullable until tagged; tagging is reviewed
-stem          markdown with KaTeX
-options       [{ label, text?, image? }]   (empty for nat)
-answer        { value, status, verifiedBy?, verifiedOn?, contentHash? }
-  status      verified | source-key | needs-review | none
-  value       label(s) or number/range; null when status is needs-review or none
-  contentHash hash of stem, options and answer.value, written only by scripts/verify-questions
-marks         { correct, negative }
-solution      markdown, optional
-image         optional asset path for figures
-imageAlt      text description of the figure; required whenever image is set
-sourceRef     { page, note }
-reviewNotes   free text; mandatory when status is needs-review
-noteTier      optional Ahrens+PARA tier (permanent, literature, mistake-trap, rapid-revision)
-feynmanIntuition  optional plain-intuition check (excluded from contentHash)
-trapNote      optional mistake/trap warning (excluded from contentHash)
-recallPrompts optional [{ prompt, answer }] closed-book active recall items (excluded from contentHash)
+```mermaid
+erDiagram
+    EXAM }o--o{ TOPIC : covers
+    WORKSPACE ||--o{ STUDY_EVENT : records
+    TOPIC o|--o{ STUDY_EVENT : concerns
+    EXAM o|--o{ STUDY_EVENT : scopes
+    STUDY_EVENT ||--o| PRACTICE : projects
+    PRACTICE o|--o{ FLAG : motivates
+    FLAG o|--o{ PRACTICE : retries
+    EXAM ||--o{ MASTERY : scopes
+    TOPIC ||--o{ MASTERY : identifies
+    ACCOUNT ||--o{ CLOUD_EVENT : owns
+    STUDY_EVENT ||--o{ CLOUD_EVENT : copies
+    ACCOUNT ||--o{ PRACTICE_DRAFT : owns
+    STUDY_EVENT {
+        string id PK
+        string at
+        object change
+    }
+    CLOUD_EVENT {
+        string id PK
+        string body
+        timestamp receivedAt
+    }
+    PRACTICE_DRAFT {
+        string id PK
+        int revision
+        string status
+    }
 ```
 
-Rules enforced by the content check:
-- `answer.status = verified` requires `answer.value`, `verifiedBy`, `verifiedOn` and `contentHash`. Only `scripts/verify-questions` writes these: the owner runs it per paper after checking keys, and it stamps the fields and the hash. Import scripts never write `verified`.
-- `needs-review` and `none` require `answer.value = null` and a non-empty `reviewNotes`.
-- Ids are unique within their entity type. A mission's id equals its topic's id on purpose.
-- An option label that appears in `answer.value` must exist in `options`.
-- If a verified question's stem, options or answer changes, its hash no longer matches and the check fails until the owner verifies it again.
+These are logical relationships. A guest has a workspace without an account. A practice record is projected from a change in that workspace. A flag can also reference a mock or a question. Cloud copies live under a user ID. Derived mastery and progress summaries can be rebuilt from the catalog and event history.
 
-### Mission
-`id` (`<topicId>`), `topicId`, `reviewStatus` (`draft`, `reviewed`), `why`, `scope` (in, out), `startHere`, `studySteps` [{ title, body, estimateMinutes }], `practice` ({ topicId filter, questionCount, secondsPerQuestion }), `outcome`, `test` ({ questionCount, secondsPerQuestion, passPercent }), `source` (who wrote it), `parMinutes` (derived), plus optional Smart-Notes fields: `noteTier` (`permanent`, `literature`, `mistake-trap`, `rapid-revision`), `feynmanIntuition`, `commonTraps` (string[]), `recallPrompts` ([{ prompt, answer }]), and `soiSummary` ({ coreClaim, boundaryConditions, connectedConcepts }).
+## Content and identity
 
-`parMinutes` = sum of study step estimates + practice `questionCount` x practice `secondsPerQuestion` / 60 + test `questionCount` x test `secondsPerQuestion` / 60, rounded up to 5 minutes. The formula lives in `domain/missions` and is unit tested. Step estimates are estimates and are labelled as such in the UI.
+[The catalog](../content/exam-tracks.json) connects seven tracks with shared topics. Keep track IDs stable across imports and releases.
 
-### Motivation line
-`id`, `kind` (`quote` or `line`), `text`, `author` (required for quote), `sourceUrl` (required for quote), `tone`, `reviewStatus`.
+| Track ID | Checklist |
+| --- | --- |
+| `gate-ec` | GATE Electronics and Communication. Older content uses `gate-ece`. |
+| `rrb-je` | RRB JE Electronics and Allied |
+| `upsc-ese` | UPSC ESE Electronics and Telecommunication |
+| `ssc-telecom` | SSC JE Telecom |
+| `isro-sc` | ISRO ICRB |
+| `drdo-b` | DRDO RAC |
+| `barc` | BARC OCES/DGFS |
 
-### Skill config
-`content/config/skills.json`: for each skill, the event kinds that feed it, the window in days, the points per event, and the level thresholds. Tunable without a code change.
+Use [exam track helpers](../src/domain/exam-tracks.ts) for the GATE crosswalk and legacy ID conversion. Preserve the source identifiers when a student hides a topic or adds one. Personal dates override catalog defaults. Preserve an absent date and an unassigned legacy exam.
 
-## 3. User entities (Firestore)
+| Repository content | Contract to preserve |
+| --- | --- |
+| `content/exams/` and `content/syllabus/` | Exam rules, subjects, topic membership and source references. Compute totals from rows and flag discrepancies. |
+| `content/missions/` | Topic scope, steps, time and review status. New material stays draft until reviewed. |
+| `content/questions/` | Paper version, stable question ID, options, answer status and scoring metadata. Only verified keys can score. Check publication rights separately. |
+| `content/config/skills.json` and `content/motivation.json` | Activity weights, thresholds, windows and attributed content. |
+| `content/revision-sheets/` and `content/worked-notes.json` | Sheets, worked calculations and topic links. Preserve IDs when correcting prose. |
 
-All paths sit under `users/{uid}`. Only the signed-in owner of the uid can read or write them (see SECURITY.md).
+For workbook migration, review [the importer](../scripts/import-workbook.ts) and its output before staging. Retain row provenance. Keep personal progress and original workbooks outside public assets. Verify supplied keys through [the verification script](../scripts/verify-questions.ts) with owner review.
 
-| Path | Fields |
-|---|---|
-| `profile/main` (doc) | `displayName`, `createdAt`, `theme` (`system`, `light`, `dark`, `swiss-tear-sheet`, `vintage-engineering`, `carbon-obsidian`, `editorial-ivory`, `bipolar-monochrome`, `fountain-pen`), optional `layoutMode` (`hairline`, `card`), `activeExamIds`, `deletionRequested` (boolean, set only by the delete-account flow), `schemaVersion` |
-| `targets/{examId}` | `date` (YYYY-MM-DD), `label`, `source` (`official`, `student`), `paperDay` (optional), `updatedAt`. The countdown uses `paperDay` when set, otherwise `date`. |
-| `topicProgress/{topicId}` | Typed by the student: `lecturesDone`, `revisions` (r1, r2, r3 booleans), `formulaStatus`, `confidence`, `status` (`not-started`, `in-progress`, `mastered`), `notes`, `externalPyqAttempted`, `externalPyqCorrect` (work done outside Polaris, as in the workbook), `updatedAt`, plus optional Smart-Notes fields: `noteTier`, `feynmanNote`, `boundaryConditions`, `recallPrompts` ([{ prompt, answer }]). Derived, never stored: PYQs attempted and correct inside Polaris, counted from `attempts` on verified questions only. The tracker shows the sum and labels the parts. Status changes only when the student changes it. |
-| `mocks/{id}` | `label`, `date`, `score`, `maxScore`, `minutes`, `sillyMistakes`, `conceptMistakes`, `action` |
-| `attempts/{id}` | `examId`, `paperId` or `topicId`, `mode` (`exam`, `practice`), `contentVersion`, `startedAt`, `submittedAt`, `answers` [{ questionId, response, timeSpentSeconds, markedForReview }], `scoredCount`, `scoredTotal`, `unscoredCount` |
-| `runs/{id}` | One timer feature, two kinds. `kind` (`mission` or `free`), `topicId` (mission only), `taskLabel` (free only), `startedAt`, `deadlineAt`, `finishedAt`, `limitMinutes`, `parMinutes` (mission only), `outcome` (`beat`, `met`, `missed`, `abandoned`), `credit` (`full` or `none`), `studyChecklist`, `practiceAttemptId`, `testAttemptId`, `awayMs` |
-| `events/{id}` | `kind`, `at`, `payload`; append-only log that feeds skills. Create-only for the client, except delete while `profile/main.deletionRequested` is true. |
-| `bookmarks/{questionId}` | `createdAt` |
-| `customBlunders/{id}` | Tracker blunder entries (`id`, `source`, `sourceId`, `subject`, `errorType`, `title`, `note`, `resolved`, `canDelete`, `createdAt`), plus optional Smart-Notes fields: `noteTier` (`mistake-trap` default), `fixHeuristic`, and `rederivationPrompt`. |
+## Browser records
 
-Derived values (not the source of truth, rebuildable): skill levels, topic accuracy, study-day counts. They may be cached in `derived/skills` with a `computedFrom` event count.
+| Key | Contents and lifetime |
+| --- | --- |
+| `polaris_user_data_v1` | Primary workspace written by [the storage adapter](../src/data/storage/storage-adapter.ts). Includes profile, targets, topic progress, runs, mocks, attempts, skill events and track history. |
+| `polaris.pre-redesign.v1` | Original snapshot saved on the eligible legacy upgrade path before onboarding review. |
+| `polaris.adaptive.v1` | Recovery fields for the matching profile, including onboarding and selected mastery, primary, revision and practice events. |
+| `polaris.drafts.guest` and `polaris.drafts.user.<encoded uid>` | Draft copies with `draft`, `base` and `dirty`. Demo drafts stay in memory. |
+| `polaris.consent.account.*`, `polaris.accountKnownIds.*`, `polaris.accountDeclinedIds.*` | Per-account ID sets used to decide what to offer, skip or sync. |
+| `polaris.targets.v1`, `polaris.runs.v1` and related keys | Compatibility copies. Consult [the cache lists](../src/data/firestore/local-cache.ts) before changing cleanup or recovery. |
 
-## 4. Event kinds
+Device storage is origin-specific. Back up before clearing it or moving domains. A failed read must preserve the original data. Do not initialize an empty workspace over unreadable data.
 
-`question_answered` (verified only, `correct` boolean, `marks`), `run_started` (`kind`, `topicWasNew` for missions), `run_finished` (`kind`, `outcome`, `credit`, `awayMs`), `run_abandoned`, `study_day` (one per local day with any activity), `mistake_retried` (`correct`), `comeback` (gap in days).
+## Event schemas and projections
 
-Run rules (shared by missions and free tasks):
-- One active run at a time.
-- Finish is always allowed. `credit` is `full` only when, for a mission, the study checklist is complete and the test attempt meets `passPercent`. For a free task, credit is `full` when the student finishes. Otherwise `credit` is `none` and the run still appears in history.
-- `beat` means finished with at least the configured share of the limit left (default 10 percent, in `skills.json`). `met` means finished before the deadline with less than that left. `missed` means finished after the deadline; the missed line shows when the deadline passes.
-- `abandoned` is set when the student presses Abandon, or on the next app open when a run is more than 24 hours past its deadline and unfinished.
-- Time management credit needs `credit = full`. Curiosity uses `topicWasNew`. Focus uses `awayMs`.
+Each `TrackStudyEvent` has a stable string `id`, an instant `at` and a discriminated `change`. A calendar `date` in a change can differ from the instant the student entered it. Distinguish a v1 skill event from a track event.
 
-Skills are a pure function: `levels = computeSkills(events, config, now)`.
+| Change group | Key fields and invariant |
+| --- | --- |
+| `select`, `primary`, `topic`, `hide` | Exam selection, primary exam and custom topic visibility. Preserve prior work when selection changes. |
+| `study`, `revision`, `revisionUndo` | Shared topic state and actual revision dates. Undo can point to a specific event. |
+| `practice`, `assign` | Exam, stage, label, date, type, count and optional topic, correct, scored, score, max, source or by-topic breakdown. A missing correct count means unscored. Assign a legacy record by ID. |
+| `flag`, `flagReview` | Reference the source and question. A retry adds a new practice event linked by `retryOfFlagId`. |
+| `mastery` | Exam and topic pair with a student decision. Recompute evidence separately. |
+| `milestone`, `availability`, `booking`, `bookingAction`, `studySession` | Dates, planned minutes and actual minutes. Link the session to the booking when present. |
+| Habit changes | Stable habit ID, effective dates for schedules and targets, dated check-ins and archive history. |
 
-## 5. Indexes
+[Mastery](../src/domain/mastery.ts) includes complete recent eligible sets until the exam and topic reach at least 40 scored questions. It uses the actual total in those sets. Keep study dates, attempts and retry history intact when recomputing.
 
-Defined in `firestore.indexes.json`. Expected: `events` by `kind` and `at`; `attempts` by `examId` and `submittedAt`; `runs` by `finishedAt`. Add only when a query needs one.
+## Cloud documents, indexes and access
 
-## 6. Versioning and migration
+Firestore Security Rules provide document-level access control, the equivalent of row-level security for this application. All user paths below are relative to `users/{uid}/`. Ownership requires authenticated UID equality. Read [the deployed-policy checklist](SECURITY.md) before changing access.
 
-- `schemaVersion` on `profile`. A migration is a pure function from version n to n+1 with a test using a saved fixture.
-- Content changes bump `contentVersion` on the affected paper. Old attempts keep the version they used, and the review screen says when a key changed since the attempt.
+| Document | Fields and permissions |
+| --- | --- |
+| `studyEvents/{eventId}` | Owner can read and create. `id` matches the document ID. `body` is a JSON string with rule size at most 65,536. The client supplies `receivedAt` via a server timestamp. Updates are denied. |
+| `practiceDrafts/{draftId}` | Owner reads and writes subject to revision rules. The [draft schema](../src/domain/practice-draft.ts) includes `gate-ec`, mode, scope, version, order, answers, marks, timing, conflicts, status and revision. Up to 500 ordered IDs. No deletes. |
+| `events/{eventId}` | Legacy owner read/create permission. Updates are denied. Both event collections permit owner deletion only when `profile/main.deletionRequested` is true. |
+| `profile`, `targets`, `topicProgress`, `mocks`, `runs`, `attempts`, `bookmarks` | The rules allow owner reads and writes to documents in these legacy collections. A rule alone does not cause the client to upload that data. |
 
-## 7. Backup, export, delete
+Outside the user tree, `papers/{id}` and `questions/{id}` require an authenticated identity with an `allowlist/{uid}` entry for reads. Clients cannot write either collection.
 
-- Export writes one JSON file with every user collection and `schemaVersion`.
-- Import validates against the same Zod schemas, shows a summary and asks for confirmation. Every collection except `events` is replaced. Events are merged by id: existing events are never deleted and events with a known id are skipped, so skills stay consistent with the log. An invalid file changes nothing.
-- Delete account sets `profile/main.deletionRequested`, deletes all documents under `users/{uid}` (the rules allow event deletion only in that state), then deletes the auth record. No server function is needed.
+[The index file](../firestore.indexes.json) declares zero composite indexes and zero field overrides. Study event reads order by `receivedAt` and resume after the cursor. Upload transactions skip existing IDs. Preserve this idempotency and test simultaneous timestamps before introducing paginated reads.
 
-## 8. Importing the owner's existing data
+Draft creation starts at revision 1 in Firestore. Only an open record can advance by one revision, keeping order and content version fixed. Merge independent answers, request a decision on competing answers and clear answers and conflicts on submission or discard. Preserve the terminal document so an older copy cannot reopen the set.
 
-| Source | Script | Notes |
-|---|---|---|
-| `GATEECESyllabusTracker.xlsx` | `scripts/import-workbook.ts` | Writes the syllabus seed into `content/`. Keeps source sheet and row on each record and the printed totals in `sourceTotals`. The owner's personal progress is written to a file in the export format, which the owner loads through Settings, Import. No admin credentials and no personal data in the repo. |
-| Old Polaris question bank (700 RRB JE questions) | `scripts/import-papers.ts` | Imports with `answer.status = source-key` at best. The old file's "verified" wording is not evidence. |
-| Owner-supplied GATE papers and keys | `scripts/import-papers.ts` | Imports as `source-key`. The owner then runs `scripts/verify-questions` per paper. |
+## Backup and migration procedure
 
-## 9. Multi-Track Taxonomy & `schemaVersion: 2` Event Stream
+1. Export a recovery copy from Settings. The v1 snapshot and v2 event stream serve different purposes. Practice drafts live separately from both.
+2. Check file size against the 5 MiB import limit, parse with [validateBackupJson](../src/domain/backup.ts) and show the review summary. Invalid input and cancellation must leave storage untouched.
+3. On confirmed v1 import, restore snapshot fields including topic progress, targets, mocks and attempts. Preserve existing skill events by merging. When track history is absent, `convertV1ToTrackEvents` derives compatible events.
+4. For v2, merge `{ schemaVersion: 2, events: TrackStudyEvent[] }` by ID. Preserve unrelated records. Leave legacy exam assignments open until explicitly resolved.
+5. Reload, export and compare IDs, dates, counts and scores. Apply the same v2 file twice and verify the second import adds zero duplicates. Verify rollback against a copy, retaining the original and recovery keys.
 
-- **Static taxonomy (`content/exam-tracks.json`):** Defines the 7 tracks (`gate-ec`, `rrb-je`, `upsc-ese`, `ssc-telecom`, `isro-sc`, `drdo-b`, `barc`), 83 canonical ECE topics (55 marked `starter: true`), exam stages, verified official source links, and 39 `gateTopicCrosswalk` entries mapping GATE EC syllabus IDs bidirectionally to shared ECE topic IDs.
-- **Append-only `TrackStudyEvent` (`v2`) stream (`users/{uid}/studyEvents/{eventId}` & local `trackEvents`):** Event kinds: `select`, `study`, `revision`, `revisionUndo` (`targetEventId`), `topic` (custom add/rename/split), `hide`, `practice` (`Questions | Mock | Interview | Attempt`, optional `topic`, `isRetry`, `retryOfFlagId`), `assign` (`record` -> `exam`), `flag` (`sourceKind`: `outside-practice | mock-log | question`, `sourceId`, `questionRef`), `flagReview` (`flagId`, `reviewed`), `milestone`, `milestoneRemove`, `availability`, `booking`, `bookingAction` (`accept_catchup | decline_catchup | keep_conflict | move_conflict`), `studySession` (idempotent `runId` minute ledger), and chunked `legacy` archives (`<= 40000` chars/part) reconstructed read-only under `"Original records from earlier Polaris versions"` in Settings.
-- **Compatibility:** Both `schemaVersion: 1` (with optional `selectedTrackIds`, `trackEvents`, `MockLogEntry.exam`, auto-converting historical pre-v2 snapshots non-destructively via `convertV1ToTrackEvents` and `parseTrackEventsResilient` even when `practice.topic` or `mock.exam` are omitted) and `schemaVersion: 2` (`{ schemaVersion: 2, events }`) validate cleanly and merge append-only by ID.
+Any future schema revision needs a version discriminator, a repeatable converter, old and new fixtures, invalid-input tests and a documented rollback. A dependency upgrade alone must preserve the storage contract.

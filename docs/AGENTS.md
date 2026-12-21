@@ -1,74 +1,71 @@
-# Polaris: Instructions for AI coding assistants
+# Working on Polaris
 
-Read this file first, every session. It routes you to the other docs and sets the rules.
+Start here. Polaris is a local-first study workspace for seven engineering exam tracks. Students share learning and revision across exams while keeping practice and mastery exam-specific. Protect existing work, guest consent and the distinction between public content and private records.
 
-## 1. Project in one paragraph
+## Read before editing
 
-Polaris is a study website for ECE aspirants (GATE ECE first, then RRB JE, then SSC JE once its branch is confirmed). It has days-remaining counters, trackers, PYQ practice, a random topic picker that produces missions with deadline timers, and skills that level up and down from real activity. Stack: Vite, TypeScript, React, Firebase Auth and Firestore, plain CSS tokens.
+| Guide | Consult it for |
+| --- | --- |
+| [Product requirements](PRD.md) | Student goals, scope, session flow and acceptance criteria |
+| [Design system](DESIGN_SYSTEM.md) | Constellation V2, theme tokens, typography, controls and breakpoints |
+| [Architecture](ARCHITECTURE.md) | Browser, domain, data, identity and deployment boundaries |
+| [Data model](DATABASE.md) | Document schemas, indexes, events, drafts, restore and migration |
+| [Security](SECURITY.md) | Input validation, guest consent, access checks, secrets and publishing |
+| [Code style](CODE_STYLE.md) | TypeScript, naming, ownership and commit conventions |
+| [Testing](TESTING.md) | CI, phone and desktop checks, emulators and release evidence |
 
-## 2. Read order
+Read the relevant guide in full. Follow the user's current instructions and applicable project instructions. If a document and the implementation disagree, identify the discrepancy. Distinguish intended requirements from observed behavior. Resolve material ambiguities with the owner before making a consequential change. Record the decision in the affected guide.
 
-1. `docs/PRD.md`: what and why. Open questions at the end are not decided.
-2. `docs/ARCHITECTURE.md`: layers, layout, flows.
-3. `docs/DATABASE.md`: entities and rules for content.
-4. `docs/DESIGN_SYSTEM.md`: tokens and UI rules. Read before any screen.
-5. `docs/SECURITY.md`: rules, secrets, privacy. Read before touching auth, rules, import or rendering of content.
-6. `docs/CODE_STYLE.md` and `docs/TESTING.md`: before writing or reviewing code.
+## Specialized roles
 
-If a task touches a topic, read that doc fully. Do not work from memory of these docs.
+These roles describe responsibilities. One contributor can perform several roles. They confer no new permissions to delegate, access accounts, publish content or deploy.
 
-## 3. Workflow
+| Role | Responsibility | Handoff |
+| --- | --- | --- |
+| Research agent | Check official notices for the exact track, branch and cycle. Compare sources without guessing missing dates. | Source URL, date checked, scope, uncertainty and proposed change |
+| Code agent | Trace the failing path through callers, types, tests and configuration. Make a focused fix and a regression test. | Changed paths, behavior, compatibility and commands run |
+| Docs agent | Keep the eight guides aligned with real code and flag proposals. Validate links, commands and examples. | Reviewed paths, corrected claims and remaining open questions |
+| Test agent | Reproduce with synthetic data, run applicable CI checks, test recovery and exercise real browser layouts. | Results by scenario, viewport, engine and untested path |
+| Deploy agent | Confirm publication scope, repository, project, rollback revision and passing checks. Verify the remote commit and live routes after an authorized push. | Commit, CI result, deployment and rollback reference |
 
-1. State which docs you read and the task in one sentence.
-2. If requirements are unclear and the answer changes what gets built, ask one question. Otherwise state your assumption and proceed.
-3. Plan small steps. Each step leaves the app working.
-4. Write the test with the code (pure domain code first).
-5. Run: typecheck, lint, `content:check`, tests. Fix before moving on.
-6. Run the app and click what you changed, in both themes and at 390px. Record the click-through (element and result).
-7. Report what changed, what you verified, what you did not.
+## Five-stage workflow
 
-The R-xx references in these docs are rules from the antislop skill set (the core rules R-01 to R-40 and its UI skill). Antislop mode for this project is **After**: build to the docs, then audit as described in TESTING.md section 8. Still follow the core rules while building: ask before creating assets, no fabricated content, run the Delivery Gate before delivering.
+1. **Receive.** Restate the goal and acceptance check in one sentence. Identify the affected student journey and read the relevant documents, source files, callers, tests and configuration. Check the working tree for unrelated work.
+2. **Plan.** For work spanning more than two files, changing architecture or involving meaningful trade-offs, present the goal, observed cause, exact files, exclusions, risks and verification commands. Wait for confirmation unless the user already authorized execution. Ask only about decisions that change the result.
+3. **Execute.** Start from a reproducible case and keep edits small. Pair behavior changes with tests. Preserve current schemas and dependencies unless the approved task covers a change. After two failed fixes, stop patching, re-read the error, trace the cause and explain the revised hypothesis before editing again.
+4. **Review.** Inspect the diff, verify data preservation and run the relevant [checks](TESTING.md). For UI work, test phone and desktop, light and dark, keyboard navigation and recovery paths. Record what each checked control did. Apply the project's After-mode review.
+5. **Deliver.** Report changed files, command outcomes, evidence, limitations and any assumptions. Keep separate logical commits. Push and deploy only within the user's authorization. Verify the target branch, CI, production revision and rollback reference before claiming publication.
 
-## 4. Hard rules
+## Prompt templates
 
-- **No invented content.** Never create questions, answer keys, quotes, testimonials, statistics, names, dates or achievements. Use real data from `content/` or leave it empty with an honest placeholder (`[REAL DATA]`, "Coming soon").
-- **Answer keys are sacred.** Do not edit `answer`, `options` or `stem` of any `verified` question. Import scripts may write `source-key`, `needs-review` or `none` only. Only the owner marks `verified`.
-- **Only verified answers score.** Do not add code that scores any other status.
-- **Mission text is draft until reviewed.** New mission files get `reviewStatus: draft` and show the draft label.
-- **No assets without asking.** Do not create a logo, avatar, illustration or icon set. Use text placeholders. The existing `mark.svg` may be used once the owner confirms it.
-- **Do not hardcode the owner's name** or any personal data in source.
-- **No patch scripts.** Do not add features by running a script that rewrites source or CSS. Write the code where it belongs.
-- **No analytics, trackers or additional third-party scripts** beyond the exceptions listed in SECURITY.md section 5, without a new approved note there.
-- **No em dashes, emoji or marketing buzzwords** in user-facing text.
-- **Nav items and controls must work.** No link to a page that does not exist. No button that does nothing.
-- **Time is injected.** Domain functions take `now` and `random` as arguments.
-- **Do not copy the old builds.** `reference/` material (old Polaris, GATE ledger, OIR files) is read-only. Port data with scripts that keep source references.
+Replace bracketed text with the actual scope. Use synthetic examples.
 
-## 5. Validation checklist (before you say "done")
+**Research**
 
-- [ ] Typecheck, lint and format pass
-- [ ] `npm run content:check` passes
-- [ ] Unit, component and rules tests pass; new behaviour has tests
-- [ ] The feature has loading, empty, error and ready states
-- [ ] Keyboard-only use works; focus ring is visible; Escape closes dialogs
-- [ ] Both themes checked; contrast script passes
-- [ ] 320, 390, 768, 1280 widths: no horizontal scroll, targets 44px or more
-- [ ] No console errors during the click-through
-- [ ] No fabricated numbers or text; every figure traces to data
-- [ ] Reduced-motion behaviour checked
-- [ ] Click-through list recorded with the result of each control
-- [ ] Anything not tested is stated
+> Verify [exam and cycle] against the official notice. Report the URL, checked date, whether the schedule is tentative and which fields remain unknown. Preserve personal dates.
 
-## 6. When sources conflict
+**Code**
 
-Priority: the owner's latest instruction, then PRD.md, then ARCHITECTURE.md and DATABASE.md, then DESIGN_SYSTEM.md, then the rest. If two docs disagree, or a task contradicts a doc, ask. Do not pick silently. Record the answer in the doc. If nobody can answer, apply the priority order, state the resolution in the pull request description, and carry on.
+> Reproduce [observed behavior] on [route] with [fixture]. Trace it to the source. Propose the smallest fix and a regression test for [expected result]. Preserve [data contract].
 
-When a data source disagrees with itself (the workbook's totals against its rows, an answer key against its explanation), show the computed value and the conflict. Never average, guess or hide it.
+**Documentation**
 
-## 7. Facts that change
+> Compare [guide] with [source paths]. Correct stale statements, distinguish planned features and verify all links, examples and commands. Keep runtime files unchanged.
 
-Exam dates, patterns, marking rules and syllabi change. Before coding any of them, check the official source named in `content/exams/*.json` and record the date checked. GATE 2027: dates and syllabus come from IIT Madras (gate2027.iitm.ac.in). SSC JE has no confirmed ECE post per one source: do not build SSC JE content until the owner decides.
+**Testing**
 
-## 8. Style of reports
+> Exercise [journey] at [phone and desktop widths] in [engines]. Record actual study minutes and attempts before and after reload. Report console errors, accessibility observations and untested paths.
 
-Short and plain. Lead with what changed and what was verified. List open questions last. Do not describe effort.
+**Deployment**
+
+> For the approved release [commit], verify the checks, target [repository and branch], preserve [rollback revision] and verify the live Vercel domain. Report the deployed SHA and CI link. Stop if the remote changed unexpectedly.
+
+## Guardrails
+
+- Keep workbooks, personal notes, credentials, service accounts and student exports out of public commits and screenshots. Never hardcode an owner's identity. Treat old builds as reference material. Retain source provenance when importing data.
+- Never invent questions, keys, dates, testimonials, achievements, quotes or progress. Keep unannounced dates blank. Check exam patterns, dates, syllabi and marking against the issuing authority for that cycle. Flag conflicting workbook totals and show row-derived values.
+- Only the owner can mark an answer verified. Keep verified stems, options and answers locked. Imports may use `source-key`, `needs-review` or `none`. Score only verified built-in answers. Label draft missions and verify rights before publishing content.
+- Keep study history recoverable, preserve event IDs, respect guest consent and never silently move a confirmed booking. Use emulator projects and synthetic profiles for sync tests.
+- Reuse the approved brand assets. Obtain direction before creating new marks or icon sets. Keep controls functional, keyboard accessible and plainly labeled. Avoid marketing copy, emoji and em dashes in product text.
+- Inject time and randomness in domain logic. Edit source directly. Avoid patch scripts that rewrite TypeScript or CSS. Keep analytics, trackers and new third-party scripts out unless explicitly reviewed and authorized.
+- Keep the existing recovery path available until the new release is verified. A passing build alone cannot verify a production deployment. Report failed checks and skipped coverage accurately.

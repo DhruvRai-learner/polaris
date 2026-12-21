@@ -1,125 +1,92 @@
-# Polaris: Testing
+# Testing Polaris
 
-Status: draft for owner approval. Test locations follow ARCHITECTURE.md.
+[GitHub Actions](../.github/workflows/ci.yml) runs on pushes to `main` and pull requests. Use Node 22 to reproduce CI. Run checks from the repository root. A passing jsdom workflow, a passing browser check and a successful emulator sync provide different evidence.
 
-## 1. What a pass means
+## 1. CI gates
 
-A release is ready when:
-1. Automated tests pass (unit, component, rules, e2e).
-2. `npm run content:check` passes.
-3. The manual checklist in section 7 is done and recorded.
-4. The antislop Delivery Gate report exists with evidence for every item.
+```sh
+npm ci
+npm run typecheck
+npm run lint
+npm run content:check
+npm run test:rules
+npm test
+npm run test:e2e
+npm run build
+npm run check:public
+npm run check:contrast
+npm audit --audit-level=high
+```
 
-No performance number or accessibility conformance claim is reported unless it was measured and the method is stated.
+Stop at a failure, record the failing command and diagnose its cause. Do not rerun a flaky case until it happens to pass. Keep coverage and thresholds intact. Run the affected suite again after the fix. For a dependency release, also run `npm audit --audit-level=low` and `npm audit --omit=dev --audit-level=low`. Report the results separately from the CI threshold.
 
-## 2. Unit tests (Vitest)
+| Check | What it covers |
+| --- | --- |
+| Typecheck and lint | Both run `tsc --noEmit` under [the root configuration](../tsconfig.json). The root excludes `tests/e2e`. |
+| Content | [Validation](../scripts/validate-content.ts) checks content schemas, consistency and copy. Review source links, duplicates, answer status, verification metadata, hash changes and draft labels when importing content. |
+| Rules | [test-rules.ts](../scripts/test-rules.ts) checks local invariants and rules text. It does not launch Firebase emulators. |
+| Unit and component | [Vitest](../vitest.config.ts), Testing Library and jsdom, including colocated tests. |
+| End-to-end workflows | [Vitest E2E](../vitest.e2e.config.ts) runs `tests/e2e/**/*.e2e.test.{ts,tsx}` under jsdom. Browser rendering is checked separately. |
+| Production build | The prebuild step bundles math fonts. TypeScript and Vite build `dist/`. Review [the public bundle scan](../scripts/check-public-bundle.ts) and [contrast checks](../scripts/check-contrast.ts). |
 
-Everything in `src/domain` is pure and gets example-based tests. Required cases:
+## 2. Unit and integration cases
 
-| Area | Cases |
-|---|---|
-| Scoring | Negative marking for 1-mark and 2-mark MCQ; no negative for NAT and MSQ; unanswered scores zero; only `verified` answers count; unverified answers are counted as `unscoredCount`. |
-| Days remaining | Same day returns 0; day before returns 1; past dates are negative; month and year boundaries; leap day; student in a different timezone than the server. |
-| Timer | Remaining time computed from `deadlineAt`; correct after a simulated reload and after the clock jumps forward (sleep); outcome `beat`, `met`, `missed` at the boundaries; finish after deadline still allowed. |
-| Run lifecycle | One active run at a time; `beat` at and above the configured share left and `met` just below it; `missed` after the deadline; finish with an incomplete checklist or failed test gives `credit = none`; abandon after 24 hours past the deadline on next open; free tasks and missions share the same code. |
-| Par time | Formula from DATABASE.md; rounding up to 5 minutes; student may tighten but not loosen past par. |
-| Picker | Pool excludes mastered by default; includes with the switch; empty pool returns null; seeded random is repeatable; drawing never mutates input. |
-| Skills | Same events give same levels; no events give level 1; levels fall when events age out of the window; floor at level 1; config change changes thresholds with no code change. |
-| Import and export | Valid file round-trips; invalid file changes nothing; wrong `schemaVersion` is rejected with a message. |
+| Subject | Required cases |
+| --- | --- |
+| Calendar | Today, tomorrow, passed target, leap day, local midnight and different time zones. Preserve personal dates and missing defaults. |
+| Picker and Focus | Repeatable draws, empty and revision pools, one active run, pause, resume, reload, sleep, overdue finish and stale runs. Round step plus practice and test time up to five minutes with a five-minute minimum. Test both sides of the 10% outcome boundary and incomplete mission credit. |
+| Scoring | MCQ penalty by marks, no negative NAT or MSQ marking where specified, unanswered and unverified items, partial eligibility and visible scored count. Test unanswered separately from wrong. |
+| Mastery | Shared theory, distinct revision dates, 39 versus 40 questions, 89% versus 90%, complete final sets, retries, manual override and independent exams. |
+| Skills and habits | Deterministic levels, floor of one, rolling windows, study-day changes, dated entries, four successes out of five scheduled days and declined progression. |
+| Planner | Confirmed slots, nearest milestone, shared topic, flag and single-exam fallback. Check missed sessions and approval before moving a booking. |
+| Storage | v1 snapshot recovery, v2 replay twice, malformed JSON, oversize file, missing exam, denied storage, quota failure and demo isolation. |
 
-## 3. Content tests
+Both Vitest configurations isolate files and use one worker. [The shared matchMedia fixture](../tests/match-media.ts) supports motion and theme tests in jsdom. Resolve controls before timing the actual click. [The interaction test](../tests/e2e/core-routes-invariants.e2e.test.tsx) asserts the DOM result and a response below 400 ms for the theme, practice tab and root-cause choice.
 
-`npm run content:check` runs in CI and before every release. It fails on:
+## 3. Rendering and accessibility
 
-- Schema violations in any file under `content/`
-- Duplicate ids
-- A `verified` answer without `verifiedBy`, `verifiedOn` or a matching content hash
-- `needs-review` or `none` answers that carry a value or lack `reviewNotes`
-- An answer label that is not among the options
-- A mission without `reviewStatus`
-- A quote without author and source link
-- An exam pattern or marking rule without `officialSource`
-- Em dashes and banned marketing words in user-facing strings
+| State | What to verify |
+| --- | --- |
+| Loading | Announce progress and prevent duplicate submission. Keep an accessible name on busy controls. |
+| Empty | Explain what is missing and offer an action such as setup, choosing another filter or logging outside practice. |
+| Error | Preserve entered values. Associate inline errors with fields. Offer a safe retry or cancellation. Invalid imports leave data unchanged. |
+| Ready | Confirm the correct exam, topic, dates and counts. Reload and compare. Keep keyboard focus in a sensible place. |
 
-For each imported paper the check also prints counts by answer status, so a paper with many unverified keys is visible before release.
+Test Tab and Shift+Tab, Enter, Space, arrow navigation, Escape and focus return. Exclude hidden recall content and inert elements from focus. Verify visible focus, 44px targets, reduced motion, browser zoom and readable text at narrow widths. Check all eight themes with the contrast script. Record actual screen-reader checks separately from automated assertions.
 
-## 4. Component tests (Testing Library)
+## 4. Browser rehearsal with Playwright
 
-- Each component's states: default, loading, empty, error, disabled.
-- Keyboard: Tab order, Enter and Space on buttons, Escape closes dialogs, arrow keys move tabs.
-- The question view renders KaTeX and sanitised markdown, and strips script content.
-- Unverified-key banner appears whenever a question is not `verified`.
-- Draft missions always show the draft label.
+Build first, then run `node preview.mjs` and open [the preview](http://127.0.0.1:4173/). Use a separate Playwright installation or browser testing environment. The project has no Playwright npm script. Use fresh isolated profiles, synthetic data and local clocks for deterministic dates. Never deploy a test-mode build to expose private paper fixtures.
 
-## 5. Firestore rules tests (emulator)
+Run Chromium on phone and desktop layouts. Include Firefox and WebKit before release. Exercise 320, 390, 768 and 1280px and the 700/701 and 768/769 boundaries. Try both light and dark. Collect page, console and HTTP errors and check for page overflow after fonts settle.
 
-- A signed-out user cannot read or write anything.
-- User A cannot read or write user B's documents.
-- Valid writes pass, and each invalid case fails: wrong type, out-of-range number, unknown enum, oversize string, extra fields on `profile`.
-- `events` can be created but not updated, and not deleted unless `profile/main.deletionRequested` is true.
-- `papers` and `questions` are readable only by allowlisted accounts and are never client-writable.
-- Run in CI with the Firebase emulator suite.
+1. Open Today, launch and dismiss search and setup, and exercise the mobile sheet or collapsed desktop rail. Confirm phone shortcuts and the header Focus action. Check deep links after reload.
+2. Choose GATE EC and RRB JE. Pin one, add an upcoming mock for the other, and review the explanation. Confirm a suggested slot. Open a mission, mark study steps, start Focus, pause, reload and finish. Check actual elapsed minutes in Tracker.
+3. Log one scored outside set on a shared topic. Confirm it appears once under the chosen exam. Leave another set unscored. Flag a question, mark it reviewed and retry. Inspect attempt counts and mastery after each action.
+4. On the compact Practice toolbar, open Practice options. Test multiplication, memory store and recall, angle units and Escape. In a permitted test fixture, check timed mode, coaching lock, submission, unverified labels and a root-cause choice.
+5. Open Sheets and select **Inverting amplifier gain**. Inspect math fonts, fractions and diagrams. Toggle recall and check keyboard access to hidden answers. Visit Skills, Tracker and Settings.
+6. Export both formats. Import a prior release snapshot into a fresh profile, reapply a v2 backup twice and compare stable IDs, study minutes and exam assignment. Reject a corrupt backup and recheck the data.
 
-## 6. End-to-end tests (Playwright, emulators)
+Use [the public session rehearsal](../tests/e2e/public-session-rehearsal.e2e.test.tsx), [habit scenarios](../tests/e2e/habits.e2e.test.tsx) and [revision sheet workflows](../tests/e2e/revision-sheets.e2e.test.tsx) as automated companions.
 
-Browsers: Chromium for every run; Firefox and WebKit before each release. Test against viewports 320, 390, 768 and 1280.
+## 5. Firebase emulators
 
-Critical flows:
-1. Sign up, sign out, sign in, delete account.
-2. Set an exam target date; days remaining updates; reload keeps it.
-3. Draw a mission, accept it, reload mid-timer, finish, see the outcome and skill change.
-4. Miss a deadline (fake clock): the motivational line appears when the deadline passes, finish still works, no level is removed by this alone. Tapping Finish at once on a mission earns no credit.
-5. Practice a topic set and a full paper in both modes; result shows scored and unscored counts.
-6. Edit a tracker row; offline edit syncs after reconnect.
-7. Toggle theme; reload keeps it; both themes pass the contrast script.
-8. Export, then import into a fresh account.
-9. Keyboard only: complete flow 3 without a mouse.
-10. `prefers-reduced-motion`: the draw, accept and level-up moments become instant.
+Run Auth on `127.0.0.1:9099` and Firestore on `127.0.0.1:8080` with the repository rules. In a local development build only, set the four [Firebase client variables](../.env.example) to synthetic configuration with a `demo-` project ID and enable `VITE_POLARIS_EMULATOR=true`. Verify both emulator connections first. Do not use production accounts.
 
-Every run asserts: no console errors, no uncaught exceptions, no horizontal overflow at the listed widths, touch targets at least 44px.
+- Sign in from two isolated profiles. Before guest consent, check that the second profile has no guest practice. Confirm transfer, sync again and verify exactly one practice record. Repeat the decline and mock-plus-flag cases independently. Sign out.
+- Attempt cross-account reads with isolated test identities. Check owner creation, event ID mismatch, oversize body, immutable event updates, conditional deletion, draft revision increments and restricted paper access against [the rules](../firestore.rules).
+- Edit different answers offline, then make competing edits to one answer. Reconnect in both orders. Defer, reload and resolve the conflict. Submit once. Repeat with discard and confirm a stale edit cannot reopen the draft.
 
-## 7. Manual checklist (recorded per release)
+## 6. Release evidence and rollback
 
-- Click every control on every screen, in both themes, at 390px and 1280px. Record element and result (for example "Accept mission -> timer starts, no console errors"). A claim without this list is not a pass.
-- Screen reader smoke test of Today, a question, and the timer on one desktop and one phone reader.
-- Real device check on at least one phone. Write down model and browser.
-- Compare days remaining against an independent calendar.
-- Read three verified questions against the official source.
+Record revision, command, result, browser, viewport, theme, action, observed result and anything skipped. Distinguish emulated layouts from physical phones. Include a physical phone and desktop and phone screen-reader checks in the manual checklist. Independently compare the countdown to a calendar and sample changed verified keys against their official sources. Record missing coverage without claiming full accessibility compliance.
+
+For rollback, keep the prior revision and a private backup. Preserve the original event IDs and storage keys. Check the matching profile's `polaris.adaptive.v1` recovery fields when returning to the newer build. Device-only practice drafts are separate from the JSON progress export.
+
+## 7. Documentation checks
+
+Verify relative links from each document, commands against [package.json](../package.json), examples against source and the release sequence against CI. Run `git diff --check`. Keep proposals clearly labeled and avoid placing private paths, tokens or real student data in examples.
 
 ## 8. Antislop audit
 
-The owner chose After mode: build first, then audit.
-
-- Audit file: `anti-slop/audit-NNN-YYYY-MM-DD.md` with numbered findings, each citing the rule (R-xx), priority (Hard Gate high, Purpose-Gate medium, Quality Locks low) and one-line reason.
-- The owner picks numbers to fix. Unmentioned numbers are not touched. Fixes are followed by `audit-NNN-followup-YYYY-MM-DD.md`.
-- The Delivery Gate report accompanies every release.
-
-## 9. CI order
-
-1. Run `npm ci`, `npm run typecheck` and `npm run lint`.
-2. Validate content and local rule invariants with `npm run content:check` and `npm run test:rules`.
-3. Run `npm test` and `npm run test:e2e`. Both suites use Vitest with jsdom.
-4. Build with `npm run build` and scan the result with `npm run check:public`.
-5. Run `npm run check:contrast` for all eight themes and `npm audit --audit-level=high`.
-
-### Browser and emulator checks for the adaptive release
-
-Run these separately from CI. Use fresh browser profiles and fictional work.
-
-- Serve `dist` with `node preview.mjs 5198`. With no public paper approval, Practice must open the outside log. Check 320, 390, 700, 701, 768, 769, 1024 and 1280 pixel widths. Check search, Escape, four phone tabs and keyboard access to the rail.
-- Enter and exit the demo. The original profile must be unchanged. Complete setup, pin GATE EC and add a nearer RRB JE mock. Confirm a 25-minute Boolean algebra booking, return from the timer shortcut and finish once. Close the summary and verify zero attempts. Log one scored RRB JE set, reload and verify unchanged GATE practice.
-- Mark a linked sheet revised, undo it and inspect both checklists. Follow each Skills action. Try a legacy restore twice, a malformed backup and a failed storage write. Check the original data and IDs after each.
-- For device sync use a local demo Firebase project with Auth on port 9099 and Firestore on 8080. In development only, use `VITE_POLARIS_EMULATOR=true` with a project ID beginning with `demo-` and synthetic Firebase configuration. Keep the production database untouched.
-- In two isolated profiles on the same test account, open one set. Disconnect both, edit different answers and make competing edits to question 2. Reconnect in each order. Defer the conflict, reload, resolve and submit. Check one practice event for that draft ID. Repeat with discard and an offline edit, then verify a second account cannot read that document.
-- To roll back a screen, preserve the storage keys and immutable event records. A legacy client may omit the upgraded fields. The newer client recovers decisions and scored evidence from `polaris.adaptive.v1` for the same profile. Keep a full JSON backup before switching builds. Device-only drafts stay in the browser and are separate from the progress export.
-
-A failure stops the pipeline. Do not retry a flaky test into a pass: fix the cause or quarantine it with a note in the pull request.
-
-## 10. Known limits to state in release notes
-
-Say which browsers and devices were actually tested. Say that screen-reader testing was a smoke test, if it was. Do not claim WCAG conformance without an external audit.
-
-## 11. Unified 7-Track, Revision Sheets, Cloud-Sync & Full Study Session Coverage
-
-- `tests/domain/exam-tracks.test.ts`, `tests/domain/study-planner.test.ts`, `tests/data/backup-v2-migration.test.ts`, `tests/data/cloud-sync.test.ts`, `tests/features/multi-track-ui.test.tsx`, `tests/features/question-flags-retry.test.tsx`, `tests/features/today-session-flow.test.tsx`, `tests/features/planner-catchup-conflicts.test.tsx`, `tests/features/RevisionSheetsView.test.tsx`, `tests/e2e/seven-track-unified.e2e.test.tsx`, `tests/e2e/revision-sheets.e2e.test.tsx`, and `tests/e2e/public-session-rehearsal.e2e.test.tsx` verify multi-track projections, 4-tier Today recommendations, catch-up & availability conflict preservation, topic practice & revision undo, question flagging & retries, paired guest merge consent, backup idempotency, and cold-reload persistence.
-- `scripts/test-rules.ts` (`npm run test:rules`) and `scripts/check-public-bundle.ts` (`npm run check:public`) assert `.env`-off safety, owner-only create-only `studyEvents` rules, zero personal emails/credentials/private workbook leaks in `dist/`, alongside `npm run check:contrast`, `npm run content:check`, and live Chromium inspection (`node preview.mjs`).
+The project uses After mode. Build first, then review. Record each finding in `anti-slop/audit-NNN-YYYY-MM-DD.md` with its rule, priority and reason. Use Hard Gate, Purpose Gate and Quality Locks for high, medium and low priority. The owner chooses numbered fixes. Record follow-up outcomes in `audit-NNN-followup-YYYY-MM-DD.md` and include delivery evidence with the release.

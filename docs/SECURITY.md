@@ -1,94 +1,60 @@
-# Polaris: Security and privacy
+# Polaris security and privacy
 
-Status: draft for owner approval. Depends on DATABASE.md.
+Protect a student's study history, notes, identity, draft answers and backups. Treat browser storage, imported JSON, question text and data read from Firestore as untrusted input. Separate what the application checks from what the database enforces.
 
-## 1. What needs protecting
+[Data model](DATABASE.md) · [Architecture](ARCHITECTURE.md) · [Security test plan](TESTING.md)
 
-| Asset | Why it matters |
-|---|---|
-| A student's progress, attempts, notes | Personal study record. Another person must never read or change it. |
-| Account credentials | Handled by Firebase Auth. Polaris never sees or stores passwords. |
-| Verified answer keys | The scoring promise depends on them not changing silently. |
-| Question papers | Third-party material. Publishing without rights is a legal risk, see section 6. |
+## 1. Authentication and authorization
 
-## 2. Accounts
+Polaris is a public SPA. There is no server middleware guarding study routes. Guests can study without signing in. The client decides what to display. Firestore rules decide whether a cloud read or write is permitted.
 
-- Email and password, and Google sign-in, through Firebase Auth only.
-- Password rules and reset email come from Firebase. Do not build a custom password flow.
-- Sessions are managed by the Firebase SDK. No tokens in `localStorage` that the app writes itself.
-- Account deletion is available in Settings and removes all user documents first, then the auth record.
+1. [The Firebase client](../src/data/firestore/firebase-client.ts) checks all four public configuration values before loading Firebase Auth and Firestore Lite. Missing configuration leaves local study available.
+2. [The account controller](../src/data/firestore/cloud-sync.ts) supports email accounts, Google sign-in and password reset. Leave credential handling to Firebase. Never log passwords, tokens, raw backups or account identifiers.
+3. On sign-in, show the guest summary and ask before copying older work or drafts. Preserve a declined choice. When a new flag depends on a local mock, offer the pair together. Check consent and current identity before upload and after asynchronous work.
+4. [Firestore rules](../firestore.rules) check `request.auth.uid` against the path owner. Event creation, draft revision and deletion have separate constraints. [The data model](DATABASE.md) lists them. A sign-in button or a hidden route provides no access control.
+5. On sign-out or account change, stop the prior sync work. Test two users in separate profiles. Local history and exports may remain on a shared device. Sign-out alone does not erase browser storage.
 
-## 3. Firestore rules
+## 2. Input validation and rendering
 
-Principles:
-- Deny by default.
-- A signed-in user can read and write only documents under `users/{their uid}`.
-- No user collection is world-readable. Syllabus and mission files are public static files. Question papers are not: they live in the `papers` and `questions` collections, readable only by signed-in accounts listed in an allowlist document, and not writable by any client. The owner's `publish-papers` script writes them with admin credentials that stay outside the repo and outside the browser bundle.
-- Writes are validated in rules for type and size on every user collection: required fields, string length caps, number ranges (for example `limitMinutes` between 1 and 1440), allowed enum values, and no unknown top-level fields on `profile`.
-- `events` documents are create-only: no update, and delete only while `users/{uid}/profile/main.deletionRequested` is true (set by the account-deletion flow), so skill history cannot be rewritten by editing a request but deletion needs no server.
+| Boundary | Required behavior |
+| --- | --- |
+| Content | Run `npm run content:check` against [the schemas](../src/data/content/schemas.ts). Preserve source and verification status. |
+| Backups | [Settings](../src/features/settings/SettingsView.tsx) rejects files over 5 MiB. [Backup validation](../src/domain/backup.ts) checks the version and structure. Require summary review and confirmation before applying. |
+| Remote events | Check that the decoded body ID matches the document ID. Validate supported changes, handle older records through the compatibility parser and avoid projecting invalid changes. Firestore bounds the envelope. Zod checks the nested payload in the client. |
+| Drafts | [draftSchema](../src/domain/practice-draft.ts) bounds IDs, answers and order. Firestore also checks owner, revision and terminal status. A client schema alone cannot enforce cloud integrity. |
+| Equations and notes | Keep prose and math processing separate. [KaTeXView](../src/ui/KaTeXView.tsx) sanitizes formatted output with DOMPurify before HTML insertion. Keep math trust disabled. Review any expansion of allowed tags, attributes or links. |
 
-Sketch:
+Use plain text for untrusted labels and model responses. Avoid raw HTML from imports. A malformed formula must allow the rest of the sheet to render.
 
-```
-match /users/{uid}/{document=**} {
-  allow read, write: if request.auth != null && request.auth.uid == uid;
-}
-match /papers/{id}    { allow read: if isAllowlisted(); allow write: if false; }
-match /questions/{id} { allow read: if isAllowlisted(); allow write: if false; }
-```
-The real file adds per-collection validation, the `isAllowlisted()` helper and the create-only rule above. Rules are tested with the emulator (see TESTING.md). No deploy without those tests passing.
+## 3. Configuration and secrets
 
-## 4. Secrets and configuration
+The public client reads `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID` and `VITE_FIREBASE_APP_ID`. Use [the example environment file](../.env.example) for variable names. Assume every `VITE_` value can be read from the shipped browser bundle.
 
-- The Firebase web config (API key, project id, app id) is not a secret by design, but it identifies the project. Restrict the API key to Polaris domains in the cloud console, and rely on rules for access control.
-- Use a **new** Firebase project for Polaris. The old build committed the configuration of its own project into a script file in the shipped package. Do not reuse that project, and do not copy that file.
-- Keep configuration in `.env` files read by Vite (`VITE_` prefix only for public values). `.env*` is in `.gitignore`. A `.env.example` lists names with empty values.
-- No service-account keys, admin tokens or private keys anywhere in the repo, in content files, or in the browser bundle.
+- Keep private keys, service accounts, billing credentials, model provider secrets, GitHub and Vercel tokens outside the browser, repository, logs and screenshots. Never expose a secret through a build-time substitution.
+- Local emulator mode requires development mode, `VITE_POLARIS_EMULATOR=true` and a project ID starting with `demo-`. Use synthetic data and loopback Auth and Firestore only. Confirm both emulators are running before testing.
+- Keep `VITE_PUBLIC_GATE_2024` unset for normal public builds. It is a publication switch, never an authorization mechanism. Build production with the standard build command.
+- If a secret was exposed, revoke or rotate it at the provider, remove it from distributed artifacts, review access and document the affected period. Report privately with redacted evidence.
 
-## 5. Web hardening
+## 4. Rate limiting, retries and idempotency
 
-- Content Security Policy set in `firebase.json` headers. Base: `default-src 'self'`, no inline scripts, no third-party fonts or analytics. Exceptions, each commented in the config and verified against the current SDK documentation when wired:
-  - `style-src-attr 'unsafe-inline'`, because KaTeX output carries inline style attributes (styles from files stay `'self'` only).
-  - `script-src` and `frame-src` entries for the Google-hosted script and the project's auth domain that the Firebase sign-in popup and redirect flows load.
-  - `connect-src` for the Firebase and Google API endpoints the SDK calls.
-  These exceptions are the planner's call. A change to the CSP needs a second reading.
-- Render question and mission text through one sanitising markdown and KaTeX pipeline. `dangerouslySetInnerHTML` is forbidden outside that component, and the component's output is sanitised with DOMPurify.
-- Imported JSON (backup files) is parsed, validated against Zod schemas and size-limited before use. Failure leaves current data unchanged.
-- External links open with `rel="noopener noreferrer"`.
-- Dependencies: lockfile committed, `npm audit` in CI, no install scripts from unvetted packages, new dependencies noted in the pull request.
-- Firebase App Check is a later addition, before opening sign-ups to other students.
+| Area | Implemented control | Limit of the control |
+| --- | --- | --- |
+| Event replication | One active sync loop queues further work. Uploads use transactions, at most 40 events per batch, and skip IDs already present. | A batch size limits work per transaction. It supplies no requests-per-user quota. |
+| Study event rules | Owner creates only, matching ID, string body size at most 65,536 and required receipt field. | An authorized client can still submit many distinct records. |
+| Draft updates | Increment the revision by one, preserve version and question order and resolve competing answers. Closed drafts cannot be edited or deleted through these rules. | Clients must handle stale revisions and connection loss without duplicating a submitted attempt. |
+| Imports | Stable event IDs make repeated v2 restores safe. A v1 snapshot replaces some collections after confirmation. | Keep a backup before a v1 restore. |
 
-## 6. Content rights
+Polaris has no application server enforcing per-user request rates. Review Firebase quota, abuse controls and billing settings separately before increasing exposure. A future paid or hosted AI endpoint needs server-side identity verification, request size limits, per-account and total budgets, idempotency keys and an enforced spending stop. Keep the local study tools available if external capacity is exhausted.
 
-- Previous-year papers belong to the exam bodies or the publishers who compiled them. The owner supplies papers and keys and confirms the right to show them.
-- Until the owner confirms rights for a paper, sign-ups stay closed, the paper is served only to allowlisted accounts (the owner), never as a public file, and the paper's `source` record says who supplied it. Closing sign-ups alone is not enough, because static files are readable by anyone with the URL.
-- Polaris does not scrape other websites or copy their questions. Reference sites (for example topic lists) are used for structure only.
-- Third-party quotes need an author and a source link. No unsourced quotes.
+## 5. Deployment and content rights
 
-## 7. Privacy
+[Firebase Hosting configuration](../firebase.json) declares CSP, framing and content-type headers for that host. [Vercel configuration](../vercel.json) declares a rewrite. Check the actual target's response headers before claiming a production policy. Verify the live Firestore rule version separately from a web deployment.
 
-- Collected: email, display name, and the study data listed in DATABASE.md. Nothing else.
-- Analytics, advertising scripts, and fingerprinting are off. The old build loaded Firebase Analytics; Polaris does not, until the owner decides to and a consent screen exists.
-- Page-visibility time (`awayMs`) is stored as a number only. Polaris never records which tab or site the student visited.
-- Export and delete are always reachable from Settings.
-- A privacy page and terms page exist before sign-ups open to anyone besides the owner. Their text is written by the owner or a lawyer, not generated here, and the footer links only to pages that exist.
-- Students may be minors. Do not collect age, phone, address or school. Do not add social features without a review of this file.
+[The loader](../src/data/content/loader.ts) gates the GATE paper by test mode or explicit publication approval. Test-mode builds must stay local. Inspect public repository files separately from the built site. Excluding a file from `dist/` cannot make a tracked public file confidential. Obtain rights for each paper before publication. Avoid scraping and require sources for quotations. Allowlisted Firestore reads do not protect public assets.
 
-## 8. Abuse and reliability
+## 6. Student privacy and release review
 
-- Client-side rate limits are not security. Large writes are bounded by rules (document size, array length).
-- Leaderboards and any shared data are out of scope until a separate threat review covers cheating, profanity and data exposure.
-- Error messages shown to students never include stack traces, user ids or database paths.
-
-## 9. Reporting and review
-
-- Security-relevant changes (rules, auth, CSP, import code) need a second reading before merge.
-- Run the antislop Delivery Gate and the checks in TESTING.md before every release.
-
-## 10. Optional Multi-Track Cloud Sync & Guest-Consent Isolation
-
-- Cloud sync (`firebase-client.ts` & `cloud-sync.ts`) stays inert (`hasFirebaseConfig() === false`) unless `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, and `VITE_FIREBASE_APP_ID` are provided. `.env.example` documents empty keys; `.env` and `*.local` stay gitignored.
-- Firestore rules enforce `match /users/{uid}/studyEvents/{eventId}` owner-only reads and append-only creation (`allow create` validating `request.resource.data.id == eventId` and `body` size <= 64 KB; `allow update: if false`).
-- Signed-in sessions never auto-upload pre-existing signed-out guest events without explicit user choice (`Add to account` vs `Leave on device`); when a guest later flags a question on a previously declined mock, sign-in groups `[parentMock, flag]` as one scoped pair (`Add pair to account` vs `Leave pair on device`) without uploading orphaned flags or pulling unrelated declined guest items.
-- `clearUserLocalCaches()` clears all user study keys as well as `polaris.consent.account.*`, `polaris.accountKnownIds.*`, and `polaris.accountDeclinedIds.*` keys while preserving device theme (`polaris.theme.v1`) and layout (`polaris.layout.v1`).
-- `npm run check:public` (`scripts/check-public-bundle.ts`) scans built `dist/` artifacts before release for personal email addresses, local paths, `polaris-archive/`, private keys/service accounts, private workbook dumps, and embedded Firebase config when `.env` vars are absent.
+- Keep analytics, ads and fingerprinting off. Do not add third-party scripts, social features or new data collection without review. Students can be minors. Avoid collecting age, school, address or phone number. Review privacy notices and terms with the owner before opening new account flows.
+- Store time away as a duration. Avoid recording destinations. Treat JSON backups as private files. Distinguish device reset, sign-out and account deletion. Verify any deletion flow against every store before promising erasure.
+- Weekly summaries and slot plans run locally. Study AI can use a device model if supported. [The exam lock](../src/features/study-coach/exam-lock.ts) covers active timed sessions and open exam drafts. Do not send notes, mistakes or identity to an external model.
+- Review changes to authentication, rules, import, rendering and hosting policies independently. Run `npm audit --audit-level=low` and `npm audit --omit=dev --audit-level=low` alongside the [release checks](TESTING.md). Record the lockfile revision and scanner results. A clean dependency audit covers known reported findings at check time.
